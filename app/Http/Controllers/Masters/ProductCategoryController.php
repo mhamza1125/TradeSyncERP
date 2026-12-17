@@ -50,8 +50,6 @@ class ProductCategoryController extends Controller
 
     public function show(ProductCategory $category)
     {
-        $category->load('testingParameters');
-
         return view('masters.categories.show', compact('category'));
     }
 

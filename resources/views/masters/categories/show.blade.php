@@ -33,7 +33,7 @@
         @include('partials.flash-messages')
 
         <div class="row">
-            <div class="col-xl-5">
+            <div class="col-xl-6">
                 <div class="card stretch stretch-full">
                     <div class="card-header">
                         <h5 class="card-title">Category Details</h5>
@@ -47,45 +47,6 @@
                         <div class="row g-0 mb-3">
                             <div class="col-sm-5 text-muted">Category Name</div>
                             <div class="col-sm-7 fw-semibold text-dark">{{ $category->category_name }}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-7">
-                <div class="card stretch stretch-full">
-                    <div class="card-header">
-                        <h5 class="card-title">Testing Parameters</h5>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Parameter Name</th>
-                                        <th>Description</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($category->testingParameters as $param)
-                                    <tr>
-                                        <td class="fw-semibold text-dark">{{ $param->parameter_name }}</td>
-                                        <td class="text-muted">{{ $param->description ?? '—' }}</td>
-                                        <td>
-                                            @if($param->status)
-                                                <span class="badge bg-soft-success text-success">Active</span>
-                                            @else
-                                                <span class="badge bg-soft-danger text-danger">Inactive</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                    @empty
-                                    <tr>
-                                        <td colspan="3" class="text-center py-4 text-muted">No parameters yet.</td>
-                                    </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
                         </div>
                     </div>
                 </div>
