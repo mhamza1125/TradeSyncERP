@@ -12,11 +12,6 @@ class SalaryRunLineAllowance extends Model
         'amount' => 'decimal:2',
     ];
 
-    public function salaryRunLine()
-    {
-        return $this->belongsTo(SalaryRunLine::class);
-    }
-
     public function allowanceType()
     {
         return $this->belongsTo(AllowanceType::class);

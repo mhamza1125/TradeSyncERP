@@ -123,7 +123,7 @@ Keep the answered `questions.csv`.
 
 ## 5. Lock the old periods
 
-When the figures are signed off, open Accounting → Financial Years, and lock every month up to the last finished one. After that nothing can be posted into them. Only Admin can reopen a month, and must give a reason.
+When the figures are signed off, open Accounting → Financial Years, and lock every month up to the last finished one. After that nothing can be posted into them. Each month asks for a cash count. For an old month that was never counted, enter the balance from the books and write that in the note. Only Admin can reopen a month, and must give a reason.
 
 ## 6. Going back
 

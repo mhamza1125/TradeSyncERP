@@ -21,7 +21,7 @@ use App\Services\Accounting\Money;
 use App\Services\Conversion\ConversionComparison;
 use App\Services\Conversion\ConversionLog;
 use App\Services\Conversion\LegacyConverter;
-use App\Services\Finance\LedgerService;
+use App\Services\Conversion\OldCashBook;
 use App\Services\Reports\Report;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -129,7 +129,7 @@ class ConvertFinanceTest extends TestCase
     {
         foreach ($accounts as $a) {
             foreach (['2026-08-31', '2026-09-30', '2026-11-20'] as $date) {
-                $this->assertSame(app(LedgerService::class)->balanceAt($a, $date), app(BalanceService::class)->cash($a, $date), "{$a->account_name} on {$date}");
+                $this->assertSame(app(OldCashBook::class)->balanceAt($a, $date), app(BalanceService::class)->cash($a, $date), "{$a->account_name} on {$date}");
             }
         }
     }

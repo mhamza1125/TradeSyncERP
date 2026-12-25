@@ -15,10 +15,10 @@ This file is the persistent "project brain." It documents what the system is, wh
 | Inspection Engine | `Operations/Inspections` | Run structured QC inspections with AQL sampling |
 | Sample Movement | `Operations/Movements` | Track issuance and return of samples between parties |
 | Customer Orders | `Operations/CustomerOrders` | Purchase orders linked to customers |
-| Financial Accounting | `Finance/` | Cash-book transactions per Cash/Bank account, expenses, transfers (`docs/FINANCE_RULES.md`) |
+| Accounting | `Finance/` | Double-entry: chart of accounts, vouchers, invoices, bills, settlements, periods (`docs/FINANCE_RULES.md`) |
 | Customer Invoicing | `Finance/CustomerInvoices` | Invoices with line items and multi-currency support |
 | Customer Payments | `Finance/CustomerPayments` | Receipt tracking with FX gain/loss calculation |
-| Salary Processing | `Finance/Salary` | Monthly salary runs with allowances, deductions, loans |
+| HR and Payroll | `Hr/`, `Payroll/` | Attendance, leave, salaries, loans, payroll runs (`docs/PAYROLL_RULES.md`) |
 | Ledger Reports | `Reports/` | Cash, Bank, and Customer ledger views |
 | Tools | `Tools/` | Standalone AQL calculator |
 | Activity Log | (Spatie) | All model mutations tracked automatically |
@@ -34,10 +34,11 @@ app/
 │   ├── Controllers/
 │   │   ├── Admin/                     — UserController, RoleController
 │   │   ├── Auth/                      — Breeze controllers
-│   │   ├── Finance/                   — Salary, Invoice, Payment, Expense, Transfer, AllowanceType
+│   │   ├── Finance/                   — Vouchers, invoices, bills, settlements, ledger accounts, financial years; old records
+│   │   ├── Hr/, Payroll/              — Attendance, leave, salaries, rules; payrolls and loans
 │   │   ├── Masters/                   — All reference data controllers
 │   │   ├── Operations/                — Sample, Inspection, InspectionRun, Movement, CustomerOrder
-│   │   ├── Reports/LedgerController
+│   │   ├── Reports/                   — Financial, party and payroll reports
 │   │   ├── Tools/AqlCalculatorController
 │   │   ├── AttachmentController       — Polymorphic file upload/delete
 │   │   ├── ActivityController
@@ -46,9 +47,12 @@ app/
 │   └── Requests/
 │       ├── Masters/                   — FormRequests for all master CRUD
 │       ├── Operations/                — FormRequests for samples, inspections, movements
-│       └── Finance/                   — FormRequests for salary, expenses, invoices, payments
-├── Models/                            — 37 Eloquent models (see §4)
+│       └── Finance/                   — FormRequests for vouchers, invoices, bills, receipts (also `Hr/`, `Payroll/`, `Reports/`)
+├── Models/                            — Eloquent models (see §4)
 └── Services/
+    ├── Accounting/                    — Posting, balances, documents, vouchers, closing
+    ├── Conversion/                    — One-time conversion of the old cash book
+    ├── Hr/, Payroll/, Reports/
     └── Inspection/AqlCalculationService.php
 
 database/
@@ -63,7 +67,7 @@ resources/
     ├── admin/                         — User & role views
     ├── masters/                       — CRUD views per master entity
     ├── operations/                    — Sample, inspection, movement views
-    ├── finance/                       — Salary, invoices, payments, expense views
+    ├── finance/                       — Vouchers, invoices, bills, receipts; old expense and salary pages (also `hr/`, `payroll/`)
     ├── reports/                       — Ledger report views
     ├── exports/                       — DomPDF Blade templates
     ├── tools/                         — AQL calculator view
@@ -102,30 +106,20 @@ routes/
 7. Run verdict recorded (`Pending`/`Pass`/`Fail`/`Conditional`/`Re-Inspection`); the run then becomes read-only until reopened — rules in `docs/QC_RULES.md`
 8. **PDF Export**: `InspectionExportController::exportRun()` generates a DomPDF report using `resources/views/exports/inspection-run-pdf.blade.php`
 
-### 3.3 Accounting Flow (cash book)
+### 3.3 Accounting Flow
 
-Every financial event creates a `Transaction` and then its child record (Expense / SalaryRun / CustomerPayment, with `transaction_id`). Non-transfer transactions name the **same Cash/Bank account** as debit and credit; the direction comes from `transaction_type`. Transfers (`JournalEntry`) use from → credit and to → debit. Balances, voids, overdue and numbering rules: `docs/FINANCE_RULES.md`.
+A document is entered as a draft, approved (by a second person, a setting) and posted. Posting calls the document's poster, which hands a `JournalDraft` to `PostingService`. Accounts used per document: `docs/POSTING_MAP.md`. All rules: `docs/FINANCE_RULES.md`.
 
-### 3.4 Customer Payment Flow (Multi-Currency)
+### 3.4 Receipts and Supplier Payments
 
-Customer payments involve FX calculations:
-- `invoiced_amount_fc` — amount on the invoice in foreign currency
-- `deduction_fc` — deductions in foreign currency
-- `received_fc` — actual FC received
-- `exchange_rate` — rate used to convert to PKR
-- `expected_pkr` = (`invoiced_amount_fc` - `deduction_fc`) × `exchange_rate`
-- `actual_pkr_received` — what was physically received in PKR
-- `pkr_gain_loss` = `actual_pkr_received` - `expected_pkr`
-- `fc_gain_loss` = `received_fc` - (`invoiced_amount_fc` - `deduction_fc`)
+`SettlementService` creates a `Settlement` (kind `money`, `apply_advance` or `refund`) with allocations to invoices or bills, and its voucher. An invoice is cleared at its own rate; the rest goes to withholding tax, bank charges, deductions, advances and exchange difference. The old `customer_payments` table is read-only.
 
-### 3.5 Salary Run Flow
+### 3.5 Payroll Flow
 
-1. Create `SalaryRun` for a specific month (YYYY-MM, unique per month)
-2. System populates `SalaryRunLine` records for each active employee
-3. Admin adjusts: bonus, deduction, advance, allowances, leave days, loan deduction, late deduction
-4. `net_payable` is a **stored virtual column** computed by the database (do not set it manually)
-5. Optional `SalaryRunLineAllowance` records link additional allowance types per line
-6. `SalaryRun::pay()` marks status as `Paid` and creates the Transaction record
+1. Create a `PayrollRun` for a month: `PayrollCalculator` makes a line per employee from salary, attendance, leave, rules, loans and amounts brought forward
+2. Adjust with a reason, recalculate while it is a draft
+3. Approve and post: Dr Salaries and allowances, Cr Salaries payable, loans, advances
+4. Pay by CPV or BPV, in full or in part, by person or department
 
 ### 3.6 Sample Movement Tracking
 
@@ -135,31 +129,36 @@ Two systems coexist:
 
 ---
 
-## 4. All Eloquent Models (37 Total)
+## 4. All Eloquent Models (main ones)
 
 ### Authentication
 | Model | Key Traits/Interfaces |
 |---|---|
 | `User` | HasRoles (Spatie), LogsActivity, Notifiable |
 
-### Finance
+### Accounting
 | Model | Table | Notable |
 |---|---|---|
-| `Currency` | `currencies` | `is_default` bool; `exchange_rate` decimal:6 |
-| `Bank` | `banks` | Linked to Account |
-| `Account` | `accounts` | `account_type` enum: Cash/Bank; polymorphic attachments |
-| `Transaction` | `transactions` | Cash-book entry: debit/credit account FKs (same account except transfers); `voided_at` |
-| `Expense` | `expenses` | FK to transaction, account, expense_head |
-| `ExpenseHead` | `expense_heads` | Self-referencing parent_id; `isCategory()` / `isSubcategory()` |
-| `CustomerPayment` | `customer_payments` | Multi-currency with gain/loss fields |
+| `LedgerAccount` | `ledger_accounts` | Chart of accounts tree; `is_group`, `party_type` marks a control account, `system_key` |
+| `JournalEntry` / `JournalLine` | `journal_entries` / `journal_lines` | Immutable; `posting_key` unique; `is_converted` |
+| `FiscalYear` / `FiscalPeriod` | `fiscal_years` / `fiscal_periods` | Lock and close |
+| `AccountingSetting` | `accounting_settings` | Key/value; read through `AccountingSettings` |
+| `Voucher` / `VoucherLine` | `vouchers` / `voucher_lines` | All money in and out; `legacy_ref` links old records |
+| `Settlement` / `SettlementAllocation` | `settlements` / `settlement_allocations` | Receipts and supplier payments |
+| `CustomerInvoice`, `CreditNote`, `SupplierBill` | same names | `HasWorkflow` + calculated status (`IsSettled`) |
+| `Currency`, `Bank`, `Account` | `currencies`, `banks`, `accounts` | An `Account` is a cash or bank account with its own ledger account |
+| `Transaction`, `Expense`, `ExpenseHead`, `CustomerPayment` | same names | Old cash book, read-only |
 
-### Salary
+### HR and Payroll
 | Model | Table | Notable |
 |---|---|---|
-| `SalaryRun` | `salary_runs` | `month` unique (YYYY-MM); `isPaid()` |
-| `SalaryRunLine` | `salary_run_lines` | `net_payable` is a DB-generated virtual column |
-| `AllowanceType` | `allowance_types` | `active()` scope |
-| `SalaryRunLineAllowance` | `salary_run_line_allowances` | Pivot-style: line → allowance type + amount |
+| `Department`, `Designation`, `Shift`, `Holiday`, `LeaveType` | same names | Lists (HR Setup) |
+| `EmployeeSalary` / `EmployeeSalaryAllowance` | `employee_salaries` / `employee_salary_allowances` | Dated, never edited |
+| `AttendanceRecord`, `AttendanceSummary`, `LeaveRequest` | same names | `source` of each attendance row is stored |
+| `PayrollRule` | `payroll_rules` | Company, department or employee level |
+| `PayrollRun` / `PayrollLine` | `payroll_runs` / `payroll_lines` | Calculated and entered values are both kept |
+| `EmployeeLoan` | `employee_loans` | Loans and advances with a schedule |
+| `SalaryRun`, `SalaryRunLine`, `SalaryRunLineAllowance` | same names | Old salary sheets, read-only |
 
 ### Master Data
 | Model | Table | Notable |
@@ -248,8 +247,8 @@ Two systems coexist:
 - `inspection_run_aql.inspection_run_id` → `inspection_runs.id`
 - `transactions.(debit_account_id, credit_account_id)` → `accounts.id`
 - `expenses.transaction_id` → `transactions.id`
-- `salary_runs.transaction_id` → `transactions.id` (nullable until paid)
-- `salary_run_lines.net_payable` — GENERATED STORED virtual column (do not insert/update)
+- `vouchers.journal_entry_id` / `reversal_entry_id` → `journal_entries.id` (the same on every document)
+- `accounts.ledger_account_id` → `ledger_accounts.id`
 
 ### Pivot Tables
 
@@ -283,7 +282,8 @@ Implements ISO 2859-1 (ANSI/ASQ Z1.4) standard:
 - `User` model uses `HasRoles` trait
 - Roles and permissions seeded by `RolesAndPermissionsSeeder`
 - Enforcement via Spatie middleware declared in each controller's constructor (not in `web.php` route groups)
-- Admin-only by default: `activities.view` (audit log), `inspections.reopen` (reopen a finished run)
+- Admin-only by default: `activities.view` (audit log), `inspections.reopen` (reopen a finished run), `fiscal-periods.reopen` (reopen a month or year)
+- `salary-figures.view` / `salary-figures.edit` protect everything that shows what a person earns
 - No self-registration: users are created by an Admin. Inactive users (`status = false`) cannot log in and are signed out
 - Initial admin user created by `AdminUserSeeder`
 

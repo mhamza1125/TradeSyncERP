@@ -1,77 +1,65 @@
 # Finance rules: as implemented
 
-This is the single place these rules are written down. If you change a rule, change the code and this file in the same commit. Background and open items: `docs/FINANCE_REVIEW.md`. Open questions: Q21–Q25 in `docs/AUDIT_QUESTIONS.md`.
+This is the single place these rules are written down. If you change a rule, change the code and this file in the same commit.
 
-## 1. Book model: a cash book per Cash/Bank account
+- Which accounts each document posts to, with worked examples: `docs/POSTING_MAP.md`
+- The accounts: `docs/CHART_OF_ACCOUNTS.md`
+- Payroll, loans and advances: `docs/PAYROLL_RULES.md`
+- Why it works this way: `docs/DECISIONS.md`
+- Converting the old cash book: `docs/GO-LIVE.md`
 
-`accounts` holds only Cash and Bank accounts. Every **non-transfer** transaction names the same account as debit **and** credit, and its direction comes from `transaction_type`. This is not double-entry bookkeeping: there are no expense, revenue or receivable accounts.
+## 1. Double-entry
 
-| transaction_type | Effect on the account |
-|---|---|
-| `CustomerReceipt` | money **in** (+amount) |
-| `JournalEntry` (fund transfer) | **in** for the debit (destination) account, **out** for the credit (source) account |
-| `Expense`, `Salary`, `VendorPayment` | money **out** (−amount) |
+- The books are in PKR. Every journal has equal debits and credits. Balances are always calculated from journal lines (`BalanceService`).
+- `App\Services\Accounting\PostingService` is the only code that creates journals. It refuses:
+  - debits that don't equal credits, or fewer than two lines;
+  - a group account or an inactive account;
+  - a date in the future, or in a locked month;
+  - a control account (receivables, payables, advances, loans, salaries payable) without its customer, supplier or employee;
+  - an amount in another currency on a cash or bank account;
+  - the same document posted twice (unique `posting_key`);
+  - cash below zero, or a bank account below its overdraft limit, on the posting date **or any later date**.
+- A posted journal can't be changed or deleted, by any code. `reverse()` makes an equal and opposite journal with its own date and a reason.
+- "Today" is the date in the company's time zone (Accounting settings), not the server's.
 
-Code: `App\Services\Finance\LedgerService` is the only implementation. The cash and bank pages, both ledger PDFs and the transfer balance check use it. Blade only prints its results.
+## 2. Documents
 
-## 2. Balances
+Invoices, credit notes, supplier bills, vouchers and payrolls move only through `DocumentWorkflow`:
 
-- **Opening balance on a statement:** `accounts.opening_balance` plus the effect of every non-voided transaction dated **before** the "from" date.
-- **Pagination:** rows are ordered by `(transaction_date, id)`. Each page opens with the previous page's closing balance.
-- **Column convention (pages and PDF):** Debit (Dr) = money in; Credit (Cr) = money out.
-- **Transfer check:** a transfer is refused when it exceeds the source account's **ledger** balance (all non-voided transactions to date).
-- **Arithmetic:** sums run in MySQL `DECIMAL`, and running balances use bcmath strings at 2 decimals. No PHP floats are involved.
+`Draft → Approved → Posted → Reversed`, or `Cancelled` before posting.
 
-## 3. Voids instead of deletes
+- Only a draft can be edited. An approved document can be returned to draft.
+- With the setting "second person must approve" (on by default), nobody can approve what they entered or last changed.
+- Each step has its own permission: `{document}.approve`, `.post`, `.reverse`. Returning to draft uses `.approve`; cancelling uses `.edit`.
+- Each step locks the document's row and checks its state first, so a double click does nothing.
+- Reversing a document also undoes what it settled. What depends on it must be reversed first.
 
-- An expense or a customer payment is never hard-deleted. "Void":
-  - needs the existing `expenses.delete` / `customer-payments.delete` permission and a written reason (3–500 characters);
-  - marks the record **and** its transaction (`voided_at`, `voided_by`, `void_reason`) in one DB transaction;
-  - is written to the activity log (event `voided`).
-- Voided rows are kept and shown with a "Voided" badge. They are excluded from:
-  - ledger balances;
-  - invoice paid amounts;
-  - purchase-order paid amounts;
-  - dashboard totals;
-  - the customer ledger.
-- A voided record can't be voided again. A voided payment can't be edited. Expenses have no edit screen.
+## 3. Money
 
-Code: `App\Services\Finance\FinanceVoidService`.
+- Amounts are DECIMAL in the database and bcmath strings in PHP (`App\Services\Accounting\Money`). No floats.
+- Every line stores its currency, foreign amount, exchange rate and PKR amount.
+- A foreign bank account is kept in its own currency. Money leaves it at its average cost.
+- An invoice or bill is cleared at its own rate. The difference to the money's value is exchange gain or loss.
+- Different currencies are never added together. Reports in more than one currency have a line per currency.
 
-## 4. Invoices and payments
+## 4. Stored totals
 
-- **Invoice currency:** the customer's currency. The invoice stores no currency of its own (FN-4, open).
-- **Payment ↔ invoice link:**
-  - A new payment's `invoice_reference` must be an existing invoice of the selected customer. The payment then stores `customer_invoice_id`.
-  - Payments from before this rule keep their text reference. They are shown as "not linked" and still count when their text matches.
-  - Editing such a payment may keep its old reference unchanged.
-- **Paid amount:** the sum of `received_fc` of the invoice's non-voided payments (linked by id, or legacy rows matched by text).
-  - Withholding tax and deductions are **not** counted. This is pending the accountant's rule (Q22).
-  - When the amount due reaches 0 the status becomes Paid; when something has been paid it becomes Partial.
-- **Overdue:** derived, never stored. An invoice is overdue when:
-  - its status is not Paid or Cancelled;
-  - its amount due is above 0;
-  - its due date is before today. On the due date itself it is not overdue.
+`amount_paid`, `amount_due`, `amount_credited` and `status` on invoices and bills are calculated by `syncStatus()` from the posted settlements and credit notes. They are never typed. Tests compare them with the journals.
 
-  The invoice list badge shows "Overdue" when this applies.
+Overdue is worked out when shown: something is owed and the due date is before today.
 
-Code: `CustomerInvoice::scopeOverdue()` / `isOverdue()` / `display_status`; `CustomerInvoiceController::syncInvoiceStatus()`.
+## 5. Months and years
 
-## 5. Dashboard figures
+- A financial year has twelve months. Locking a month needs its checklist to be clean (Accounting → Financial Years). It also needs a cash count; a difference needs a note. An earlier open month gives a warning.
+- Reopening needs `fiscal-periods.reopen` (Admin only by default) and a reason. A month of a closed year can't be reopened before the year is.
+- Closing a year posts one closing entry to retained earnings. Reopening the year reverses it.
 
-| Figure | Definition |
-|---|---|
-| Invoiced / Outstanding | Sum of `total_amount` / `amount_due` **per currency**, excluding Cancelled (and, for Outstanding, Paid). Currencies are never added together. |
-| Overdue invoices | The count of invoices matching the overdue rule in §4 |
-| Payments this month | Sum of `actual_pkr_received` (PKR) of non-voided payments dated this month |
-| Expenses this month | Sum of `amount` (PKR) of non-voided expenses dated this month |
-| Overdue movements | Legacy `sample_movements` **plus** `movements` with status Issued or Overdue, an expected return date before today, and no actual return date |
+## 6. Numbers
 
-## 6. Document numbers
+- Every series comes from `App\Services\NumberSequenceService` (`number_sequences`, taken under a row lock) and is never reused. Gaps are possible when a save fails.
+- `CPV BPV CRV BRV JV CTR OB` vouchers, `JE` journals, `CN` credit notes, `BILL` bills and `PAY` payrolls contain the year. Invoice numbers follow the pattern in Company Settings.
+- Records converted from the old books are numbered `OLD-…`.
 
-- **Report numbers** (`RPT-{year}-{00000}`), **invoice numbers** (Company Settings pattern) and **PO numbers** (`PO-{year}-{00000}`) come from `number_sequences`, taken under a row lock.
-- Each series started from the value the old `max(id)+1` logic would have given, so it continues from there.
-- Numbers are **never reused**, even after a delete. Gaps are possible if a save fails.
-- Run numbers per inspection are taken while holding a lock on the inspection row.
+## 7. Old records
 
-Code: `App\Services\NumberSequenceService`.
+The tables `transactions`, `expenses`, `customer_payments`, `salary_runs`, `salary_run_lines` and `expense_heads` belong to the old cash book. They are kept to read. No code writes to them. `vouchers.legacy_ref` links a converted voucher to its old transaction. An invoice whose `doc_status` is empty has not been converted yet and can only be read.

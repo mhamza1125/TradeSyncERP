@@ -10,7 +10,6 @@ use App\Models\Voucher;
 use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\ControlAccounts;
 use App\Services\Accounting\Money;
-use App\Services\Finance\LedgerService;
 use App\Services\Reports\Report;
 use App\Services\Reports\StatementReports;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class ConversionComparison
 {
     public function __construct(
-        private readonly LedgerService $old, private readonly AccountingSettings $settings,
+        private readonly OldCashBook $old, private readonly AccountingSettings $settings,
         private readonly ControlAccounts $controls, private readonly StatementReports $statements,
     ) {}
 
@@ -66,7 +65,7 @@ class ConversionComparison
         $old = Transaction::query()->notVoided()->where(fn ($q) => $q->where('debit_account_id', $account->id)->orWhere('credit_account_id', $account->id))->orderBy('id')->get();
         foreach ($old as $t) {
             $ref = "transaction:{$t->id}";
-            $before = $t->transaction_date->toDateString() <= $today ? LedgerService::effect($t, $account->id) : '0.00';
+            $before = $t->transaction_date->toDateString() <= $today ? OldCashBook::effect($t, $account->id) : '0.00';
             $gap = Money::sub($posted[$ref] ?? '0', $before);
             if (! Money::isZero($gap)) {
                 $why[] = [$gap, match (true) {

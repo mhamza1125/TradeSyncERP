@@ -111,11 +111,6 @@ class Account extends Model
         return $this->hasMany(CustomerPayment::class);
     }
 
-    public function isBankAccount(): bool
-    {
-        return $this->bank_id !== null;
-    }
-
     public function attachments()
     {
         return $this->morphMany(Attachment::class, 'attachable');

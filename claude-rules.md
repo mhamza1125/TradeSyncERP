@@ -14,7 +14,7 @@ Controllers must live in the correct namespace. The assignment is strict:
 |---|---|
 | Reference / lookup data (no business logic) | `App\Http\Controllers\Masters\` |
 | Operational business objects (samples, inspections, movements, orders) | `App\Http\Controllers\Operations\` |
-| Financial records (invoices, payments, salary, expenses, transfers) | `App\Http\Controllers\Finance\` |
+| Accounting documents (vouchers, invoices, bills, receipts, purchase orders) | `App\Http\Controllers\Finance\` |
 | User management, roles | `App\Http\Controllers\Admin\` |
 | Cross-cutting utilities | `App\Http\Controllers\Tools\` or `App\Http\Controllers\Reports\` |
 
@@ -69,7 +69,6 @@ Never create a controller directly under `App\Http\Controllers\` unless it is a 
 - Every table must have `->timestamps()` unless there is a documented reason to omit it.
 - Pivot tables: no `id()`, no `timestamps()`, define the composite primary key explicitly.
 - Do not modify existing migrations — always create a new migration to alter a table.
-- The `net_payable` column in `salary_run_lines` is a **GENERATED STORED** virtual column. Do not attempt to insert or update it.
 
 ### 2.4 Queries
 
@@ -82,26 +81,27 @@ Never create a controller directly under `App\Http\Controllers\` unless it is a 
 
 ## 3. Financial Record Rules
 
-### 3.1 Transaction Integrity (cash book — see `docs/FINANCE_RULES.md`)
+### 3.1 Double-entry (see `docs/FINANCE_RULES.md`)
 
-- Every financial event (expense, salary payment, customer receipt, bank transfer) **must** create a `Transaction` record.
-- The child record (Expense, SalaryRun, CustomerPayment) stores `transaction_id` as a FK.
-- Never create a child financial record without its transaction.
-- `transaction_type` must match what is being recorded: `Expense` for expenses, `Salary` for salary runs, `CustomerReceipt` for payments, `JournalEntry` for transfers.
-- Balances only through `LedgerService`; never hard-delete finance records — void them (`FinanceVoidService`).
+- Only `PostingService` creates journals. Only `DocumentWorkflow` changes a document's status. Controllers do neither.
+- Never change or delete a posted journal or document: reverse it with a date and a reason.
+- Read balances from `BalanceService`. A stored total needs a test proving that it agrees with the journals.
+- Accounts, rates and rules are settings (`AccountingSettings`, `PayrollRules`), never codes in the code.
+- Lock the row whose balance or status decides the outcome, and make every post or pay action safe against a double click.
+- The old tables (`transactions`, `expenses`, `customer_payments`, `salary_runs`) are read-only.
 
 ### 3.2 Currency Handling
 
-- The home currency is PKR. All account balances are stored in PKR.
+- The books are in PKR. A foreign bank account also keeps its own currency. Use `Money` (bcmath strings), never floats.
 - Foreign currency values are stored alongside the exchange rate at the time of the transaction.
 - Never convert currencies at display time using the current rate — always use the rate stored on the record.
 - `exchange_rate` fields are `decimal(15, 6)` — do not truncate to fewer decimal places.
 
-### 3.3 Salary Run
+### 3.3 Payroll
 
-- `SalaryRun::status` transitions: `Draft` → `Paid`. It cannot be reversed.
-- The `pay()` method creates the Transaction. Do not create salary transactions outside this method.
-- `net_payable` in `SalaryRunLine` is a DB virtual column. Read it; do not write it.
+- Rules: `docs/PAYROLL_RULES.md`. A payroll is posted first and paid later by voucher.
+- Loan and advance balances come from the journals. A deduction can never exceed the balance.
+- Any page or export that shows what a person earns, borrows or is paid needs `salary-figures.view`.
 
 ---
 
@@ -147,7 +147,7 @@ Never create a controller directly under `App\Http\Controllers\` unless it is a 
 ### Routes
 
 - Route prefixes: lowercase kebab-case (`customer-orders`, `salary`, `expense-heads`).
-- Route names: dot-notation matching the prefix (`customer-orders.index`, `salary.pay`).
+- Route names: dot-notation matching the prefix (`customer-orders.index`, `payroll.create`).
 
 ### Database
 
@@ -189,11 +189,10 @@ Never create a controller directly under `App\Http\Controllers\` unless it is a 
 - **No `dd()` or `dump()` left in committed code**.
 - **No Eloquent relationships defined via raw queries** — use the proper relation methods.
 - **No financial amount calculation in Blade views** — amounts must be computed in the controller or model.
-- **No direct `Transaction` creation in controllers** — the financial record (Expense, SalaryRun, CustomerPayment) is responsible for creating its transaction.
+- **No journals, vouchers or balances written outside the services** in `app/Services/Accounting` and `app/Services/Payroll`.
 - **No modifying existing migrations** — always create a new migration for schema changes.
 - **No `->with('*')` or `->withAll()`** — eager load only named relations.
-- **No status fields updated outside of designated methods** (`SalaryRun::pay()`, `InspectionRunSection::isComplete()`, etc.).
-- **No writing to `salary_run_lines.net_payable`** — it is a database-generated virtual column.
+- **No status fields updated outside of designated methods** (`DocumentWorkflow`, `InspectionRunSection::isComplete()`, etc.).
 
 ---
 

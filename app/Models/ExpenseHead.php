@@ -48,14 +48,4 @@ class ExpenseHead extends Model
     {
         return $this->hasMany(Expense::class);
     }
-
-    public function isCategory(): bool
-    {
-        return is_null($this->parent_id);
-    }
-
-    public function isSubcategory(): bool
-    {
-        return ! is_null($this->parent_id);
-    }
 }

@@ -2,6 +2,8 @@ CONFIDENTIAL - do not commit or deploy
 
 # Finance review: TradeSyncERP
 
+> **Replaced (December 2026).** The "keep the cash book, no redesign" decision below no longer applies: the owner approved double-entry accounting and payroll. Current rules: `docs/FINANCE_RULES.md` and `docs/PAYROLL_RULES.md`. This file is kept as a record of what was found.
+
 Advisory, stage 1. Nothing is changed. Owner decisions apply: extend what exists, no redesign, and invoicing "by project" stays as it is.
 
 **Labels.**
