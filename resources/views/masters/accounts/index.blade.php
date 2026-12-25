@@ -91,7 +91,7 @@
                                         <th>Type</th>
                                         <th>Bank</th>
                                         <th>Currency</th>
-                                        <th>Opening Balance</th>
+                                        <th>Balance</th>
                                         <th>Status</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
@@ -111,7 +111,7 @@
                                         </td>
                                         <td>{{ optional($account->bank)->bank_name ?? '—' }}</td>
                                         <td>{{ $account->currency ?? '—' }}</td>
-                                        <td class="fw-semibold">{{ number_format($account->opening_balance, 2) }}</td>
+                                        <td class="fw-semibold">{{ \App\Services\Accounting\Money::format($balances[$account->ledger_account_id] ?? 0) }}</td>
                                         <td>
                                             @if($account->status)
                                                 <span class="badge bg-soft-success text-success">Active</span>

@@ -32,7 +32,7 @@
             <th style="width:11%">Type</th>
             <th style="width:19%">Bank</th>
             <th style="width:16%">Account Number</th>
-            <th class="text-right" style="width:15%">Opening Balance</th>
+            <th class="text-right" style="width:15%">Balance</th>
             <th style="width:11%">Status</th>
         </tr>
     </thead>
@@ -48,7 +48,7 @@
             </td>
             <td class="text-muted">{{ Illuminate\Support\Str::limit($account->bank?->bank_name ?? '—', 18) }}</td>
             <td class="text-muted">{{ Illuminate\Support\Str::limit($account->account_number ?? '—', 16) }}</td>
-            <td class="text-right">{{ number_format($account->opening_balance ?? 0, 2) }}</td>
+            <td class="text-right">{{ \App\Services\Accounting\Money::format($balances[$account->ledger_account_id] ?? 0) }}</td>
             <td class="text-center">
                 <span class="badge {{ $account->status ? 'badge-success' : 'badge-danger' }}">
                     {{ $account->status ? 'Active' : 'Inactive' }}

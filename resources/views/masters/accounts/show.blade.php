@@ -63,8 +63,8 @@
                             <div class="col-sm-7">{{ $account->currency ?? '—' }}</div>
                         </div>
                         <div class="row g-0 mb-3">
-                            <div class="col-sm-5 text-muted">Opening Balance</div>
-                            <div class="col-sm-7 fw-semibold text-dark">{{ number_format($account->opening_balance, 2) }}</div>
+                            <div class="col-sm-5 text-muted">Balance</div>
+                            <div class="col-sm-7 fw-semibold text-dark">{{ \App\Services\Accounting\Money::format($balance) }}</div>
                         </div>
                     </div>
                 </div>

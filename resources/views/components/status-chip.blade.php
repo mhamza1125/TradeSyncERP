@@ -7,10 +7,11 @@
     $class = $kind === 'severity'
         ? match ($key) { 'critical' => 'critical', 'major' => 'major', 'minor' => 'minor', default => 'neutral' }
         : match ($key) {
-            'pass', 'complete', 'completed', 'paid', 'active' => 'pass',
-            'fail', 'failed', 'rejected', 'void', 'voided' => 'fail',
+            'pass', 'complete', 'completed', 'paid', 'active', 'posted', 'approved', 'open' => 'pass',
+            'fail', 'failed', 'rejected', 'void', 'voided', 'reversed', 'overdue' => 'fail',
             'conditional' => 'conditional',
             're-inspection' => 'reinspection',
+            'cancelled', 'locked', 'closed', 'inactive' => 'neutral',
             default => 'pending',
         };
     $label = $value === '' ? 'Pending' : ($kind === 'severity' ? ucfirst($value) : $value);

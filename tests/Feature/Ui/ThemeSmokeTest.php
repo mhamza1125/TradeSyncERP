@@ -90,7 +90,7 @@ class ThemeSmokeTest extends TestCase
             $this->assertStringNotContainsString('href="'.route($name).'"', $nav, "{$name} link shown to an Employee");
             $this->get(route($name))->assertForbidden();
         }
-        $this->assertStringNotContainsString('Finance', $nav);
+        $this->assertStringNotContainsString('Accounting', $nav);
         $this->assertStringNotContainsString('Administration', $nav);
     }
 
@@ -143,7 +143,7 @@ class ThemeSmokeTest extends TestCase
         $html = $this->get(route('dashboard'))->getContent();
         $nav = $this->sidebarHtml($html);
 
-        foreach (['Overview', 'Operations', 'Quality control', 'Finance', 'HR &amp; payroll', 'Master data', 'Administration'] as $group) {
+        foreach (['Overview', 'Operations', 'Quality control', 'Accounting', 'Sales', 'Purchases', 'HR &amp; payroll', 'Reports', 'Master data', 'Administration'] as $group) {
             $this->assertStringContainsString($group, $nav);
         }
         $this->assertStringContainsString('aria-label="Recent activity"', $html);

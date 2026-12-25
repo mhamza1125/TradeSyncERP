@@ -8,12 +8,13 @@ use App\Http\Requests\Masters\UpdateAccountRequest;
 use App\Models\Account;
 use App\Models\Bank;
 use App\Models\Currency;
+use App\Services\Accounting\BalanceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class AccountController extends Controller
 {
-    public function __construct()
+    public function __construct(private readonly BalanceService $balances)
     {
         $this->middleware('permission:accounts.index')->only(['index', 'show', 'exportPdf']);
         $this->middleware('permission:accounts.create')->only(['create', 'store']);
@@ -31,7 +32,9 @@ class AccountController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('masters.accounts.index', compact('accounts'));
+        $balances = $this->balances->cashMany($accounts);
+
+        return view('masters.accounts.index', compact('accounts', 'balances'));
     }
 
     public function create()
@@ -56,7 +59,7 @@ class AccountController extends Controller
 
     public function show(Account $account)
     {
-        return view('masters.accounts.show', compact('account'));
+        return view('masters.accounts.show', ['account' => $account, 'balance' => $this->balances->cash($account)]);
     }
 
     public function edit(Account $account)
@@ -99,7 +102,7 @@ class AccountController extends Controller
             ->orderBy('account_name')
             ->get();
 
-        $pdf = Pdf::loadView('exports.accounts-list-pdf', compact('accounts'))
+        $pdf = Pdf::loadView('exports.accounts-list-pdf', ['accounts' => $accounts, 'balances' => $this->balances->cashMany($accounts)])
             ->setPaper('a4', 'portrait')
             ->setOption('isHtml5ParserEnabled', true)
             ->setOption('isRemoteEnabled', false)

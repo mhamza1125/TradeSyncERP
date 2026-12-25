@@ -51,11 +51,12 @@
                         @error('currency')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-lg-6 mb-4">
-                        <label class="form-label">Opening Balance</label>
-                        <input type="number" step="0.01" name="opening_balance"
-                               class="form-control @error('opening_balance') is-invalid @enderror"
-                               placeholder="0.00" value="{{ old('opening_balance', $account->opening_balance ?? 0) }}">
-                        @error('opening_balance')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <label class="form-label">Overdraft limit</label>
+                        <input type="number" step="0.01" min="0" name="overdraft_limit"
+                               class="form-control @error('overdraft_limit') is-invalid @enderror"
+                               value="{{ old('overdraft_limit', $account->overdraft_limit ?? '0.00') }}">
+                        <small class="text-muted">Bank accounts only: how far below zero the bank lets it go. Cash can never go below zero.</small>
+                        @error('overdraft_limit')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 </div>
             </div>

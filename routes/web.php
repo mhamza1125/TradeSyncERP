@@ -6,10 +6,14 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Finance\AccountingSettingController;
 use App\Http\Controllers\Finance\AllowanceTypeController;
 use App\Http\Controllers\Finance\CustomerInvoiceController;
 use App\Http\Controllers\Finance\CustomerPaymentController;
 use App\Http\Controllers\Finance\ExpenseController;
+use App\Http\Controllers\Finance\FiscalYearController;
+use App\Http\Controllers\Finance\JournalEntryController;
+use App\Http\Controllers\Finance\LedgerAccountController;
 use App\Http\Controllers\Finance\PurchaseOrderController;
 use App\Http\Controllers\Finance\SalaryRunController;
 use App\Http\Controllers\Finance\TransferController;
@@ -20,7 +24,6 @@ use App\Http\Controllers\Masters\CurrencyController;
 use App\Http\Controllers\Masters\CustomerController;
 use App\Http\Controllers\Masters\DefectController;
 use App\Http\Controllers\Masters\EmployeeController;
-use App\Http\Controllers\Masters\ExpenseHeadController;
 use App\Http\Controllers\Masters\InspectionTypeController;
 use App\Http\Controllers\Masters\ProductCategoryController;
 use App\Http\Controllers\Masters\SizeController;
@@ -67,7 +70,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('defects/export-pdf', [DefectController::class, 'exportPdf'])->name('defects.export-pdf');
         Route::get('categories/export-pdf', [ProductCategoryController::class, 'exportPdf'])->name('categories.export-pdf');
         Route::get('currencies/export-pdf', [CurrencyController::class, 'exportPdf'])->name('currencies.export-pdf');
-        Route::get('expense-heads/export-pdf', [ExpenseHeadController::class, 'exportPdf'])->name('expense-heads.export-pdf');
         Route::get('accounts/export-pdf', [AccountController::class, 'exportPdf'])->name('accounts.export-pdf');
         Route::get('banks/export-pdf', [BankController::class, 'exportPdf'])->name('banks.export-pdf');
         Route::get('colors/export-pdf', [ColorController::class, 'exportPdf'])->name('colors.export-pdf');
@@ -81,7 +83,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('inspection-types/{inspectionType}/sections', [InspectionTypeController::class, 'sections'])->name('inspection-types.sections');
         Route::post('inspection-types/{inspectionType}/sections', [InspectionTypeController::class, 'syncSections'])->name('inspection-types.sections.sync');
         Route::resource('accounts', AccountController::class);
-        Route::resource('expense-heads', ExpenseHeadController::class)->parameters(['expense-heads' => 'expense_head']);
+        // Expense heads are expense accounts in the chart of accounts now; old links go there.
+        Route::get('expense-heads/{any?}', fn () => redirect()->route('ledger-accounts.index'))->where('any', '.*')->name('expense-heads.index');
         Route::resource('currencies', CurrencyController::class);
         Route::resource('banks', BankController::class);
         Route::resource('colors', ColorController::class);
@@ -147,6 +150,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // AQL plan calculator (AJAX)
     Route::post('inspections/aql-calculate', [InspectionRunController::class, 'aqlCalculate'])
         ->name('inspections.aql.calculate');
+
+    // ─── Accounting ──────────────────────────────────────────────────────────────
+    Route::resource('ledger-accounts', LedgerAccountController::class)->parameters(['ledger-accounts' => 'ledgerAccount'])->except('show');
+    Route::resource('journals', JournalEntryController::class)->parameters(['journals' => 'journalEntry'])->only(['index', 'show']);
+    Route::resource('fiscal-years', FiscalYearController::class)->only(['index', 'store']);
+    Route::post('fiscal-periods/{fiscalPeriod}/lock', [FiscalYearController::class, 'lock'])->name('fiscal-periods.lock');
+    Route::post('fiscal-periods/{fiscalPeriod}/reopen', [FiscalYearController::class, 'reopen'])->name('fiscal-periods.reopen');
+    Route::get('accounting-settings', [AccountingSettingController::class, 'edit'])->name('accounting-settings.edit');
+    Route::put('accounting-settings', [AccountingSettingController::class, 'update'])->name('accounting-settings.update');
 
     // ─── Finance ─────────────────────────────────────────────────────────────────
     Route::get('customer-invoices/by-customer', [CustomerInvoiceController::class, 'byCustomer'])->name('customer-invoices.by-customer');

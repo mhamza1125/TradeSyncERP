@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Controllers\Finance;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Finance\UpdateAccountingSettingsRequest;
+use App\Models\LedgerAccount;
+use App\Services\Accounting\AccountingSettings;
+
+class AccountingSettingController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('permission:accounting-settings.edit');
+    }
+
+    public function edit(AccountingSettings $settings)
+    {
+        $accounts = LedgerAccount::query()->postable()->whereDoesntHave('cashBankAccount')->orderBy('code')->get();
+        $chosen = collect(AccountingSettings::ACCOUNT_MAP)->map(fn ($label, $purpose) => $settings->account($purpose)->id);
+
+        return view('finance.accounting-settings.edit', compact('settings', 'accounts', 'chosen'));
+    }
+
+    public function update(UpdateAccountingSettingsRequest $request, AccountingSettings $settings)
+    {
+        $data = $request->validated();
+        $settings->set('require_second_approver', $request->boolean('require_second_approver') ? '1' : '0');
+        $settings->set('year_start_month', (string) $data['year_start_month']);
+        $settings->set('timezone', $data['timezone']);
+        foreach ($data['map'] as $purpose => $id) {
+            if ($settings->account($purpose)->id !== (int) $id) {
+                $settings->set("map.{$purpose}", (string) $id);
+            }
+        }
+
+        return redirect()->route('accounting-settings.edit')->with('success', 'Accounting settings saved.');
+    }
+}

@@ -37,24 +37,33 @@
             ['label' => 'AQL Calculator', 'icon' => 'feather-cpu', 'route' => 'tools.aql-calculator.index', 'active' => 'tools.aql-calculator.*', 'perm' => 'aql-calculator.index'],
             ['label' => 'QC Image Test', 'icon' => 'feather-image', 'route' => 'tools.qc-test.index', 'active' => 'tools.qc-test.*', 'perm' => 'qc-test.index'],
         ]],
-        ['key' => 'finance', 'label' => 'Finance', 'links' => [
-            ['label' => 'Customer Invoices', 'icon' => 'feather-file-text', 'route' => 'customer-invoices.index', 'active' => 'customer-invoices.*', 'perm' => 'customer-invoices.index'],
-            ['label' => 'Customer Payments', 'icon' => 'feather-credit-card', 'route' => 'customer-payments.index', 'active' => 'customer-payments.*', 'perm' => 'customer-payments.index'],
+        ['key' => 'accounting', 'label' => 'Accounting', 'links' => [
             ['label' => 'Expenses', 'icon' => 'feather-trending-down', 'route' => 'expenses.index', 'active' => 'expenses.*', 'perm' => 'expenses.index'],
-            ['label' => 'Purchase Orders', 'icon' => 'feather-shopping-cart', 'route' => 'purchase-orders.index', 'active' => 'purchase-orders.*', 'perm' => 'purchase-orders.index'],
-            ['label' => 'Ledgers', 'icon' => 'feather-bar-chart-2', 'active' => 'ledger.*', 'perm' => 'reports.view', 'children' => [
-                ['label' => 'Cash Ledger', 'route' => 'ledger.cash', 'active' => 'ledger.cash', 'perm' => 'reports.view'],
-                ['label' => 'Bank Ledger', 'route' => 'ledger.bank', 'active' => 'ledger.bank', 'perm' => 'reports.view'],
-            ]],
-            ['label' => 'Accounts', 'icon' => 'feather-book', 'route' => 'masters.accounts.index', 'active' => 'masters.accounts.*', 'perm' => 'accounts.index'],
+            ['label' => 'Journals', 'icon' => 'feather-book-open', 'route' => 'journals.index', 'active' => 'journals.*', 'perm' => 'journals.index'],
+            ['label' => 'Chart of Accounts', 'icon' => 'feather-list', 'route' => 'ledger-accounts.index', 'active' => 'ledger-accounts.*', 'perm' => 'ledger-accounts.index'],
+            ['label' => 'Cash & Bank Accounts', 'icon' => 'feather-book', 'route' => 'masters.accounts.index', 'active' => 'masters.accounts.*', 'perm' => 'accounts.index'],
+            ['label' => 'Financial Years', 'icon' => 'feather-calendar', 'route' => 'fiscal-years.index', 'active' => ['fiscal-years.*', 'fiscal-periods.*'], 'perm' => 'fiscal-periods.index'],
             ['label' => 'Banks', 'icon' => 'feather-home', 'route' => 'masters.banks.index', 'active' => 'masters.banks.*', 'perm' => 'banks.index'],
-            ['label' => 'Expense Heads', 'icon' => 'feather-list', 'route' => 'masters.expense-heads.index', 'active' => 'masters.expense-heads.*', 'perm' => 'expense-heads.index'],
             ['label' => 'Currencies', 'icon' => 'feather-dollar-sign', 'route' => 'masters.currencies.index', 'active' => 'masters.currencies.*', 'perm' => 'currencies.index'],
+            ['label' => 'Accounting Settings', 'icon' => 'feather-sliders', 'route' => 'accounting-settings.edit', 'active' => 'accounting-settings.*', 'perm' => 'accounting-settings.edit'],
+        ]],
+        ['key' => 'sales', 'label' => 'Sales', 'links' => [
+            ['label' => 'Customer Invoices', 'icon' => 'feather-file-text', 'route' => 'customer-invoices.index', 'active' => 'customer-invoices.*', 'perm' => 'customer-invoices.index'],
+            ['label' => 'Customer Receipts', 'icon' => 'feather-credit-card', 'route' => 'customer-payments.index', 'active' => 'customer-payments.*', 'perm' => 'customer-payments.index'],
+        ]],
+        ['key' => 'purchases', 'label' => 'Purchases', 'links' => [
+            ['label' => 'Purchase Orders', 'icon' => 'feather-shopping-cart', 'route' => 'purchase-orders.index', 'active' => 'purchase-orders.*', 'perm' => 'purchase-orders.index'],
         ]],
         ['key' => 'hr', 'label' => 'HR & payroll', 'links' => [
             ['label' => 'Employees', 'icon' => 'feather-briefcase', 'route' => 'masters.employees.index', 'active' => 'masters.employees.*', 'perm' => 'employees.index'],
             ['label' => 'Salary Runs', 'icon' => 'feather-users', 'route' => 'salary.index', 'active' => 'salary.*', 'perm' => 'salary.index'],
             ['label' => 'Allowance Types', 'icon' => 'feather-gift', 'route' => 'allowance-types.index', 'active' => 'allowance-types.*', 'perm' => 'allowance-types.index'],
+        ]],
+        ['key' => 'reports', 'label' => 'Reports', 'links' => [
+            ['label' => 'Ledgers', 'icon' => 'feather-bar-chart-2', 'active' => 'ledger.*', 'perm' => 'reports.view', 'children' => [
+                ['label' => 'Cash Ledger', 'route' => 'ledger.cash', 'active' => 'ledger.cash', 'perm' => 'reports.view'],
+                ['label' => 'Bank Ledger', 'route' => 'ledger.bank', 'active' => 'ledger.bank', 'perm' => 'reports.view'],
+            ]],
         ]],
         ['key' => 'masters', 'label' => 'Master data', 'links' => [
             ['label' => 'Customers', 'icon' => 'feather-user-check', 'route' => 'masters.customers.index', 'active' => 'masters.customers.*', 'perm' => 'customers.index'],
