@@ -63,3 +63,18 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | R6 | The old cash, bank and customer ledger pages redirect to the new reports. Dashboard figures come from the journals, so they stay empty until the old data is converted. | One source for every figure. | |
 | R7 | Reports open on screen up to 2,000 lines; the CSV (which opens in Excel) has them all. | Keeps pages fast. | |
 | R8 | Without "salary-figures.view", employee names and the ledgers of loans, advances and salaries payable are hidden. The account totals stay visible in the trial balance. | Totals show no one's salary. | Yes |
+
+## HR and attendance
+
+| # | Decision | Why | Confirm |
+|---|---|---|---|
+| H1 | Payroll always used `basic_salary`. The other column, `salary`, could be typed on the form but was never used or shown anywhere else. The basic became the first dated salary, starting on the joining date. Both old columns keep their values. Employees whose `salary` differs from their basic are listed at conversion. | Fault 21: we can't know what was meant by `salary`. | Yes |
+| H2 | Department and designation are lists. Names that differ only in capitals or spaces became one entry; employees keep their original text until they are next edited. | No value is lost. | |
+| H3 | A salary is dated and never edited. A change starts on the 1st of a month; only the first salary may start on the joining date. | One salary applies to a whole month. | |
+| H4 | Leave days come only from approved leave requests, in the daily and in the monthly attendance. The monthly summary shows them but they can't be typed there. | Leave balances and pay can't disagree. | Yes |
+| H5 | Paid leave can't be more than the balance. Use an unpaid leave type for the rest, or adjust the entitlement with a reason. The leave year starts in January (a setting). A new employee gets the full yearly entitlement unless it is adjusted. | Simplest standard rule. | Yes |
+| H6 | Weekly off days and holidays inside a leave request aren't counted as leave. | Usual practice; some companies count them. | Yes |
+| H7 | A half day counts as half a day of unpaid absence unless half a day of leave is approved for it. | | Yes |
+| H8 | Starting examples: shift 09:00 to 17:00, Sunday off, 14 annual, 10 casual and 8 sick days, plus unpaid leave. All can be changed. | Examples, not legal advice. | Yes |
+| H9 | Every attendance row stores its source ("manual"). A device import can fill the same tables with its own source. | Room for the ZKTeco import. | |
+| H10 | The Lab Manager may enter attendance and leave requests but can't approve leave or see salaries. | They manage the team but had no finance role. | Yes |

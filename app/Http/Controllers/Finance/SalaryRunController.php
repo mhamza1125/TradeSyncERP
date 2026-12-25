@@ -60,7 +60,7 @@ class SalaryRunController extends Controller
             foreach ($employees as $employee) {
                 $run->lines()->create([
                     'employee_id' => $employee->id,
-                    'basic_salary' => $employee->basic_salary,
+                    'basic_salary' => $employee->salaryOn(date('Y-m-t', strtotime("{$run->month}-01")))?->basic ?? 0,
                     'bonus' => 0,
                     'deduction' => 0,
                     'advance' => 0,

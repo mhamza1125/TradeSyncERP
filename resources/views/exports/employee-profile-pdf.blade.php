@@ -49,7 +49,7 @@
         <td style="width:33.34%;">
             <div class="stat-tile">
                 <span class="stat-label">Basic Salary</span>
-                <span class="stat-value stat-value-sm">{{ number_format($employee->basic_salary, 0) }} PKR</span>
+                <span class="stat-value stat-value-sm">{{ $employee->visibleBasic() === null ? '—' : number_format($employee->visibleBasic(), 0).' PKR' }}</span>
             </div>
         </td>
     </tr>
@@ -93,7 +93,7 @@
                         @if($employee->joining_date)
                         <tr><td class="info-label">Joining Date</td><td class="info-value">{{ $employee->joining_date->format('d M Y') }}</td></tr>
                         @endif
-                        <tr><td class="info-label">Basic Salary</td><td class="info-value" style="font-size:11pt; color:#1a3560;">{{ number_format($employee->basic_salary, 2) }} PKR</td></tr>
+                        <tr><td class="info-label">Basic Salary</td><td class="info-value" style="font-size:11pt; color:#1a3560;">{{ $employee->visibleBasic() === null ? '—' : number_format($employee->visibleBasic(), 2).' PKR' }}</td></tr>
                     </table>
                 </div>
             </div>

@@ -21,6 +21,11 @@ use App\Http\Controllers\Finance\SalaryRunController;
 use App\Http\Controllers\Finance\SettlementController;
 use App\Http\Controllers\Finance\SupplierBillController;
 use App\Http\Controllers\Finance\VoucherController;
+use App\Http\Controllers\Hr\AttendanceController;
+use App\Http\Controllers\Hr\EmployeeSalaryController;
+use App\Http\Controllers\Hr\HrListController;
+use App\Http\Controllers\Hr\LeaveRequestController;
+use App\Http\Controllers\Hr\PayrollRuleController;
 use App\Http\Controllers\Masters\AccountController;
 use App\Http\Controllers\Masters\BankController;
 use App\Http\Controllers\Masters\ColorController;
@@ -204,6 +209,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('salary/export-pdf', [SalaryRunController::class, 'exportListPdf'])->name('salary.export-list-pdf');
     Route::get('salary/{salaryRun}/export-pdf', [SalaryRunController::class, 'exportPdf'])->name('salary.export-pdf');
+    // ─── HR ──────────────────────────────────────────────────────────────────────
+    Route::prefix('hr')->group(function () {
+        Route::get('lists/{list}', [HrListController::class, 'index'])->name('hr-lists.index')->whereIn('list', array_keys(HrListController::LISTS));
+        Route::post('lists/{list}', [HrListController::class, 'store'])->name('hr-lists.store')->whereIn('list', array_keys(HrListController::LISTS));
+        Route::put('lists/{list}/{id}', [HrListController::class, 'update'])->name('hr-lists.update')->whereIn('list', array_keys(HrListController::LISTS))->whereNumber('id');
+        Route::delete('lists/{list}/{id}', [HrListController::class, 'destroy'])->name('hr-lists.destroy')->whereIn('list', array_keys(HrListController::LISTS))->whereNumber('id');
+        Route::get('payroll-rules', [PayrollRuleController::class, 'edit'])->name('payroll-rules.edit');
+        Route::put('payroll-rules', [PayrollRuleController::class, 'update'])->name('payroll-rules.update');
+        Route::get('leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
+        Route::post('leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
+        Route::get('leaves/balances', [LeaveRequestController::class, 'balances'])->name('leaves.balances');
+        Route::post('leaves/adjust', [LeaveRequestController::class, 'adjust'])->name('leaves.adjust');
+        Route::post('leaves/{leave}/decide', [LeaveRequestController::class, 'decide'])->name('leaves.decide');
+        Route::get('attendance', [AttendanceController::class, 'day'])->name('attendance.day');
+        Route::post('attendance', [AttendanceController::class, 'saveDay'])->name('attendance.day.save');
+        Route::get('attendance/month', [AttendanceController::class, 'month'])->name('attendance.month');
+        Route::post('attendance/month', [AttendanceController::class, 'saveMonth'])->name('attendance.month.save');
+        Route::post('employees/{employee}/salaries', [EmployeeSalaryController::class, 'store'])->name('employee-salaries.store');
+        Route::delete('employees/{employee}/salaries/{salary}', [EmployeeSalaryController::class, 'destroy'])->name('employee-salaries.destroy');
+    });
+
     Route::resource('salary', SalaryRunController::class)->parameters(['salary' => 'salaryRun'])
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
     Route::put('salary/{salaryRun}/lines', [SalaryRunController::class, 'updateLines'])->name('salary.lines.update');

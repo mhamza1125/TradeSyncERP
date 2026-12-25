@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             AccountsSeeder::class,
             ExpenseHeadsSeeder::class,
             ChartOfAccountsSeeder::class,
+            HrSetupSeeder::class,
             InspectionTypeSeeder::class,
             DefectsSeeder::class,
             InspectionSectionSeeder::class,

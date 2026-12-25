@@ -60,8 +60,11 @@
         ]],
         ['key' => 'hr', 'label' => 'HR & payroll', 'links' => [
             ['label' => 'Employees', 'icon' => 'feather-briefcase', 'route' => 'masters.employees.index', 'active' => 'masters.employees.*', 'perm' => 'employees.index'],
+            ['label' => 'Attendance', 'icon' => 'feather-clock', 'route' => 'attendance.day', 'active' => 'attendance.*', 'perm' => 'attendance.index'],
+            ['label' => 'Leave Requests', 'icon' => 'feather-sun', 'route' => 'leaves.index', 'active' => 'leaves.*', 'perm' => 'leaves.index'],
             ['label' => 'Salary Runs', 'icon' => 'feather-users', 'route' => 'salary.index', 'active' => 'salary.*', 'perm' => 'salary.index'],
             ['label' => 'Allowance Types', 'icon' => 'feather-gift', 'route' => 'allowance-types.index', 'active' => 'allowance-types.*', 'perm' => 'allowance-types.index'],
+            ['label' => 'HR Setup', 'icon' => 'feather-sliders', 'href' => route('hr-lists.index', 'departments'), 'active' => ['hr-lists.*', 'payroll-rules.*'], 'perm' => 'hr-settings.edit'],
         ]],
         ['key' => 'reports', 'label' => 'Reports', 'links' => [
             ['label' => 'Financial Statements', 'icon' => 'feather-pie-chart', 'active' => ['reports.trial-balance', 'reports.profit-loss', 'reports.balance-sheet', 'reports.expenses'], 'perm' => 'finance-reports.index', 'children' => [

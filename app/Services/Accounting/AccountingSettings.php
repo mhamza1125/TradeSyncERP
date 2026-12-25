@@ -39,6 +39,7 @@ class AccountingSettings
         'year_start_month' => '7',
         'timezone' => 'Asia/Karachi',
         'require_second_approver' => '1',
+        'leave_year_start_month' => '1',
     ];
 
     /** @var array<string, string|null>|null */

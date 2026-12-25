@@ -94,18 +94,8 @@
             <div class="card-header"><h5 class="card-title">Employment Details</h5></div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Department</label>
-                        <input type="text" name="department" class="form-control @error('department') is-invalid @enderror"
-                               placeholder="e.g. Operations, Finance" value="{{ old('department', $employee->department ?? '') }}">
-                        @error('department')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Designation</label>
-                        <input type="text" name="designation" class="form-control @error('designation') is-invalid @enderror"
-                               placeholder="e.g. Manager" value="{{ old('designation', $employee->designation ?? '') }}">
-                        @error('designation')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
+                    <x-ts.field name="department_id" label="Department" type="select" :options="$departments" empty="— Select —" :value="$employee->department_id ?? null" col="col-lg-6 mb-1" />
+                    <x-ts.field name="designation_id" label="Designation" type="select" :options="$designations" empty="— Select —" :value="$employee->designation_id ?? null" col="col-lg-6 mb-1" />
                     <div class="col-lg-6 mb-4">
                         <label class="form-label">Employee Type</label>
                         <select name="employee_type" class="form-select @error('employee_type') is-invalid @enderror">
@@ -122,18 +112,8 @@
                                value="{{ old('joining_date', isset($employee) && $employee->joining_date ? $employee->joining_date->toDateString() : '') }}">
                         @error('joining_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Salary</label>
-                        <input type="number" step="0.01" name="salary" class="form-control @error('salary') is-invalid @enderror"
-                               placeholder="0.00" value="{{ old('salary', $employee->salary ?? '') }}">
-                        @error('salary')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Basic Salary (for payroll)</label>
-                        <input type="number" step="0.01" name="basic_salary" class="form-control @error('basic_salary') is-invalid @enderror"
-                               placeholder="0.00" value="{{ old('basic_salary', $employee->basic_salary ?? '') }}">
-                        @error('basic_salary')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
+                    <x-ts.field name="leaving_date" label="Leaving date" type="date" :value="$employee->leaving_date ?? null" col="col-lg-6 mb-1" help="The last day at work. Payroll pays up to this day." />
+                    <div class="col-12 mb-3 text-muted">The salary is entered on the employee's own page, with the date it starts.</div>
                     <div class="col-12 mb-2">
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" rows="2" class="form-control @error('remarks') is-invalid @enderror"

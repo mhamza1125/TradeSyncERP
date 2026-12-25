@@ -62,7 +62,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
             'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-years.close', 'fiscal-periods.reopen',
             'accounting-settings.edit',
-            'salary-figures.view', // what a person earns, borrows or is paid
+            'salary-figures.view', 'salary-figures.edit', // what a person earns, borrows or is paid
+
+            // HR
+            'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit',
 
             // Reports
             'reports.view',
@@ -106,6 +109,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'salary.index', 'salary.view',
             'customer-payments.index', 'customer-payments.view',
             'customer-invoices.index', 'customer-invoices.view', 'credit-notes.index', 'supplier-bills.index', 'supplier-payments.index', 'finance-reports.index',
+            'attendance.index', 'attendance.edit', 'leaves.index', 'leaves.create',
             'reports.view',
         ]);
 
@@ -137,7 +141,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
             'supplier-payments.index', 'supplier-payments.create', 'finance-reports.index',
             'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
-            'salary-figures.view',
+            'salary-figures.view', 'salary-figures.edit', 'employees.index', 'employees.view',
+            'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit',
             'reports.view',
         ]);
 

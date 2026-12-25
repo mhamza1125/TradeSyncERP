@@ -1,0 +1,43 @@
+<div class="tab-pane fade p-4" id="salary" role="tabpanel">
+    <h5 class="fw-bold mb-3">Salary history</h5>
+    <div class="table-responsive"><table class="table mb-4">
+        <thead><tr><th>From</th><th class="text-end">Basic</th><th>Allowances</th><th>Note</th><th></th></tr></thead>
+        <tbody>
+        @forelse($salaries as $salary)
+            <tr><td class="text-nowrap">{{ $salary->effective_from->format('d M Y') }}</td><td class="text-end">@money($salary->basic)</td>
+                <td class="text-wrap">@forelse($salary->allowances as $a){{ $a->type->name }}: {{ $a->kind === 'percent' ? (float) $a->value.'% of basic' : number_format($a->value, 2) }}@if(! $loop->last), @endif @empty — @endforelse</td>
+                <td class="text-wrap">{{ $salary->note ?? '—' }}</td>
+                <td class="text-end">@can('salary-figures.edit')<form method="POST" action="{{ route('employee-salaries.destroy', [$employee, $salary]) }}" data-once data-confirm="Remove the salary from {{ $salary->effective_from->format('d M Y') }}?">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Remove</button></form>@endcan</td></tr>
+        @empty <x-ts.empty :cols="5" text="No salary yet. Payroll can't include this employee until one is entered." />
+        @endforelse
+        </tbody>
+    </table></div>
+    @can('salary-figures.edit')
+    <h5 class="fw-bold mb-3">New salary</h5>
+    <form method="POST" action="{{ route('employee-salaries.store', $employee) }}" data-once>
+        @csrf
+        <div class="row">
+            <x-ts.field name="effective_from" label="Starts on" type="date" required :value="$salaries->isEmpty() ? $employee->joining_date : null" help="The 1st of a month, or the joining date." />
+            <x-ts.field name="basic" label="Basic salary per month (PKR)" type="money" required />
+            <x-ts.field name="note" label="Note" maxlength="500" placeholder="e.g. Yearly increase" />
+        </div>
+        @php $rows = old('allowances', $salaries->first()?->allowances->map->only(['allowance_type_id', 'kind', 'value'])->all() ?: [[]]); @endphp
+        <table class="table" id="allowanceRows" data-lines data-next="{{ count($rows) }}">
+            <thead><tr><th>Allowance</th><th style="width:170px">Kind</th><th style="width:150px">Amount or %</th><th></th></tr></thead>
+            <tbody>
+            @foreach($rows as $i => $row) @include('masters.employees._allowance-row', ['i' => $i, 'row' => $row]) @endforeach
+            </tbody>
+            <template data-row>@include('masters.employees._allowance-row', ['i' => '__i__', 'row' => []])</template>
+        </table>
+        @foreach($errors->get('allowances.*') as $messages)<div class="text-danger mb-2">{{ $messages[0] }}</div>@endforeach
+        <button type="button" class="btn btn-sm btn-light-brand mb-3" data-add-row="#allowanceRows">Add allowance</button>
+        <div><button class="btn btn-primary">Save salary</button></div>
+    </form>
+    @endcan
+    @if($salaryHistory->isNotEmpty())
+    <h5 class="fw-bold mb-3 mt-4">Old salary sheets</h5>
+    <table class="table mb-0"><thead><tr><th>Month</th><th>Status</th><th class="text-end">Net pay</th></tr></thead><tbody>
+        @foreach($salaryHistory as $line)<tr><td>{{ $line->salaryRun->month }}</td><td>{{ $line->salaryRun->status }}</td><td class="text-end">@money($line->net_payable)</td></tr>@endforeach
+    </tbody></table>
+    @endif
+</div>

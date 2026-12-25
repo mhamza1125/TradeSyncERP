@@ -93,7 +93,7 @@
                                         <th>Type</th>
                                         <th>Phone</th>
                                         <th>Joining Date</th>
-                                        <th>Basic Salary</th>
+                                        @can('salary-figures.view')<th>Basic Salary</th>@endcan
                                         <th>Status</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
@@ -113,8 +113,8 @@
                                         <td>{{ $employee->designation }}</td>
                                         <td>{{ $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : '—' }}</td>
                                         <td>{{ $employee->phone }}</td>
-                                        <td>{{ \Carbon\Carbon::parse($employee->joining_date)->format('d M Y') }}</td>
-                                        <td class="fw-semibold text-dark">{{ number_format($employee->basic_salary, 2) }}</td>
+                                        <td>{{ $employee->joining_date?->format('d M Y') ?? '—' }}</td>
+                                        @can('salary-figures.view')<td class="fw-semibold text-dark">{{ $employee->currentSalary ? number_format($employee->currentSalary->basic, 2) : '—' }}</td>@endcan
                                         <td>
                                             @if($employee->status)
                                                 <span class="badge bg-soft-success text-success">Active</span>

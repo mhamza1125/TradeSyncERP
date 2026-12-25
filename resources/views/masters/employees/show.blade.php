@@ -67,12 +67,14 @@
                             </li>
                             <li class="hstack justify-content-between mb-3">
                                 <span class="text-muted fw-medium hstack gap-3"><i class="feather-calendar"></i>Joined</span>
-                                <span>{{ \Carbon\Carbon::parse($employee->joining_date)->format('d M Y') }}</span>
+                                <span>{{ $employee->joining_date?->format('d M Y') ?? '—' }}</span>
                             </li>
+                            @if($employee->visibleBasic() !== null)
                             <li class="hstack justify-content-between mb-0">
                                 <span class="text-muted fw-medium hstack gap-3"><i class="feather-dollar-sign"></i>Basic Salary</span>
-                                <span class="fw-semibold">{{ number_format($employee->basic_salary, 2) }}</span>
+                                <span class="fw-semibold">{{ number_format($employee->visibleBasic(), 2) }}</span>
                             </li>
+                            @endif
                         </ul>
                         <div class="d-flex gap-2 pt-4">
                             @can('employees.delete')
@@ -101,8 +103,13 @@
                             <li class="nav-item flex-fill border-top" role="presentation">
                                 <a href="javascript:void(0);" class="nav-link active" data-bs-toggle="tab" data-bs-target="#empOverview" role="tab">Overview</a>
                             </li>
+                            @if($mayView)
                             <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#empPayments" role="tab">Payment History</a>
+                                <a href="#salary" class="nav-link" data-bs-toggle="tab" data-bs-target="#salary" role="tab">Salary</a>
+                            </li>
+                            @endif
+                            <li class="nav-item flex-fill border-top" role="presentation">
+                                <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#empLeave" role="tab">Leave</a>
                             </li>
                             <li class="nav-item flex-fill border-top" role="presentation">
                                 <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#empActivity" role="tab">Activity Log</a>
@@ -122,8 +129,8 @@
                             <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Designation:</div><div class="col-sm-7 fw-semibold">{{ $employee->designation }}</div></div>
                             <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Employee Type:</div><div class="col-sm-7 fw-semibold">{{ $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : '—' }}</div></div>
                             <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Phone:</div><div class="col-sm-7 fw-semibold">{{ $employee->phone }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Joining Date:</div><div class="col-sm-7 fw-semibold">{{ \Carbon\Carbon::parse($employee->joining_date)->format('d M Y') }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Basic Salary:</div><div class="col-sm-7 fw-semibold">{{ number_format($employee->basic_salary, 2) }}</div></div>
+                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Joining Date:</div><div class="col-sm-7 fw-semibold">{{ $employee->joining_date?->format('d M Y') ?? '—' }}</div></div>
+                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Leaving Date:</div><div class="col-sm-7 fw-semibold">{{ $employee->leaving_date?->format('d M Y') ?? '—' }}</div></div>
                             <div class="row g-0"><div class="col-sm-5 text-muted">Status:</div><div class="col-sm-7">
                                 @if($employee->status)
                                     <span class="badge bg-soft-success text-success">Active</span>
@@ -132,64 +139,15 @@
                                 @endif
                             </div></div>
                         </div>
-                        <div class="tab-pane fade" id="empPayments" role="tabpanel">
-                            <h5 class="fw-bold mb-4 px-4 pt-4">Payment History:</h5>
-                            @php
-                                $salaryRows = $salaryHistory->map(fn ($line) => [
-                                    'date'   => optional($line->salaryRun->payment_date ?? $line->salaryRun->created_at)->format('d M Y') ?? '—',
-                                    'type'   => 'Salary',
-                                    'ref'    => 'Month: ' . ($line->salaryRun->month ?? '—'),
-                                    'amount' => $line->net_payable ?? 0,
-                                ]);
-                                $loanRows = $loanTransactions->map(fn ($txn) => [
-                                    'date'   => $txn->transaction_date->format('d M Y'),
-                                    'type'   => $txn->transaction_type ?? 'Loan',
-                                    'ref'    => $txn->remarks ?? '—',
-                                    'amount' => $txn->amount,
-                                ]);
-                                $paymentRows = $salaryRows->merge($loanRows)->sortByDesc('date');
-                            @endphp
-                            <div class="table-responsive px-4 pb-4">
-                                <table class="table table-hover mb-0">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>Date</th>
-                                            <th>Type</th>
-                                            <th>Reference</th>
-                                            <th class="text-end">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @forelse($paymentRows as $row)
-                                        <tr>
-                                            <td class="text-nowrap">{{ $row['date'] }}</td>
-                                            <td>
-                                                <span class="badge bg-soft-{{ $row['type'] === 'Salary' ? 'primary' : 'warning' }} text-{{ $row['type'] === 'Salary' ? 'primary' : 'warning' }}">
-                                                    {{ $row['type'] }}
-                                                </span>
-                                            </td>
-                                            <td class="text-muted small">{{ $row['ref'] }}</td>
-                                            <td class="text-end fw-semibold">{{ number_format($row['amount'], 2) }}</td>
-                                        </tr>
-                                        @empty
-                                        <tr>
-                                            <td colspan="4" class="text-center py-5 text-muted">
-                                                <i class="feather-inbox fs-1 d-block mb-2"></i>
-                                                No payment records found.
-                                            </td>
-                                        </tr>
-                                        @endforelse
-                                    </tbody>
-                                    @if($paymentRows->count())
-                                    <tfoot class="table-light fw-bold">
-                                        <tr>
-                                            <td colspan="3" class="text-end">Total Paid:</td>
-                                            <td class="text-end">{{ number_format($paymentRows->sum('amount'), 2) }}</td>
-                                        </tr>
-                                    </tfoot>
-                                    @endif
-                                </table>
-                            </div>
+                        @includeWhen($mayView, 'masters.employees._salary')
+                        <div class="tab-pane fade p-4" id="empLeave" role="tabpanel">
+                            <h5 class="fw-bold mb-3">Leave this year</h5>
+                            <table class="table mb-0"><thead><tr><th>Type</th><th class="text-end">Entitled</th><th class="text-end">Used</th><th class="text-end">Left</th></tr></thead><tbody>
+                            @forelse($balances as $b)
+                                <tr><td>{{ $b['type']->name }}</td><td class="text-end">{{ (float) bcadd($b['entitled'], $b['adjusted'], 1) }}</td><td class="text-end">{{ (float) $b['used'] }}</td><td class="text-end fw-semibold">{{ (float) $b['left'] }}</td></tr>
+                            @empty <x-ts.empty :cols="4" text="No leave types are set up." />
+                            @endforelse
+                            </tbody></table>
                         </div>
 
                         <div class="tab-pane fade p-4" id="empActivity" role="tabpanel">
@@ -221,3 +179,11 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/finance.js') }}?v={{ @filemtime(public_path('assets/js/finance.js')) }}"></script>
+<script>
+// Open the tab named in the address, e.g. after saving a salary.
+if (location.hash === '#salary') { document.querySelector('[data-bs-target="#salary"]')?.click(); }
+</script>
+@endpush

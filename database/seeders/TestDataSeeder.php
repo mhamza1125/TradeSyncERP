@@ -20,6 +20,7 @@ use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 
 class TestDataSeeder extends Seeder
@@ -169,7 +170,10 @@ class TestDataSeeder extends Seeder
             ['employee_name' => 'QURATULAIN AZHAR', 'department' => 'Administration',  'designation' => 'Administration Department',         'employee_type' => 'PERMANENT',  'phone' => '+92-300-1000009', 'joining_date' => '2022-08-01', 'basic_salary' => 55000],
             ['employee_name' => 'VARDAH SHAFIQ',    'department' => 'Marketing',       'designation' => 'Communication & Marketing Manager', 'employee_type' => 'CONTRACTUAL', 'phone' => '+92-300-1000010', 'joining_date' => '2023-01-01', 'basic_salary' => 70000],
             ['employee_name' => 'JOHAM UROOSH',     'department' => 'R&D',             'designation' => 'R & D Manager',                    'employee_type' => 'CONTRACTUAL', 'phone' => '+92-300-1000011', 'joining_date' => '2022-10-01', 'basic_salary' => 85000],
-        ])->each(fn ($data) => Employee::create(array_merge($data, ['status' => true])));
+        ])->each(function ($data) {
+            $basic = Arr::pull($data, 'basic_salary');
+            Employee::create($data + ['status' => true])->salaries()->create(['effective_from' => $data['joining_date'], 'basic' => $basic]);
+        });
 
         // ─── Users for Lab Manager & Accountant roles ──────────────────────
         $labUser = User::firstOrCreate(['email' => 'labmanager@erp.test'], [

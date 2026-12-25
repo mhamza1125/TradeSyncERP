@@ -48,7 +48,7 @@
             <td>{{ $emp->employee_type ? ucfirst(strtolower($emp->employee_type)) : '—' }}</td>
             <td>{{ $emp->phone ?? '—' }}</td>
             <td>{{ $emp->joining_date ? $emp->joining_date->format('d M Y') : '—' }}</td>
-            <td class="text-right">{{ number_format($emp->basic_salary, 0) }}</td>
+            <td class="text-right">{{ $emp->visibleBasic() === null ? '—' : number_format($emp->visibleBasic(), 0) }}</td>
             <td class="text-center">
                 @if($emp->status)
                     <span class="badge badge-success">Active</span>
@@ -61,11 +61,11 @@
         <tr><td colspan="9" class="no-data">No employee records found.</td></tr>
         @endforelse
     </tbody>
-    @if($employees->count())
+    @if($employees->count() && auth()->user()->can('salary-figures.view'))
     <tfoot>
         <tr>
             <td colspan="7" class="text-right">Total Basic Salary</td>
-            <td class="text-right">{{ number_format($employees->sum('basic_salary'), 0) }}</td>
+            <td class="text-right">{{ number_format($employees->sum('currentSalary.basic'), 0) }}</td>
             <td></td>
         </tr>
     </tfoot>
