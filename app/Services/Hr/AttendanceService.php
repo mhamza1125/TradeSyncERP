@@ -123,10 +123,14 @@ class AttendanceService
         $leave = $this->leaves->approved($employeeIds, $from, $to);
         $records = AttendanceRecord::query()->whereIn('employee_id', $employeeIds)->whereBetween('work_date', [$from, $to])->get()->groupBy('employee_id');
         $summaries = AttendanceSummary::query()->whereIn('employee_id', $employeeIds)->where('month', $month)->get()->keyBy('employee_id');
+        $employees = Employee::query()->withTrashed()->findMany($employeeIds)->keyBy('id');
         $result = [];
         foreach ($employeeIds as $id) {
             $r = ['entered' => null, 'present' => '0.0', 'absent' => '0.0', 'paid_leave' => '0.0', 'unpaid_leave' => '0.0', 'late_minutes' => 0, 'late_count' => 0, 'overtime_minutes' => 0];
-            foreach ($leave[$id] ?? [] as $l) {
+            // The joining or leaving date may have been corrected after attendance was entered: only days in employment count.
+            $leave[$id] = array_filter($leave[$id] ?? [], fn ($day) => $employees[$id]->employedOn($day), ARRAY_FILTER_USE_KEY);
+            $rules = $this->rules->for($employees[$id]);
+            foreach ($leave[$id] as $l) {
                 $key = $l['paid'] ? 'paid_leave' : 'unpaid_leave';
                 $r[$key] = bcadd($r[$key], $l['days'], 1);
             }
@@ -135,19 +139,29 @@ class AttendanceService
             }
             foreach ($records[$id] ?? [] as $record) {
                 $r['entered'] = 'daily';
+                if (! $employees[$id]->employedOn($record->work_date->toDateString())) {
+                    continue;
+                }
                 $covered = $leave[$id][$record->work_date->toDateString()]['days'] ?? '0.0';
                 $missed = ['Absent' => '1.0', 'Half day' => '0.5'][$record->status] ?? '0.0';
                 $r['present'] = bcadd($r['present'], ['Present' => '1.0', 'Half day' => '0.5'][$record->status] ?? '0.0', 1);
                 // Leave approved for the same day replaces the absence.
                 $r['absent'] = bccomp($missed, $covered, 1) > 0 ? bcadd($r['absent'], bcsub($missed, $covered, 1), 1) : $r['absent'];
-                $r['late_minutes'] += $record->late_minutes;
-                $r['late_count'] += $record->late_minutes > 0 ? 1 : 0;
-                $r['overtime_minutes'] += $record->overtime_minutes;
+                $late = $this->late($rules, $record);
+                $r['late_minutes'] += $late;
+                $r['late_count'] += $late > 0 ? 1 : 0;
+                $r['overtime_minutes'] += $record->status === 'Present' && $record->time_in && $record->time_out ? $this->overtimeMinutes($rules, $record->time_in, $record->time_out) : $record->overtime_minutes;
             }
             $result[$id] = $r;
         }
 
         return $result;
+    }
+
+    /** By today's rules when the time is known, so a corrected shift or grace time also corrects the days already entered. */
+    public function late(array $rules, AttendanceRecord $record): int
+    {
+        return $record->status === 'Present' && $record->time_in ? $this->lateMinutes($rules, $record->time_in) : $record->late_minutes;
     }
 
     /** Minutes after the start of the shift; within the grace time it is 0. */

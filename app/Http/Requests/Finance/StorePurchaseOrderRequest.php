@@ -15,7 +15,7 @@ class StorePurchaseOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_vendor', true)],
+            'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_vendor', true)->withoutTrashed()],
             'po_date' => ['required', 'date'],
             'remarks' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],

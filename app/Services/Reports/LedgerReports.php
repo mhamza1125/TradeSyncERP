@@ -8,6 +8,7 @@ use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\Money;
 use App\Services\Accounting\PartyNames;
+use App\Services\Accounting\SalaryPrivacy;
 use App\Support\DocumentLinks;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -19,6 +20,7 @@ class LedgerReports
         private readonly BalanceService $balances,
         private readonly AccountingSettings $settings,
         private readonly PartyNames $names,
+        private readonly SalaryPrivacy $privacy,
     ) {}
 
     public function generalLedger(LedgerAccount $account, string $from, string $to): Report
@@ -77,7 +79,7 @@ class LedgerReports
             ->selectRaw('je.id AS entry_id, je.entry_date, je.number, je.reference, je.narration, je.source_type, je.source_id, SUM(jl.debit) AS total, COUNT(c.id) AS cash_lines,
                 SUM(CASE WHEN c.id IS NULL THEN 0 ELSE jl.debit END) AS cash_in, SUM(CASE WHEN c.id IS NULL THEN 0 ELSE jl.credit END) AS cash_out')->get();
         $totals = ['in' => '0.00', 'out' => '0.00', 'other' => '0.00'];
-        foreach ($entries as $e) {
+        foreach ($this->privacy->hide($entries) as $e) {
             $row = ['in' => Money::of($e->cash_in), 'out' => Money::of($e->cash_out), 'other' => $e->cash_lines ? '0.00' : Money::of($e->total)];
             $report->row(['date' => $e->entry_date, 'document' => $e->reference ?: $e->number, 'details' => $e->narration] + array_map($this->blank(...), $row),
                 url: DocumentLinks::url($e->source_type, $e->source_id) ?? $this->journalUrl($e));
@@ -122,9 +124,9 @@ class LedgerReports
 
     private function rows(Builder $lines): Collection
     {
-        return $lines->join('ledger_accounts AS a', 'a.id', '=', 'jl.ledger_account_id')->orderBy('je.entry_date')->orderBy('je.id')->orderBy('jl.line_no')
+        return $this->privacy->hide($lines->join('ledger_accounts AS a', 'a.id', '=', 'jl.ledger_account_id')->orderBy('je.entry_date')->orderBy('je.id')->orderBy('jl.line_no')
             ->selectRaw("je.id AS entry_id, je.entry_date, je.number, je.reference, je.narration, je.source_type, je.source_id, CONCAT(a.code, ' ', a.name) AS account, a.party_type AS control,
-                jl.debit, jl.credit, jl.fc_debit, jl.fc_credit, jl.party_type, jl.party_id, jl.description")->get();
+                jl.debit, jl.credit, jl.fc_debit, jl.fc_credit, jl.party_type, jl.party_id, jl.description")->get());
     }
 
     /** Employees are hidden from users without salary-figures.view wherever an employee account is involved. */

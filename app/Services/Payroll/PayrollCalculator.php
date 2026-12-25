@@ -47,6 +47,9 @@ class PayrollCalculator
         $att = $this->attendance->month($employee, $run->month);
         $days = count(WorkCalendar::dates($from, $to));
         $employed = count(WorkCalendar::dates($start, $end));
+        if ($att['entered'] === 'summary' && bccomp(array_reduce(['present', 'absent', 'paid_leave', 'unpaid_leave'], fn ($c, $k) => bcadd($c, $att[$k], 1), '0'), (string) $employed, 1) > 0) {
+            return "the monthly attendance has more days than the {$employed} they were employed. Correct it first";
+        }
 
         $divisor = match ($rules['daily_rate_basis']) {
             'calendar' => (string) $days,

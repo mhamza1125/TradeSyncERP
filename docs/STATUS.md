@@ -1,6 +1,45 @@
-# Status — 2026-11-25
+# Status — 2026-12-25
 
-Stabilisation work after the audit (`docs/AUDIT_2026-11-25.md`). Nothing is committed yet.
+Accounting and payroll were rebuilt on the branch `claude/standardization`. It is not merged and not deployed: the owner reviews it first.
+
+## Tests
+
+| | Database | Result |
+|---|---|---|
+| Before (`main`) | MySQL `trade_test` | 434 tests, 3,321 assertions: all pass |
+| Now (`claude/standardization`) | MySQL `trade_test` | 543 tests, 5,177 assertions: all pass |
+
+## Done
+
+| Stage | What | Rules |
+|---|---|---|
+| 1 | Chart of accounts, journals, posting service, financial years, period lock, reversals, opening balances | `CHART_OF_ACCOUNTS.md`, `POSTING_MAP.md` |
+| 2 | Vouchers (CPV, BPV, CRV, BRV, JV, Contra) replace the expense and transfer screens | `FINANCE_RULES.md` |
+| 3 | Invoices with currency and rate, credit notes, receipts, supplier bills and payments, advances, ledgers, ageing | `FINANCE_RULES.md` |
+| 4 | Financial reports, month close, year close, dashboard from the journals | `FINANCE_RULES.md` |
+| 5 | Departments, designations, dated salaries, shifts, holidays, leave, attendance, payroll rules | `PAYROLL_RULES.md` |
+| 6 | Payroll, loans, advances, salary payments, payslips, payroll reports | `PAYROLL_RULES.md` |
+| 7 | `php artisan finance:convert` copies the old cash book, asks about anything uncertain and compares before and after | `GO-LIVE.md` |
+| 8 | Review of the whole change, fixes with regression tests, unused cash-book code removed | `DECISIONS.md` |
+
+## Not done
+
+- The conversion has been tested on made-up and local demo data only. **Production data has not been seen.** Rehearse it on a copy first (`GO-LIVE.md`).
+- Tests ran on MySQL 8.0. If production runs MariaDB, the rehearsal is the first real check there.
+- Not built, as agreed: attendance import from a ZKTeco device, income tax, EOBI, provident fund, gratuity.
+- Uploaded files, those on vouchers included, are on the public disk: anyone with a file's exact link can open it without logging in. The names are random. This was so before; serving files only after login is a separate change.
+
+## Owner
+
+1. Change the hosting passwords in `Notes.md`. They are also in the git history.
+2. Confirm the decisions marked "Yes" in `DECISIONS.md`, with the accountant.
+3. For production, follow `GO-LIVE.md`. It replaces the finance steps of the rollout list below.
+
+---
+
+# Earlier work — 2026-11-25
+
+Stabilisation work after the audit (`docs/AUDIT_2026-11-25.md`). Finance items here describe the old cash book.
 
 ## Tests
 

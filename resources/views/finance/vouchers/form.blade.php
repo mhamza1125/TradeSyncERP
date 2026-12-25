@@ -26,6 +26,7 @@
                 :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" />
             <x-ts.field name="amount" type="money" label="Amount sent" :value="$voucher->exists ? $voucher->total : null" required col="col-md-3" help="In the currency of the from account." />
             <x-ts.field name="to_amount" type="money" label="Amount received" :value="$voucher->to_amount" col="col-md-3" help="Only when the currencies differ. The difference goes to exchange gain / loss." />
+            <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$voucher->currency !== $base ? $voucher->exchange_rate : null" col="col-md-3" :help="'Only when neither account is in '.$base.'.'" />
             @elseif(! $journal)
             <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$voucher->currency !== $base ? $voucher->exchange_rate : null" col="col-md-4" :help="'Only for an account that is not in '.$base.'.'" />
             <x-ts.field name="paid_to" :label="$receipt ? 'Received from' : 'Paid to'" :value="$voucher->paid_to" col="col-md-4" />

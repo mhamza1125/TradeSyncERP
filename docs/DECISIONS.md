@@ -62,7 +62,9 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | R5 | Profit and loss and expense reports leave closing entries out. The trial balance includes them and says so. The balance sheet shows unclosed profit as its own line. | A closed year still shows its income and expenses. | |
 | R6 | The old cash, bank and customer ledger pages redirect to the new reports. Dashboard figures come from the journals, so they stay empty until the old data is converted. | One source for every figure. | |
 | R7 | Reports open on screen up to 2,000 lines; the CSV (which opens in Excel) has them all. | Keeps pages fast. | |
-| R8 | Without "salary-figures.view", employee names and the ledgers of loans, advances and salaries payable are hidden. The account totals stay visible in the trial balance. | Totals show no one's salary. | Yes |
+| R8 | Without "salary-figures.view", employee names and the ledgers of loans, advances and salaries payable are hidden. Journals show one total per account, without the text. Exception: the journal listing, day book and cash book still show the amount of each voucher, without name or text, because they would not add up otherwise. Account totals stay visible. | Totals show no one's salary. If one person is paid alone, their amount can still be seen in the cash book. | Yes |
+| R9 | The month in which the financial year starts can change until something is posted. Currency and type of a cash or bank account can change until it has a voucher. | Lets the owner correct the setup before the conversion. | |
+| R10 | Customers and suppliers with invoices, bills, payments or orders can't be deleted, only made inactive. | Their ledger and open documents need them. | |
 
 ## HR and attendance
 
@@ -78,6 +80,8 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | H8 | Starting examples: shift 09:00 to 17:00, Sunday off, 14 annual, 10 casual and 8 sick days, plus unpaid leave. All can be changed. | Examples, not legal advice. | Yes |
 | H9 | Every attendance row stores its source ("manual"). A device import can fill the same tables with its own source. | Room for the ZKTeco import. | |
 | H10 | The Lab Manager may enter attendance and leave requests but can't approve leave or see salaries. | They manage the team but had no finance role. | Yes |
+| H11 | Late time of days already entered is recalculated when the shift or grace time is corrected, until the payroll is approved. Days outside employment don't count. | A wrong setting should not leave wrong deductions behind. | |
+| H12 | Leave can't be approved for a month that already has a monthly attendance summary. Clear the summary first. | The summary may already count those days as absent, and they would be deducted twice. | |
 
 ## Payroll, loans and advances
 
@@ -91,12 +95,13 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | P6 | An employee without any attendance for the month is paid as always present, with a warning on the payroll. | Attendance is entered by hand for now. | Yes |
 | P7 | Deductions are taken in this order: absence, lateness, amounts brought forward, other deductions, advances, loans. When pay runs out, loans and advances stay in their balance and other deductions are carried forward. | Requested: pay is never negative. | Yes |
 | P8 | An employee can be in one live payroll per month. A second payroll for the month takes only those who were missed. Months paid in an old salary sheet count as paid. | Fault 19. | |
-| P9 | Approving fails if attendance, leave, salary, loans or rules changed since the last calculation. After approval, attendance, leave and salaries of that month are locked. | What was approved is what gets posted. | |
+| P9 | Approving fails if attendance, leave, salary, loans or rules changed since the last calculation. The same check runs again when it is posted. After approval, attendance, leave, salaries, and the joining and leaving dates that affect that month are locked. | What was approved is what gets posted. | |
 | P10 | Salaries and loans are paid from PKR accounts only. A payment can't be dated before the payroll date. | One currency for salaries. | |
 | P11 | A payroll can't be reversed while a payment of it stands, or after a later payroll took the amount it carried forward. Reverse those first. | Balances must stay true. | |
 | P12 | Money kept from salaries for damage, fines and the like is credited to 4910 (other income). | The accountant may prefer to reduce salaries expense. | Yes |
 | P13 | The old salary sheets can be read but not changed. Unpaid drafts among them can't be paid any more; make a payroll instead. | One way to pay salaries. | |
 | P14 | All payroll and loan pages also need "salary-figures.view". | Salary figures have their own permission. | |
+| P15 | An employee with payroll or loan records can't be deleted, only given a leaving date. | Their ledger must stay complete. | |
 
 ## Data conversion
 
@@ -112,3 +117,4 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | D8 | Paid purchase orders become plain expenses, with the supplier named. What wasn't paid is listed, and becomes a debt only when a bill is entered. | An order alone owes nothing. | Yes |
 | D9 | Old salary payments are posted to Salaries expense with the amount that was paid. Loans and advances typed on old salary sheets are listed, not posted. | No record shows that the money was lent. | Yes |
 | D10 | Negative balances in the old history are copied and listed. All other checks stay on. | History is not changed. | |
+| D11 | For money taken out of a foreign account, and for a date more than a year before the record was entered, the conversion asks. | The old screens showed "PKR" beside every amount, and one mistyped year would move all opening balances. | |

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\HasWorkflow;
 use App\Models\Concerns\IsSettled;
+use App\Services\Accounting\AccountingSettings;
+use App\Services\Accounting\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
@@ -87,6 +89,12 @@ class CustomerInvoice extends Model
         return $this->currency_code ?? $this->customer?->currency?->currency_code ?? 'PKR';
     }
 
+    /** Sales tax that earlier credit notes have not taken back yet. */
+    public function creditableTax(): string
+    {
+        return Money::sub($this->tax_amount, (string) $this->creditNotes()->where('doc_status', 'Posted')->sharedLock()->sum('tax_amount'));
+    }
+
     public function creditNotes()
     {
         return $this->hasMany(CreditNote::class)->orderBy('credit_date');
@@ -118,7 +126,7 @@ class CustomerInvoice extends Model
         return $query->whereNotIn($this->qualifyColumn('status'), ['Paid', 'Cancelled'])
             ->where(fn ($q) => $q->whereNull($this->qualifyColumn('doc_status'))->orWhere($this->qualifyColumn('doc_status'), 'Posted')) // a draft is not owed yet
             ->where($this->qualifyColumn('amount_due'), '>', 0)
-            ->whereDate($this->qualifyColumn('due_date'), '<', now()->toDateString());
+            ->whereDate($this->qualifyColumn('due_date'), '<', app(AccountingSettings::class)->today());
     }
 
     public function isOverdue(): bool
@@ -126,7 +134,7 @@ class CustomerInvoice extends Model
         return ! in_array($this->status, ['Paid', 'Cancelled'], true)
             && in_array($this->doc_status, [null, 'Posted'], true)
             && bccomp((string) $this->amount_due, '0', 2) > 0
-            && $this->due_date !== null && $this->due_date->lt(now()->startOfDay());
+            && $this->due_date !== null && $this->due_date->toDateString() < app(AccountingSettings::class)->today();
     }
 
     /** Status to show: the stored status, or "Overdue" when that is derived. */

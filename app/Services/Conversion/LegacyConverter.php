@@ -23,6 +23,7 @@ use App\Services\Accounting\Money;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\SettlementService;
 use App\Services\Accounting\VoucherService;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -77,12 +78,12 @@ class LegacyConverter
             $events = [];
             foreach ($invoices->whereNull('doc_status') as $i) {
                 $this->attempt("invoice:{$i->id}", "Invoice {$i->invoice_number}", function () use (&$events, $i) {
-                    $events[] = [$this->date("invoice:{$i->id}", "Invoice {$i->invoice_number}", $i->invoice_date->toDateString()), 0, $i->id, $i];
+                    $events[] = [$this->date("invoice:{$i->id}", "Invoice {$i->invoice_number}", $i->invoice_date->toDateString(), $i->created_at), 0, $i->id, $i];
                 });
             }
             foreach ($transactions as $t) {
                 $this->attempt("transaction:{$t->id}", $this->label($t), function () use (&$events, $t) {
-                    $events[] = [$t->isVoided() ? $t->transaction_date->toDateString() : $this->date("transaction:{$t->id}", $this->label($t), $t->transaction_date->toDateString()), 1, $t->id, $t];
+                    $events[] = [$t->isVoided() ? $t->transaction_date->toDateString() : $this->date("transaction:{$t->id}", $this->label($t), $t->transaction_date->toDateString(), $t->created_at), 1, $t->id, $t];
                 });
             }
             sort($events); // by date, invoices first, then in the order they were entered
@@ -111,15 +112,27 @@ class LegacyConverter
         }
     }
 
-    private function date(string $key, string $record, string $date): string
+    private function date(string $key, string $record, string $date, ?CarbonInterface $entered): string
     {
+        $year = $entered?->copy()->subYear()->toDateString();
+        if ($year && $date < $year) {
+            // One mistyped year would move every opening balance.
+            return $this->log->ask("{$key}:date", $record, "It is dated {$date}, but was entered on {$entered->toDateString()}, more than a year later. What is the right date?", [
+                $date => fn ($a) => $this->isDate($a) ? $a : null,
+            ], 'Repeat the date if it is right.');
+        }
         if ($date > $this->today) {
             $date = $this->log->ask("{$key}:date", $record, "It is dated {$date}, in the future. What is the right date?", [
-                $this->today => fn ($a) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $a) && strtotime($a) && $a <= $this->today ? $a : null,
+                $this->today => fn ($a) => $this->isDate($a) ? $a : null,
             ]);
         }
 
         return $date;
+    }
+
+    private function isDate(string $text): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && $text <= $this->today;
     }
 
     // ─── Opening balances ──────────────────────────────────────────────────────
@@ -233,6 +246,7 @@ class LegacyConverter
         if ($invoice->status === 'Draft' && $payments->isEmpty()) {
             $invoice->forceFill($old + ['doc_status' => 'Draft', 'currency_code' => $invoice->customer?->currency?->currency_code])->save();
             $this->log->count('Draft invoices');
+            $this->log->warn($label, 'It is still a draft, so nothing is owed on it. Issue or cancel it before you lock '.$invoice->invoice_date->format('F Y').'.');
 
             return;
         }
@@ -252,6 +266,11 @@ class LegacyConverter
         }
         foreach ($this->applyLater[$invoice->id] ?? [] as ['payment' => $p, 'amount' => $amount]) {
             $use = Money::min($amount, $this->documents->outstanding($invoice->refresh())[0]);
+            if (! Money::isPositive($use)) {
+                $this->log->warn($this->label($p->transaction), "{$invoice->invoice_number} was already paid in full, so this stays an advance of the customer.");
+
+                continue;
+            }
             $settlement = $this->settlements->create(['party_type' => 'customer', 'party_id' => $invoice->customer_id, 'kind' => 'apply_advance', 'settle_date' => $date, 'currency' => $currency, 'allocations' => [$invoice->id => $use],
                 'remarks' => "Payment received before {$invoice->invoice_number} was issued", 'voucher' => ['number' => "OLD-{$p->transaction_id}-USE"]]);
             $this->post($settlement->voucher, "transaction:{$p->transaction_id}:use");
@@ -302,9 +321,8 @@ class LegacyConverter
         }
 
         $allocations = [];
-        if ($invoice && $date < $invoice->documentDate()) {
-            $this->applyLater[$invoice->id][] = ['payment' => $p, 'amount' => $received];
-        } elseif ($invoice) {
+        $early = $invoice && $date < $invoice->documentDate();
+        if ($invoice && ! $early) {
             $due = $this->documents->outstanding($invoice)[0];
             $take = Money::min($received, $due);
             $short = Money::sub($due, $take);
@@ -320,10 +338,13 @@ class LegacyConverter
         $settlement = $this->settlements->create([
             'party_type' => 'customer', 'party_id' => $p->customer_id, 'kind' => 'money', 'settle_date' => $date, 'account_id' => $account->id, 'currency' => $currency, 'exchange_rate' => $p->exchange_rate,
             'amount' => $net, 'withholding_tax' => $p->wh_tax_amount_fc, 'deduction' => $gap, 'bank_charges' => $charges, 'bank_amount' => $bank, 'allocations' => $allocations,
-            'remarks' => $t->remarks, 'exact_bank_amount' => true, 'voucher' => ['number' => "OLD-{$t->id}"],
+            'remarks' => mb_substr((string) $t->remarks, 0, 1000) ?: null, 'exact_bank_amount' => true, 'voucher' => ['number' => "OLD-{$t->id}"],
         ]);
         $settlement->update(['created_by' => $t->created_by]);
         $this->post($settlement->voucher, $key, $t);
+        if ($early) {
+            $this->applyLater[$invoice->id][] = ['payment' => $p, 'amount' => $received]; // only once the money is really in the books
+        }
         $this->log->count('Customer payments');
     }
 
@@ -381,9 +402,9 @@ class LegacyConverter
         }
         // Money goes out, except for a receipt; a negative amount turns that around.
         $out = ($t->transaction_type !== 'CustomerReceipt') !== Money::isNegative($amount);
-        $rate = $this->isBase($account->currency) || $t->isVoided() ? '1' : $this->rate("{$key}:rate", $this->label($t), "It was paid from {$account->account_name}. What was the {$account->currency} exchange rate?");
+        [$paid, $rate] = $this->isBase($account->currency) || $t->isVoided() ? [ltrim($amount, '-'), '1'] : $this->foreignMoney($t, $account);
         $voucher = $this->vouchers->save(['type' => Voucher::typeFor($account, $out), 'number' => "OLD-{$t->id}", 'voucher_date' => $date, 'account_id' => $account->id, 'exchange_rate' => $rate, 'narration' => mb_substr($text, 0, 1000) ?: null,
-            'lines' => [['ledger_account_id' => $ledger->id, 'amount' => ltrim($amount, '-'), 'description' => mb_substr($text, 0, 500) ?: null] + $party]]);
+            'lines' => [['ledger_account_id' => $ledger->id, 'amount' => $paid, 'description' => mb_substr($text, 0, 500) ?: null] + $party]]);
         $t->isVoided() ? $this->cancel($voucher, $t) : $this->post($voucher, $key, $t, $t->salaryRun ? 'old_salary' : 'general');
         $this->log->count($t->isVoided() ? 'Voided records, kept as cancelled' : ($t->expense ? 'Expenses' : ($t->salaryRun ? 'Salary payments' : 'Other transactions')));
     }
@@ -399,7 +420,8 @@ class LegacyConverter
         if (! $t->isVoided() && ! ($this->isBase($from->currency) && $this->isBase($to->currency))) {
             $foreign = ! $this->isBase($from->currency) && ! $this->isBase($to->currency);
             if ($from->currency === $to->currency) {
-                $rate = $this->rate("transaction:{$t->id}:rate", $this->label($t), "What was the {$from->currency} exchange rate?");
+                [$amount, $rate] = $this->foreignMoney($t, $from);
+                $in = $amount;
             } else {
                 $answer = $this->log->ask("transaction:{$t->id}:amounts", $this->label($t), "It moved the same number from a {$from->currency} account to a {$to->currency} account. How much {$from->currency} left, and how much {$to->currency} arrived?".($foreign ? " Add the {$from->currency} rate to PKR." : ''), [
                     $amount.' 28000.00'.($foreign ? ' 280' : '') => '/^(?<out>'.self::NUMBER.')\s+(?<in>'.self::NUMBER.')'.($foreign ? '\s+'.self::RATE : '').'$/',
@@ -449,6 +471,16 @@ class LegacyConverter
     private function rate(string $key, string $record, string $question): string
     {
         return $this->log->ask($key, $record, $question, ['280.50' => '/^'.self::RATE.'$/'])['rate'];
+    }
+
+    /** The old screens printed "PKR" beside every amount, so a number taken from a foreign account may be either currency. @return array{0: string, 1: string} amount and rate */
+    private function foreignMoney(Transaction $t, Account $account): array
+    {
+        $number = ltrim(Money::of($t->amount), '-');
+        $answer = $this->log->ask("transaction:{$t->id}:money", $this->label($t), 'The old books took '.Money::format($number)." out of {$account->account_name}, a {$account->currency} account. How many {$account->currency} was it, and at what exchange rate?",
+            ["{$number} 280.50" => '/^(?<amount>'.self::NUMBER.')\s+'.self::RATE.'$/'], "If the {$number} were rupees, enter the {$account->currency} that really left the bank.");
+
+        return [Money::of($answer['amount']), $answer['rate']];
     }
 
     private function termOptions(): array

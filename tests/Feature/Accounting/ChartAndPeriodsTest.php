@@ -145,6 +145,7 @@ class ChartAndPeriodsTest extends TestCase
         $this->assertFalse(app(AccountingSettings::class)->secondApproverRequired());
 
         $this->put(route('accounting-settings.update'), $form + ['map' => ['receivables' => $this->ledger('1530')->id] + $map])->assertSessionHasErrors('map.receivables');
+        $this->moneyAccount(holds: '100'); // the start month is fixed by the first entry, not by an empty year
         $this->put(route('accounting-settings.update'), ['year_start_month' => 1] + $form + ['map' => $map])->assertSessionHasErrors('year_start_month');
     }
 

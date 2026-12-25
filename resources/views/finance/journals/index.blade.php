@@ -16,11 +16,11 @@
             @forelse($entries as $entry)
                 <tr>
                     <td class="text-nowrap">{{ $entry->entry_date->format('d M Y') }}</td>
-                    <td class="text-nowrap"><a href="{{ route('journals.show', $entry) }}">{{ $entry->number }}</a></td>
+                    <td class="text-nowrap">@if($hidden->has($entry->id)){{ $entry->number }}@else<a href="{{ route('journals.show', $entry) }}">{{ $entry->number }}</a>@endif</td>
                     <td>{{ $entry->type }} @if($entry->reversedBy)<x-status-chip status="Reversed" /> @endif</td>
                     <td class="text-nowrap">{{ $entry->reference ?? '—' }}</td>
-                    <td>{{ Str::limit($entry->narration, 90) }}</td>
-                    <td class="text-end">@money($entry->lines_sum_debit)</td>
+                    @if($hidden->has($entry->id))<td class="text-muted">{{ \App\Services\Accounting\SalaryPrivacy::TEXT }}</td><td class="text-end text-muted">Hidden</td>
+                    @else<td>{{ Str::limit($entry->narration, 90) }}</td><td class="text-end">@money($entry->lines_sum_debit)</td>@endif
                 </tr>
             @empty <x-ts.empty :cols="6" text="No journals yet." />
             @endforelse

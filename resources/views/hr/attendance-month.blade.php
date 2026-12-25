@@ -18,10 +18,10 @@
             @forelse($employees as $e)
                 @php $d = $data[$e->id]; $daily = $d['entered'] === 'daily'; $leave = (float) bcadd($d['paid_leave'], $d['unpaid_leave'], 1); @endphp
                 <tr>
-                    <td>{{ $e->employee_name }}<div class="text-muted fs-12">{{ $daily ? 'From daily attendance' : $e->department }}</div></td>
+                    <td>{{ $e->employee_name }}<div class="text-muted fs-12">{{ isset($locked[$e->id]) ? "In payroll {$locked[$e->id]}" : ($daily ? 'From daily attendance' : $e->department) }}</div></td>
                     @foreach(['present' => ['present_days', '0.5', 31, 'Present days'], 'absent' => ['absent_days', '0.5', 31, 'Absent days'], 'leave' => null, 'late_minutes' => ['late_minutes', '1', 44640, 'Late minutes'], 'late_count' => ['late_count', '1', 31, 'Times late'], 'overtime_minutes' => ['overtime_minutes', '1', 44640, 'Overtime minutes']] as $k => $field)
                         @if($field === null)<td class="text-end">{{ $leave ?: '—' }}</td>
-                        @elseif($daily || ! $mayEdit)<td>{{ (float) $d[$k] }}</td>
+                        @elseif($daily || ! $mayEdit || isset($locked[$e->id]))<td>{{ (float) $d[$k] }}</td>
                         @else<td><input type="number" step="{{ $field[1] }}" min="0" max="{{ $field[2] }}" name="rows[{{ $e->id }}][{{ $field[0] }}]" value="{{ old("rows.{$e->id}.{$field[0]}", $d['entered'] ? (float) $d[$k] : '') }}" class="form-control" style="min-width:90px" aria-label="{{ $field[3] }} of {{ $e->employee_name }}">@error("rows.{$e->id}.{$field[0]}")<div class="text-danger fs-12">{{ $message }}</div>@enderror</td>@endif
                     @endforeach
                 </tr>
@@ -30,7 +30,7 @@
             </tbody>
         </table></div></div>
         <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
-            @if($mayEdit && $employees->isNotEmpty())<button class="btn btn-primary">Save attendance</button>@endif
+            @if($mayEdit && $employees->contains(fn ($e) => ! isset($locked[$e->id])))<button class="btn btn-primary">Save attendance</button>@endif
             <span class="text-muted fs-12">Leave a row empty if nothing is known. Clearing a row removes its summary.</span>{{ $employees->links() }}
         </div>
     </form>

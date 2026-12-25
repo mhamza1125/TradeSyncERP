@@ -82,6 +82,22 @@ class AccountingSettings
         return CarbonImmutable::now($this->get('timezone'))->toDateString();
     }
 
+    /** The system posts to this account, or finds it by its key. */
+    public function uses(LedgerAccount $account): bool
+    {
+        if ($account->system_key && ! isset(self::ACCOUNT_MAP[$account->system_key])) {
+            return true; // a group new accounts are placed in
+        }
+        foreach (array_keys(self::ACCOUNT_MAP) as $purpose) {
+            $id = $this->get("map.{$purpose}");
+            if ($id ? (int) $id === $account->id : $account->system_key === $purpose) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The ledger account a purpose posts to: the setting, else the seeded default. */
     public function account(string $purpose): LedgerAccount
     {

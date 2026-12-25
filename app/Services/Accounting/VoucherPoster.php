@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Exceptions\AccountingException;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Models\Voucher;
@@ -50,6 +51,9 @@ class VoucherPoster implements DocumentPoster
         // Lock first: the PKR value of a foreign account's money must not change while it is being used.
         $cash = Account::query()->with('ledgerAccount')->whereIn('id', array_filter([$v->account_id, $v->to_account_id]))
             ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        if ($v->account_id && $cash[$v->account_id]->currency !== $v->currency) {
+            throw new AccountingException("{$v->number} was entered in {$v->currency}, but {$cash[$v->account_id]->account_name} is a {$cash[$v->account_id]->currency} account. Cancel it and enter it again.");
+        }
         $base = $this->settings->baseCurrency();
         $date = $v->voucher_date->toDateString();
         $draft = new JournalDraft($date, $v->type, "voucher:{$v->id}:post", $v->narration, $v, $v->number);

@@ -25,7 +25,7 @@ class StoreSupplierBillRequest extends PermissionRequest
     public function rules(): array
     {
         return [
-            'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_vendor', true)],
+            'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_vendor', true)->withoutTrashed()],
             'purchase_order_id' => ['nullable', 'exists:purchase_orders,id'],
             'supplier_reference' => ['nullable', 'string', 'max:100'],
             'bill_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.app(AccountingSettings::class)->today()],

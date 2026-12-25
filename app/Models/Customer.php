@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\KeepsAccountingRecords;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
@@ -9,7 +10,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Customer extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use KeepsAccountingRecords, LogsActivity, SoftDeletes;
+
+    private const PARTY = 'customer';
 
     protected $fillable = [
         'customer_name',
@@ -23,7 +26,7 @@ class Customer extends Model
 
     protected $casts = [
         'opening_balance' => 'decimal:2',
-        'status'          => 'boolean',
+        'status' => 'boolean',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -32,6 +35,11 @@ class Customer extends Model
             ->logFillable()
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    private function accountingDocuments(): bool
+    {
+        return $this->invoices()->exists() || $this->payments()->exists();
     }
 
     public function getDisplayNameAttribute(): string

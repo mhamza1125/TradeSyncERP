@@ -5,6 +5,7 @@ namespace App\Services\Accounting;
 use App\Exceptions\AccountingException;
 use App\Models\FiscalPeriod;
 use App\Models\FiscalYear;
+use App\Models\JournalEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -12,6 +13,23 @@ use Illuminate\Support\Facades\DB;
 class FiscalCalendarService
 {
     public function __construct(private readonly AccountingSettings $settings) {}
+
+    /** Move the start of the financial year. Only while the books are empty: years with entries can't be cut differently. */
+    public function changeStartMonth(int $month): void
+    {
+        if ((string) $month === $this->settings->get('year_start_month')) {
+            return;
+        }
+        if (JournalEntry::query()->exists()) {
+            throw new AccountingException('The start month can\'t change once anything is posted.');
+        }
+        DB::transaction(function () use ($month) {
+            FiscalPeriod::query()->delete();
+            FiscalYear::query()->delete();
+            $this->settings->set('year_start_month', (string) $month);
+            $this->ensureYearFor($this->settings->today());
+        });
+    }
 
     /** Create the financial year containing $date, with its 12 months, if it doesn't exist. */
     public function ensureYearFor(string $date): FiscalYear

@@ -97,6 +97,13 @@ class SettlementService implements VoucherSource
             if (Money::cmp($lowest, $settlement->advance) < 0) {
                 throw new AccountingException("The advance of {$settlement->currency} ".Money::format($settlement->advance).' from this voucher has already been used or refunded. Reverse that first.');
             }
+            // Advances are used at their average rate: taking this one back at its own rate could leave PKR on an empty advance.
+            [$fc, $pkr] = $this->advance($settlement->party_type, $settlement->party_id, $settlement->currency);
+            $fc = Money::sub($fc, $settlement->advance);
+            $pkr = Money::sub($pkr, Money::mul($settlement->advance, $settlement->exchange_rate));
+            if (Money::isZero($fc) ? ! Money::isZero($pkr) : ! Money::isPositive($pkr)) {
+                throw new AccountingException('Other advances were used at the average exchange rate of all advances, this one included. Reverse the use of the advance first, then this voucher, then use the advance again.');
+            }
         }
     }
 

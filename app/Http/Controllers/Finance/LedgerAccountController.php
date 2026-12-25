@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Exceptions\AccountingException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\SaveLedgerAccountRequest;
 use App\Models\LedgerAccount;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\ChartOfAccountsService;
 use App\Services\Accounting\Money;
+use Illuminate\Database\QueryException;
 
 /** Chart of accounts. */
 class LedgerAccountController extends Controller
@@ -76,7 +78,12 @@ class LedgerAccountController extends Controller
     /** Only an account that was never used can be deleted (the model refuses the rest); others are deactivated in Edit. */
     public function destroy(LedgerAccount $ledgerAccount)
     {
-        $ledgerAccount->delete();
+        try {
+            $ledgerAccount->delete();
+        } catch (QueryException) {
+            // A draft voucher or bill still points at it.
+            throw new AccountingException("{$ledgerAccount->label} is chosen on a draft or another record, so it can't be deleted. Deactivate it instead.");
+        }
 
         return redirect()->route('ledger-accounts.index')->with('success', "Account {$ledgerAccount->label} deleted.");
     }

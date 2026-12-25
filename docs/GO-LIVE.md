@@ -52,6 +52,12 @@ Point a test installation's `.env` at `trade_rehearsal`, and check it before eve
 php artisan tinker --execute="echo DB::connection()->getDatabaseName();"
 ```
 
+The app now asks the database for the isolation level `READ COMMITTED`, so that balance checks see the latest figures. This needs the binary log format `ROW` or `MIXED` (the usual defaults), or no binary log. Check that the answer isn't `STATEMENT`:
+
+```bash
+php artisan tinker --execute="echo DB::selectOne('SELECT @@binlog_format AS f')->f;"
+```
+
 Update the database and add the new permissions, chart of accounts and HR lists. These only add; they don't overwrite:
 
 ```bash
@@ -70,7 +76,10 @@ php artisan db:seed --class=ChartOfAccountsSeeder --force
 php artisan db:seed --class=HrSetupSeeder --force
 ```
 
-Before converting, check under Accounting → Cash & Bank Accounts that every bank account has the type Bank and the right currency.
+Before converting, check two things. Neither can be changed after the conversion is saved:
+
+- Accounting → Accounting Settings: the month in which the financial year starts. It is set to July.
+- Accounting → Cash & Bank Accounts: every bank account has the type Bank and the right currency.
 
 Try the conversion:
 
@@ -123,7 +132,7 @@ Keep the answered `questions.csv`.
 
 ## 5. Lock the old periods
 
-When the figures are signed off, open Accounting → Financial Years, and lock every month up to the last finished one. After that nothing can be posted into them. Each month asks for a cash count. For an old month that was never counted, enter the balance from the books and write that in the note. Only Admin can reopen a month, and must give a reason.
+When the figures are signed off, open Accounting → Financial Years, and lock every month up to the last finished one. After that nothing can be posted into them. Each month asks for a cash count. For an old month that was never counted, enter the balance from the books and write that in the note. If the books show less than zero for that month, enter 0 and write the reason in the note. A month with a draft in it can't be locked: `please-check.csv` lists the old draft invoices, so issue or cancel them first. Only Admin can reopen a month, and must give a reason.
 
 ## 6. Going back
 

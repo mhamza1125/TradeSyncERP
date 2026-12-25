@@ -42,8 +42,9 @@ class Account extends Model
             }
         });
         static::updating(function (self $account) {
-            // After use, these would rewrite what past entries mean (docs/FINANCE_RULES.md).
-            if ($account->isDirty(['currency', 'account_type']) && $account->isUsed()) {
+            // After use, these would rewrite what past entries mean (docs/FINANCE_RULES.md). Old transactions alone don't
+            // count: the conversion reads the corrected values.
+            if ($account->isDirty(['currency', 'account_type']) && $account->hasVouchers()) {
                 throw new AccountingException('This account has entries, so its currency and type can\'t change. Add a new account instead.');
             }
             if ($account->isDirty('status') && ! $account->status && ! Money::isZero(app(BalanceService::class)->cash($account))) {
@@ -62,10 +63,10 @@ class Account extends Model
         });
     }
 
-    /** Has journal entries, or transactions from before double-entry. */
-    public function isUsed(): bool
+    /** Has journal entries or vouchers, drafts included. */
+    public function hasVouchers(): bool
     {
-        return $this->ledgerAccount?->isUsed() || $this->debitTransactions()->exists() || $this->creditTransactions()->exists();
+        return $this->ledgerAccount?->isUsed() || Voucher::query()->where('account_id', $this->id)->orWhere('to_account_id', $this->id)->exists();
     }
 
     public function ledgerAccount(): BelongsTo

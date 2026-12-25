@@ -36,7 +36,7 @@ class StoreSettlementRequest extends PermissionRequest
         $money = $kind === 'money';
         $cash = $kind !== 'apply_advance';
         $base = app(AccountingSettings::class)->baseCurrency();
-        $party = $this->side() === 'customer' ? Rule::exists('customers', 'id') : Rule::exists('suppliers', 'id')->where('is_vendor', true);
+        $party = $this->side() === 'customer' ? Rule::exists('customers', 'id')->withoutTrashed() : Rule::exists('suppliers', 'id')->where('is_vendor', true)->withoutTrashed();
 
         return [
             'party_type' => ['required'],

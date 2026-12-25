@@ -7,7 +7,7 @@ How a salary is calculated. The code is `App\Services\Payroll\PayrollCalculator`
 1. Enter attendance and approve leave requests for the month.
 2. **Payroll → New payroll**: choose the month and the employees. Each line can be opened to see every amount, to type another value with a reason, or to add a deduction.
 3. If attendance, salaries or loans change, press **Recalculate**. Typed values are kept.
-4. A second person approves and posts it. This books the salaries as owed.
+4. A second person approves and posts it. This books the salaries as owed. If anything changed since the calculation, approving and posting are refused until it is recalculated.
 5. **Pay salaries** on the same page makes a payment voucher for everyone, a department or one person, in full or in part.
 
 ## Calculation

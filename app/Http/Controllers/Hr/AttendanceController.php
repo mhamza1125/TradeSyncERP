@@ -14,7 +14,9 @@ use App\Services\Hr\AttendanceService;
 use App\Services\Hr\LeaveService;
 use App\Services\Hr\PayrollRules;
 use App\Services\Hr\WorkCalendar;
+use App\Services\Payroll\PayrollLock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class AttendanceController extends Controller
 {
@@ -24,16 +26,18 @@ class AttendanceController extends Controller
         $this->middleware('permission:attendance.edit')->only(['saveDay', 'saveMonth']);
     }
 
-    public function day(Request $request, WorkCalendar $calendar, LeaveService $leaves, PayrollRules $rules)
+    public function day(Request $request, WorkCalendar $calendar, LeaveService $leaves, PayrollRules $rules, AttendanceService $service, PayrollLock $lock)
     {
         $today = $this->settings->today();
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')) ? min($request->query('date'), $today) : $today;
+        $date = Validator::make($request->query(), ['date' => ['required', 'date_format:Y-m-d']])->passes() ? min($request->query('date'), $today) : $today;
         $employees = $this->employees($request, $date, $date);
         $ids = $employees->getCollection()->modelKeys();
+        $records = AttendanceRecord::query()->whereIn('employee_id', $ids)->where('work_date', $date)->get()->keyBy('employee_id');
 
         return view('hr.attendance-day', $this->shared() + [
             'date' => $date, 'today' => $today, 'employees' => $employees, 'holiday' => $calendar->holiday($date),
-            'records' => AttendanceRecord::query()->whereIn('employee_id', $ids)->where('work_date', $date)->get()->keyBy('employee_id'),
+            'records' => $records, 'locked' => $lock->locked($ids, substr($date, 0, 7)),
+            'late' => $employees->getCollection()->whereIn('id', $records->keys())->mapWithKeys(fn ($e) => [$e->id => $service->late($rules->for($e), $records[$e->id])]),
             'summarised' => AttendanceSummary::query()->whereIn('employee_id', $ids)->where('month', substr($date, 0, 7))->pluck('employee_id')->flip(),
             'leave' => $leaves->approved($ids, $date, $date),
             'dayOff' => $employees->getCollection()->mapWithKeys(fn ($e) => [$e->id => $calendar->dayOff($rules->for($e), $date)]),
@@ -47,7 +51,7 @@ class AttendanceController extends Controller
         return redirect()->route('attendance.day', ['date' => $request->validated('date')] + $request->only(['department_id', 'page']))->with('success', 'Attendance saved.');
     }
 
-    public function month(Request $request, AttendanceService $service)
+    public function month(Request $request, AttendanceService $service, PayrollLock $lock)
     {
         $current = substr($this->settings->today(), 0, 7);
         $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('month')) ? min($request->query('month'), $current) : $current;
@@ -55,7 +59,7 @@ class AttendanceController extends Controller
         $employees = $this->employees($request, $from, $to);
 
         return view('hr.attendance-month', $this->shared() + ['month' => $month, 'current' => $current, 'employees' => $employees,
-            'data' => $service->months($employees->getCollection()->modelKeys(), $month)]);
+            'data' => $service->months($employees->getCollection()->modelKeys(), $month), 'locked' => $lock->locked($employees->getCollection()->modelKeys(), $month)]);
     }
 
     public function saveMonth(SaveAttendanceMonthRequest $request, AttendanceService $service)

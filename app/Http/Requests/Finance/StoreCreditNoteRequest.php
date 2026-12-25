@@ -40,8 +40,8 @@ class StoreCreditNoteRequest extends PermissionRequest
             } elseif (Money::cmp($this->input('amount'), $invoice->amount_due) > 0) {
                 $validator->errors()->add('amount', "Only {$invoice->currency} ".Money::format($invoice->amount_due).' is owed on this invoice. To credit what was already paid, reverse the receipt first.');
             }
-            if (Money::cmp($this->input('tax_amount') ?: '0', Money::min($this->input('amount'), $invoice->tax_amount)) > 0) {
-                $validator->errors()->add('tax_amount', 'The tax part is more than the credit or more than the invoice\'s tax.');
+            if (Money::cmp($this->input('tax_amount') ?: '0', Money::min($this->input('amount'), $left = $invoice->creditableTax())) > 0) {
+                $validator->errors()->add('tax_amount', "The tax part can't be more than the credit, or more than the {$invoice->currency_code} ".Money::format($left).' of tax not credited yet.');
             }
         }];
     }

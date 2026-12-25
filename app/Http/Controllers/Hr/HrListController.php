@@ -9,6 +9,7 @@ use App\Models\AttendanceRecord;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Holiday;
+use App\Models\LeaveAdjustment;
 use App\Models\LeaveType;
 use App\Models\PayrollRule;
 use App\Models\Shift;
@@ -77,7 +78,7 @@ class HrListController extends Controller
             'departments' => $row->employees()->withTrashed()->exists() || PayrollRule::query()->where(['scope' => 'department', 'scope_id' => $row->id])->exists(),
             'designations' => $row->employees()->withTrashed()->exists(),
             'shifts' => PayrollRule::query()->where(['rule' => 'shift_id', 'value' => (string) $row->id])->exists(),
-            'leave-types' => $row->requests()->exists(),
+            'leave-types' => $row->requests()->exists() || LeaveAdjustment::query()->where('leave_type_id', $row->id)->exists(),
         };
     }
 }

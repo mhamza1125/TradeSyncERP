@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\AccountingException;
+use App\Services\Accounting\AccountingSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,7 +30,7 @@ class LedgerAccount extends Model
     protected static function booted(): void
     {
         static::deleting(function (self $account) {
-            if ($account->isUsed() || $account->system_key || $account->children()->exists() || $account->cashBankAccount()->exists()) {
+            if ($account->isUsed() || $account->system_key || app(AccountingSettings::class)->uses($account) || $account->children()->exists() || $account->cashBankAccount()->exists()) {
                 throw new AccountingException("{$account->label} is in use, so it can't be deleted. Deactivate it instead.");
             }
         });

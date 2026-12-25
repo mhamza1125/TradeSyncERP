@@ -24,7 +24,7 @@ class StoreCustomerInvoiceRequest extends PermissionRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', 'exists:customers,id'],
+            'customer_id' => ['required', Rule::exists('customers', 'id')->withoutTrashed()],
             'bank_id' => ['nullable', 'exists:banks,id'],
             'currency_code' => ['required', Rule::exists('currencies', 'currency_code')->where('status', true)],
             'exchange_rate' => self::rate(true),
@@ -36,7 +36,7 @@ class StoreCustomerInvoiceRequest extends PermissionRequest
             'remarks' => ['nullable', 'string', 'max:5000'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.is_fixed_charge' => ['nullable', 'boolean'],
-            'items.*.supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'items.*.supplier_id' => ['nullable', Rule::exists('suppliers', 'id')->withoutTrashed()],
             'items.*.inspection_type_id' => ['nullable', 'exists:inspection_types,id'],
             'items.*.po_invoice_no' => ['nullable', 'string', 'max:255'],
             'items.*.item_date' => ['nullable', 'date'],

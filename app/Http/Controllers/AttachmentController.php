@@ -15,6 +15,7 @@ use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\Transaction;
 use App\Models\Voucher;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 class AttachmentController extends Controller
@@ -47,6 +48,7 @@ class AttachmentController extends Controller
                 // generic parent type (e.g. inspection evidence) cannot be deleted here.
                 $parent = collect(self::TYPES)->first(fn ($t) => $t[0] === $attachment->attachable_type);
                 abort_unless($parent && $request->user()->can($parent[1]), 403);
+                $this->checkVisible($attachment->attachable);
             } else {
                 $type = $request->route('type');
                 abort_unless(array_key_exists($type, self::TYPES), 404);
@@ -57,9 +59,16 @@ class AttachmentController extends Controller
         });
     }
 
+    /** Salary vouchers are open only to those who may see salary figures. */
+    private function checkVisible(?Model $entity): void
+    {
+        abort_unless(! $entity || ! method_exists($entity, 'visibleTo') || $entity->visibleTo(auth()->user()), 403);
+    }
+
     public function store(StoreAttachmentRequest $request, string $type, int $id)
     {
         $entity = self::TYPES[$type][0]::findOrFail($id);
+        $this->checkVisible($entity);
 
         foreach ($request->file('attachments') as $index => $file) {
             $path = $file->store("{$type}/{$id}/attachments", 'public');

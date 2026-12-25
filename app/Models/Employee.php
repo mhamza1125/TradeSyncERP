@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Exceptions\AccountingException;
 use App\Services\Accounting\AccountingSettings;
+use App\Services\Payroll\PayrollLock;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -70,6 +73,35 @@ class Employee extends Model
                 $employee->{$text} ??= ''; // the old columns don't accept NULL
             }
         });
+        static::updating(function (self $employee) {
+            foreach (['joining_date', 'leaving_date'] as $field) {
+                if ($employee->isDirty($field)) {
+                    $employee->checkPaidMonths($field);
+                }
+            }
+        });
+        static::deleting(function (self $employee) {
+            if (! $employee->isForceDeleting() && ($employee->payrollLines()->exists() || $employee->loans()->exists() || JournalLine::query()->where(['party_type' => 'employee', 'party_id' => $employee->id])->exists())) {
+                throw new AccountingException("{$employee->employee_name} has payroll or loan records, so they can't be deleted. Enter a leaving date instead.");
+            }
+        });
+    }
+
+    /** Pay and loan recovery follow these dates, so they can't change for a month whose payroll is approved or posted. */
+    private function checkPaidMonths(string $field): void
+    {
+        [$old, $new] = [$this->getOriginal($field)?->toDateString(), $this->{$field}?->toDateString()];
+        if ($old === $new) {
+            return;
+        }
+        $dates = array_filter([$old, $new]);
+        $nextDay = fn (string $date) => CarbonImmutable::parse($date)->addDay()->format('Y-m');
+        [$from, $to] = $field === 'joining_date'
+            ? [count($dates) === 2 ? substr(min($dates), 0, 7) : '0000-01', CarbonImmutable::parse(max($dates))->subDay()->format('Y-m')]
+            : [$nextDay(min($dates)), count($dates) === 2 ? substr(max($dates), 0, 7) : null];
+        if ($to === null || $from <= $to) {
+            app(PayrollLock::class)->check([$this->id], $from, $to);
+        }
     }
 
     public function getActivitylogOptions(): LogOptions

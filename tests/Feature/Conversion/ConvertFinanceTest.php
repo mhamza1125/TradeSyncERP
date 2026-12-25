@@ -9,12 +9,14 @@ use App\Models\CustomerPayment;
 use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\ExpenseHead;
+use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\PurchaseOrder;
 use App\Models\SalaryRun;
 use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\Voucher;
+use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\ControlAccounts;
 use App\Services\Accounting\Money;
@@ -279,6 +281,74 @@ class ConvertFinanceTest extends TestCase
         $this->assertStringContainsString('marked Paid without any payment', implode(' ', array_column($log->warnings, 'note')));
         $this->assertStringContainsString('old amount due was wrong', $this->row($report, 'Acme')['why']);
         $this->assertStringContainsString('waiting for an answer', $this->row($report, 'HBL')['why']);
+    }
+
+    public function test_payments_before_the_invoice_never_stop_the_conversion_or_use_other_money(): void
+    {
+        $invoice = $this->oldInvoice('INV-1', '1000', '2026-09-15', 'Paid', '1000');
+        $lost = $this->oldInvoice('INV-2', '1000', '2026-09-20');
+        $this->payment('INV-1', '1000', '2026-09-01', '285000');
+        $second = $this->payment('INV-1', '500', '2026-09-05', '142500', [], null, $invoice);
+        $second->transaction->update(['remarks' => str_repeat('x', 1500)]);
+        $this->payment('INV-2', '1000', '2026-09-02', '0');
+        $answers = ["invoice:{$invoice->id}:rate" => 'USD 280', "invoice:{$lost->id}:rate" => 'USD 280'];
+        [$log, $report] = $this->convert($answers);
+
+        $this->assertCount(1, $log->questions); // the receipt of 0 rupees
+        $this->assertSame(['Paid', 'Sent'], [$invoice->refresh()->status, $lost->refresh()->status]);
+        $this->assertStringContainsString('stays an advance', implode(' ', array_column($log->warnings, 'note')));
+        $this->assertSame('-142500.00', $this->balanceOf('customer_advances')); // the other 500 USD is untouched
+        $this->assertTrue($report->agrees);
+    }
+
+    public function test_the_comparison_reports_an_amount_that_was_copied_wrongly(): void
+    {
+        $expense = $this->expense($this->cash, '1500', '2026-08-05');
+        $this->convert();
+        DB::table('journal_lines')->where('journal_entry_id', $this->voucherOf($expense)->journal_entry_id)->update(['debit' => DB::raw('debit * 0.9'), 'credit' => DB::raw('credit * 0.9'), 'fc_debit' => DB::raw('fc_debit * 0.9'), 'fc_credit' => DB::raw('fc_credit * 0.9')]);
+        $report = app(ConversionComparison::class)->report(new ConversionLog);
+        $this->assertFalse($report->agrees);
+        $this->assertStringContainsString('NOT EXPLAINED: 150.00', $this->row($report, 'Main Cash')['why']);
+
+        $invoice = $this->oldInvoice('INV-1', '1000', '2026-08-01', 'Paid', '1000');
+        $payment = $this->payment('INV-1', '1000', '2026-09-01', '285000');
+        $log = new ConversionLog(["invoice:{$invoice->id}:rate" => 'USD 280']);
+        app(LegacyConverter::class)->convert($log);
+        DB::table('settlement_allocations')->where('document_id', $invoice->id)->update(['amount' => '900']);
+        $this->assertStringContainsString('NOT EXPLAINED: 100.00', $this->row(app(ConversionComparison::class)->report($log), 'Acme')['why']);
+        $this->assertNotNull($payment);
+    }
+
+    public function test_foreign_payments_and_unlikely_dates_are_asked_about(): void
+    {
+        $usd = $this->oldAccount('HBL USD', 'Bank', '5000', 'USD');
+        $paid = $this->expense($usd, '29000', '2026-08-05');
+        $typo = $this->expense($this->cash, '100', '2016-08-05');
+        $answers = ["account:{$usd->id}:rate" => '280'];
+        $this->assertEqualsCanonicalizing(["transaction:{$paid->transaction_id}:money", "transaction:{$typo->transaction_id}:date"], array_keys($this->questions($answers)));
+
+        [$log, $report] = $this->convert($answers + ["transaction:{$paid->transaction_id}:money" => '100 290', "transaction:{$typo->transaction_id}:date" => '2026-08-05']);
+        $this->assertSame([], $log->questions);
+        $this->assertSame('4900.00', app(BalanceService::class)->cash($usd));
+        $this->assertStringContainsString('the old books used -29,000.00, really USD -100.00', $this->row($report, 'HBL USD')['why']);
+        $this->assertSame('2026-08-05', $this->voucherOf($typo)->voucher_date->toDateString());
+    }
+
+    public function test_setup_can_be_corrected_until_the_conversion_is_saved(): void
+    {
+        $wrong = $this->oldAccount('Meezan', 'Cash');
+        $this->expense($wrong, '100', '2026-08-05');
+        $wrong->update(['account_type' => 'Bank']);
+        $settings = fn (string $month) => $this->put(route('accounting-settings.update'), ['require_second_approver' => 1, 'year_start_month' => $month, 'timezone' => 'Asia/Karachi',
+            'map' => collect(AccountingSettings::ACCOUNT_MAP)->map(fn ($l, $p) => $this->ledger($p)->id)->all()]);
+        $settings('1')->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertSame('2026-01-01', FiscalYear::query()->sole()->start_date->toDateString());
+        $settings('7')->assertSessionHasNoErrors();
+
+        $this->convert();
+        $settings('1')->assertSessionHasErrors('year_start_month');
+        $this->expectExceptionMessage("can't change");
+        $wrong->refresh()->update(['account_type' => 'Cash']);
     }
 
     public function test_command_saves_only_when_everything_is_answered_and_is_safe_to_repeat(): void

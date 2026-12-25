@@ -24,6 +24,9 @@
                 <tr>
                     <td>{{ $e->employee_name }}<div class="text-muted fs-12">{{ $e->department }}</div></td>
                     @if($sum) <td colspan="5" class="text-muted">Entered as a monthly summary.</td>
+                    @elseif(isset($locked[$e->id]))
+                    <td>{{ $r?->status ?? ($l ? 'On leave' : '—') }}</td><td>{{ $r?->time_in ? substr($r->time_in, 0, 5) : '—' }}</td><td>{{ $r?->time_out ? substr($r->time_out, 0, 5) : '—' }}</td>
+                    <td class="text-end text-nowrap">{{ ($late[$e->id] ?? 0) ? $late[$e->id].' min' : '—' }}</td><td class="text-muted">{{ $r?->note }} In payroll {{ $locked[$e->id] }}.</td>
                     @elseif($full && ! $r) <td colspan="5" class="text-muted">On leave: {{ $l['type'] }}</td>
                     @else
                     <td><select name="{{ $f }}[status]" class="form-select" data-native aria-label="Status of {{ $e->employee_name }}" @disabled(! $mayEdit)>
@@ -33,7 +36,7 @@
                     @foreach(['time_in' => 'Time in', 'time_out' => 'Time out'] as $k => $text)
                     <td><input type="time" name="{{ $f }}[{{ $k }}]" value="{{ old("rows.{$e->id}.{$k}", $r?->$k ? substr($r->$k, 0, 5) : '') }}" class="form-control" style="min-width:110px" aria-label="{{ $text }} of {{ $e->employee_name }}" @disabled(! $mayEdit)>@error("rows.{$e->id}.{$k}")<div class="text-danger fs-12">{{ $message }}</div>@enderror</td>
                     @endforeach
-                    <td class="text-end text-nowrap">{{ $r?->late_minutes ? $r->late_minutes.' min' : '—' }}</td>
+                    <td class="text-end text-nowrap">{{ ($late[$e->id] ?? 0) ? $late[$e->id].' min' : '—' }}</td>
                     <td><input name="{{ $f }}[note]" value="{{ old("rows.{$e->id}.note", $r?->note) }}" class="form-control" maxlength="500" aria-label="Note for {{ $e->employee_name }}" @disabled(! $mayEdit)></td>
                     @endif
                 </tr>
@@ -42,7 +45,7 @@
             </tbody>
         </table></div></div>
         <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
-            @if($mayEdit && $employees->isNotEmpty())<button class="btn btn-primary">Save attendance</button>@endif
+            @if($mayEdit && $employees->contains(fn ($e) => ! isset($locked[$e->id])))<button class="btn btn-primary">Save attendance</button>@endif
             <span class="text-muted fs-12">{{ $records->isEmpty() ? 'Nothing is saved for this day yet.' : $records->count().' saved.' }}</span>{{ $employees->links() }}
         </div>
     </form>

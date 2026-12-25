@@ -102,6 +102,9 @@ class SaveVoucherRequest extends PermissionRequest
             if ($type === 'CONTRA') {
                 $to = Account::query()->find($this->input('to_account_id'));
                 $same = $to->currency === $account->currency;
+                if ($account->currency !== $base && $to->currency !== $base && ! $this->filled('exchange_rate')) {
+                    $validator->errors()->add('exchange_rate', "Enter the {$account->currency} rate to {$base}: neither account is in {$base}.");
+                }
                 if (! $same && ! $this->filled('to_amount')) {
                     $validator->errors()->add('to_amount', "Enter the {$to->currency} amount received: the accounts have different currencies.");
                 } elseif ($same && $this->filled('to_amount') && Money::cmp($this->input('to_amount'), $this->input('amount')) !== 0) {

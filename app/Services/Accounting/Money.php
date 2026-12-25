@@ -36,13 +36,16 @@ final class Money
     {
         $half = '0.'.str_repeat('0', $scale).'5';
         $rounded = bcadd($value, str_starts_with($value, '-') ? '-'.$half : $half, $scale);
+        if (strlen(ltrim(strtok($rounded, '.'), '-')) > 13) {
+            throw new AccountingException('An amount is too large. Check the amounts, quantities and exchange rate.');
+        }
 
         return bccomp($rounded, '0', $scale) === 0 ? bcadd('0', '0', $scale) : $rounded;
     }
 
     public static function add(string|int|null ...$values): string
     {
-        return array_reduce($values, fn ($sum, $v) => bcadd($sum, self::of($v), self::SCALE), '0.00');
+        return self::round(array_reduce($values, fn ($sum, $v) => bcadd($sum, self::of($v), self::SCALE), '0.00'));
     }
 
     public static function sub(string|int|null $a, string|int|null ...$b): string

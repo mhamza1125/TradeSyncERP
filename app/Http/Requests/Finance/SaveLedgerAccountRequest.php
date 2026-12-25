@@ -4,6 +4,7 @@ namespace App\Http\Requests\Finance;
 
 use App\Http\Requests\PermissionRequest;
 use App\Models\LedgerAccount;
+use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\Money;
 use Illuminate\Validation\Rule;
@@ -35,10 +36,21 @@ class SaveLedgerAccountRequest extends PermissionRequest
         return [function ($validator) {
             /** @var ?LedgerAccount $account */
             $account = $this->route('ledgerAccount');
-            if (! $account || $validator->errors()->isNotEmpty()) {
+            if ($validator->errors()->isNotEmpty()) {
                 return;
             }
             $parent = LedgerAccount::query()->find($this->integer('parent_id'));
+            for ($p = $parent; $p && ! $account?->cashBankAccount; $p = $p->parent) {
+                if (in_array($p->system_key, ['cash_group', 'bank_group'], true)) {
+                    // Without a cash or bank account behind it, it would have no cash book and could go negative.
+                    $validator->errors()->add('parent_id', 'Add cash and bank accounts under Accounting → Cash & Bank Accounts. They appear here by themselves.');
+                    break;
+                }
+            }
+            if (! $account) {
+                return;
+            }
+            $settings = app(AccountingSettings::class);
             if ($parent && $parent->type !== $account->type) {
                 $validator->errors()->add('parent_id', "Choose a group of the same type ({$account->type}).");
             }
@@ -48,11 +60,11 @@ class SaveLedgerAccountRequest extends PermissionRequest
                     break;
                 }
             }
-            if ($this->boolean('is_group') !== $account->is_group && ($account->isUsed() || $account->children()->exists() || $account->system_key || $account->cashBankAccount)) {
+            if ($this->boolean('is_group') !== $account->is_group && ($account->isUsed() || $account->children()->exists() || $account->system_key || $settings->uses($account) || $account->cashBankAccount)) {
                 $validator->errors()->add('is_group', 'This account is in use, so it can\'t change between group and account.');
             }
             if ($account->is_active && ! $this->boolean('is_active')) {
-                if ($account->system_key) {
+                if ($settings->uses($account)) {
                     $validator->errors()->add('is_active', 'The system posts to this account. Choose another account under Accounting settings first.');
                 } elseif ($account->cashBankAccount) {
                     $validator->errors()->add('is_active', 'Deactivate the cash or bank account under Cash and bank accounts instead.');

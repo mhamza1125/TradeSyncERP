@@ -4,6 +4,7 @@ namespace App\Services\Hr;
 
 use App\Exceptions\AccountingException;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSummary;
 use App\Models\Employee;
 use App\Models\LeaveAdjustment;
 use App\Models\LeaveRequest;
@@ -59,6 +60,11 @@ class LeaveService
                     ->whereIn('status', $request->half_day ? ['Present'] : ['Present', 'Half day'])->orderBy('work_date')->first();
                 if ($worked) {
                     throw new AccountingException("Attendance shows {$employee->employee_name} at work on {$worked->work_date->format('d M Y')}. Correct one of them first.");
+                }
+                $summary = AttendanceSummary::query()->where('employee_id', $employee->id)->whereBetween('month', [substr($from, 0, 7), substr($to, 0, 7)])->orderBy('month')->first();
+                if ($summary) {
+                    // It may already count these days as absent or present, and only the person who entered it knows.
+                    throw new AccountingException("{$employee->employee_name} has a monthly attendance summary for ".date('F Y', strtotime("{$summary->month}-01")).'. Clear it, approve the leave, then enter the summary again without these days.');
                 }
                 $request->days = $days;
             }

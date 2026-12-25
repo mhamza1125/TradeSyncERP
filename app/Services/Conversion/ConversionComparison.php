@@ -62,12 +62,15 @@ class ConversionComparison
         if (! Money::isZero($opening)) {
             $why[] = [$opening, 'opening balance: '.($log->left["account:{$account->id}"] ?? 'not converted')];
         }
+        $foreign = Account::query()->where('currency', '<>', $this->settings->baseCurrency())->pluck('id')->flip();
         $old = Transaction::query()->notVoided()->where(fn ($q) => $q->where('debit_account_id', $account->id)->orWhere('credit_account_id', $account->id))->orderBy('id')->get();
         foreach ($old as $t) {
             $ref = "transaction:{$t->id}";
             $before = $t->transaction_date->toDateString() <= $today ? OldCashBook::effect($t, $account->id) : '0.00';
             $gap = Money::sub($posted[$ref] ?? '0', $before);
-            if (! Money::isZero($gap)) {
+            // Only the owner's answer about a foreign account can change an amount. Any other change is a fault and stays unexplained.
+            $mayDiffer = ! isset($posted[$ref]) || $t->transaction_date->toDateString() > $today || isset($foreign[$t->debit_account_id]) || isset($foreign[$t->credit_account_id]);
+            if (! Money::isZero($gap) && $mayDiffer) {
                 $why[] = [$gap, match (true) {
                     ! isset($posted[$ref]) => "transaction {$t->id}: ".($log->left[$ref] ?? 'not converted'),
                     $t->transaction_date->toDateString() > $today => "transaction {$t->id} was dated in the future and is now included",
@@ -117,7 +120,7 @@ class ConversionComparison
             foreach ([
                 [Money::sub($should, $old), "{$label}: the old amount due was wrong. Total ".Money::format($i->total_amount).', received '.Money::format($received).', but it showed '.Money::format($old).' due'],
                 [Money::neg(Money::of($settled->deducted)), "{$label}: accepted as a deduction"],
-                [Money::sub(Money::add($due, $settled->deducted), $should), "{$label}: payments matched differently, recorded as an advance, or not converted"],
+                [Money::sub($this->moved($i), Money::max(Money::sub($received, $i->total_amount), '0')), "{$label}: payments recorded as an advance, matched by your answer, or not converted"],
             ] as $item) {
                 if (! Money::isZero($item[0])) {
                     $why[] = $item;
@@ -125,6 +128,28 @@ class ConversionComparison
             }
         }
         $this->compare($report, $invoices->first()->customer?->customer_name ?? 'Unknown customer', $currency, $before, $after, $why, $since);
+    }
+
+    /** Money the old books counted on this invoice and the new ones don't (less the opposite), payment by payment. */
+    private function moved(CustomerInvoice $i): string
+    {
+        $allocated = fn (string $ref) => DB::table('vouchers AS v')->join('settlements AS s', 's.voucher_id', '=', 'v.id')->leftJoin('settlement_allocations AS a', fn ($j) => $j->on('a.settlement_id', '=', 's.id')->where(['a.document_type' => $i->getMorphClass(), 'a.document_id' => $i->id]))
+            ->where('v.legacy_ref', $ref)->select('s.id', 's.deduction', 's.advance', 'a.amount')->first();
+        $moved = '0.00';
+        foreach (CustomerPayment::query()->notVoided()->where('customer_id', $i->customer_id)->get() as $p) {
+            $linked = $p->customer_invoice_id === $i->id || ($p->customer_invoice_id === null && $p->invoice_reference === $i->invoice_number);
+            [$receipt, $use] = [$allocated("transaction:{$p->transaction_id}"), $allocated("transaction:{$p->transaction_id}:use")];
+            $here = Money::add(Money::sub($receipt->amount ?? '0', isset($receipt->amount) ? $receipt->deduction : '0'), $use->amount ?? '0');
+            if (! $linked) {
+                $moved = Money::sub($moved, $here);
+            } elseif (! $receipt) {
+                $moved = Money::add($moved, $p->received_fc); // left out or waiting for an answer: listed in the questions
+            } else {
+                $moved = Money::add($moved, Money::sub($receipt->advance, $use->amount ?? '0'));
+            }
+        }
+
+        return $moved;
     }
 
     private function compare(Report $report, string $name, string $currency, string $before, string $after, array $why, string $since): void

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Finance;
 
 use App\Http\Requests\PermissionRequest;
-use App\Models\FiscalYear;
+use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
@@ -34,8 +34,8 @@ class UpdateAccountingSettingsRequest extends PermissionRequest
                 return;
             }
             $settings = app(AccountingSettings::class);
-            if ((string) $this->input('year_start_month') !== $settings->get('year_start_month') && FiscalYear::query()->exists()) {
-                $validator->errors()->add('year_start_month', 'The start month can\'t change once a financial year exists.');
+            if ((string) $this->input('year_start_month') !== $settings->get('year_start_month') && JournalEntry::query()->exists()) {
+                $validator->errors()->add('year_start_month', 'The start month can\'t change once anything is posted.');
             }
             foreach ($this->input('map') as $purpose => $id) {
                 $current = $settings->account($purpose);
@@ -44,7 +44,7 @@ class UpdateAccountingSettingsRequest extends PermissionRequest
                 }
                 $new = LedgerAccount::query()->find($id);
                 $label = AccountingSettings::ACCOUNT_MAP[$purpose];
-                if ($new->is_group || ! $new->is_active || $new->type !== $current->type || $new->party_type !== $current->party_type) {
+                if ($new->is_group || ! $new->is_active || $new->cashBankAccount()->exists() || $new->type !== $current->type || $new->party_type !== $current->party_type) {
                     $validator->errors()->add("map.{$purpose}", "{$label}: choose an active {$current->type} account".($current->party_type ? " kept per {$current->party_type}." : '.'));
                 } elseif ($current->party_type && ! Money::isZero(app(BalanceService::class)->balance($current))) {
                     // Open documents settle against the account they were posted to.

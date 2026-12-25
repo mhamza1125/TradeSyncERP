@@ -23,6 +23,9 @@ class CreditNotePoster implements DocumentPoster
         if (Money::cmp($document->amount, $due) > 0) {
             throw new AccountingException("Only {$invoice->currency_code} ".Money::format($due)." is owed on {$invoice->invoice_number}.");
         }
+        if (Money::cmp($document->tax_amount, $invoice->creditableTax()) > 0) {
+            throw new AccountingException("Another credit note has already taken back the sales tax of {$invoice->invoice_number}. Correct the tax part.");
+        }
         if ($document->credit_date->toDateString() < $invoice->documentDate()) {
             throw new AccountingException('The credit note can\'t be dated before the invoice.');
         }

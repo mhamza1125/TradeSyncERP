@@ -85,6 +85,9 @@ class PayrollService implements DocumentPoster
         $this->change($line->run, function (PayrollRun $run) use ($line, $values, $others) {
             $employee = $this->lock($line->employee_id);
             $line->load('components');
+            if (array_diff_key($values, $line->components->keyBy('id')->all()) !== []) {
+                throw new AccountingException('This payroll was recalculated or changed while you were editing, so nothing was saved. Check the new figures and enter your changes again.');
+            }
             foreach ($line->components as $part) {
                 $value = $values[$part->id]['entered'] ?? null;
                 if ($part->kind === 'other') {
@@ -128,6 +131,8 @@ class PayrollService implements DocumentPoster
     /** @param PayrollRun $document */
     public function post(Model $document): ?JournalEntry
     {
+        // Another payroll or a repayment may have been posted since the approval.
+        $this->checkUnchanged($document);
         $lines = $document->lines()->with(['components.loan', 'employee'])->orderBy('employee_id')->get();
         $draft = new JournalDraft($document->run_date->toDateString(), 'PAYROLL', "payroll:{$document->id}:post", "Payroll {$document->monthName()}", $document, $document->number);
         $sum = fn (string ...$kinds) => Money::sum($lines->map(fn ($l) => $l->total(...$kinds))->all());
@@ -176,7 +181,7 @@ class PayrollService implements DocumentPoster
         if (in_array($document->doc_status, ['Cancelled', 'Reversed'], true)) {
             $document->lines()->update(['active_key' => null]); // these salaries may be paid by another run
         } elseif ($document->doc_status === 'Approved') {
-            $this->checkBeforeApproval($document);
+            $this->checkUnchanged($document);
         }
     }
 
@@ -207,7 +212,7 @@ class PayrollService implements DocumentPoster
     }
 
     /** Nothing may have changed since the draft was calculated: the approver approves what they saw. */
-    private function checkBeforeApproval(PayrollRun $run): void
+    private function checkUnchanged(PayrollRun $run): void
     {
         $lines = $run->lines()->with('components')->orderBy('employee_id')->get();
         if ($lines->isEmpty()) {

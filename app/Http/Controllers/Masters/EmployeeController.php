@@ -84,6 +84,8 @@ class EmployeeController extends Controller
     public function update(UpdateEmployeeRequest $request, Employee $employee)
     {
         return DB::transaction(function () use ($request, $employee) {
+            // The same lock as payroll, so a payroll can't be approved while the dates change.
+            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             $employee->update($request->validated());
 
             if ($request->wantsJson()) {
@@ -127,7 +129,7 @@ class EmployeeController extends Controller
 
     public function destroy(Employee $employee)
     {
-        $employee->delete();
+        DB::transaction(fn () => Employee::query()->lockForUpdate()->findOrFail($employee->id)->delete());
 
         if (request()->wantsJson()) {
             return response()->json(['success' => true]);
