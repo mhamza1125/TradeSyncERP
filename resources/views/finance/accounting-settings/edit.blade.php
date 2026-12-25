@@ -8,7 +8,7 @@
         <div class="card"><div class="card-header"><h5 class="card-title">Rules</h5></div><div class="card-body"><div class="row">
             <x-ts.field name="require_second_approver" type="check" label="A second person must approve documents" :value="$settings->secondApproverRequired()" col="col-md-5" help="The person who entered or last changed a document can't approve it." />
             <x-ts.field name="year_start_month" type="select" label="Financial year starts in" :value="$settings->get('year_start_month')" :options="collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => date('F', mktime(0, 0, 0, $m, 1))])" col="col-md-3" />
-            <x-ts.field name="timezone" label="Time zone" :value="$settings->get('timezone')" col="col-md-4" help="Decides what &quot;today&quot; is for posting dates." />
+            <x-ts.field name="timezone" label="Time zone" :value="$settings->get('timezone')" col="col-md-4" help="Decides which day is today for posting dates." />
         </div></div></div>
         <div class="card"><div class="card-header"><h5 class="card-title">Accounts used by automatic postings</h5></div><div class="card-body"><div class="row">
             @foreach(AccountingSettings::ACCOUNT_MAP as $purpose => $label)

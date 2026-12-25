@@ -67,8 +67,9 @@ class BalanceService
      */
     public function carryingValue(Account $account, string $fc, string $date, string $fallbackRate): string
     {
-        $balanceFc = $this->balanceFc((int) $account->ledger_account_id, $date);
-        $balance = $this->balance((int) $account->ledger_account_id, $date);
+        // Shared lock = the latest committed rows, not this transaction's older snapshot.
+        $balanceFc = $this->sum($this->lines((int) $account->ledger_account_id, $date)->sharedLock(), 'jl.fc_debit - jl.fc_credit');
+        $balance = $this->sum($this->lines((int) $account->ledger_account_id, $date)->sharedLock(), 'jl.debit - jl.credit');
         if (! Money::isPositive($balanceFc) || ! Money::isPositive($balance)) {
             return Money::mul($fc, $fallbackRate); // no cost to average (overdrawn or empty): use the typed rate
         }

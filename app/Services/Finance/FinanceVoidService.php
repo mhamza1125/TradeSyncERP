@@ -18,14 +18,6 @@ use RuntimeException;
  */
 class FinanceVoidService
 {
-    public function voidExpense(Expense $expense, string $reason, User $by): void
-    {
-        DB::transaction(function () use ($expense, $reason, $by) {
-            $this->markVoid($expense, $reason, $by);
-            $expense->purchaseOrder?->recalculatePaymentStatus();
-        });
-    }
-
     public function voidPayment(CustomerPayment $payment, string $reason, User $by): void
     {
         DB::transaction(function () use ($payment, $reason, $by) {

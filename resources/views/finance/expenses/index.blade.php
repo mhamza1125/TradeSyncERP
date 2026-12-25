@@ -28,11 +28,6 @@
                         <i class="feather-download me-2"></i><span>Export PDF</span>
                     </a>
                     @endcan
-                    @can('expenses.create')
-                    <a href="{{ route('expenses.create') }}" class="btn btn-primary">
-                        <i class="feather-plus me-2"></i><span>Add Expense</span>
-                    </a>
-                    @endcan
                 </div>
             </div>
             <div class="d-md-none d-flex align-items-center">
@@ -81,6 +76,7 @@
     </div>
 
     <div class="main-content">
+        <div class="alert alert-info">These expenses were recorded before double-entry and are kept to read. New ones are <a href="{{ route('vouchers.index') }}">vouchers</a>.</div>
         @include('partials.flash-messages')
 
         <div class="row">
@@ -118,16 +114,6 @@
                                                 <a href="{{ route('expenses.show', $expense) }}" class="avatar-text avatar-md" data-bs-toggle="tooltip" title="View">
                                                     <i class="feather feather-eye"></i>
                                                 </a>
-                                                @endcan
-                                                @can('expenses.delete')
-                                                <form class="d-inline-flex" action="{{ route('expenses.destroy', $expense) }}" method="POST"
-                                                      onsubmit="var r = prompt('Reason for voiding (kept in the record and activity log):'); if (!r || !r.trim()) return false; this.querySelector('[name=void_reason]').value = r; return true;">
-                                                    @csrf @method('DELETE')
-                                                <input type="hidden" name="void_reason" value="">
-                                                    <button class="avatar-text avatar-md p-0 text-danger" type="submit" data-bs-toggle="tooltip" title="Void" aria-label="Void">
-                                                        <i class="feather feather-trash-2" aria-hidden="true"></i>
-                                                    </button>
-                                                </form>
                                                 @endcan
                                             </div>
                                         </td>

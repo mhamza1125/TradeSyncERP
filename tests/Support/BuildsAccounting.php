@@ -95,10 +95,10 @@ trait BuildsAccounting
         $this->assertSame(0, $orphans, 'every control account line names its party');
     }
 
-    /** Lines of an entry as "code D|C amount", for compact assertions. */
+    /** Lines of an entry as "code D|C amount" (cash and bank accounts by name), for compact assertions. */
     protected function linesOf(JournalEntry $entry): array
     {
-        return $entry->lines()->with('ledgerAccount')->get()
-            ->map(fn ($l) => $l->ledgerAccount->code.' '.(Money::isPositive($l->debit) ? "D {$l->debit}" : "C {$l->credit}"))->all();
+        return $entry->lines()->with('ledgerAccount.cashBankAccount')->get()
+            ->map(fn ($l) => ($l->ledgerAccount->cashBankAccount->account_name ?? $l->ledgerAccount->code).' '.(Money::isPositive($l->debit) ? "D {$l->debit}" : "C {$l->credit}"))->all();
     }
 }

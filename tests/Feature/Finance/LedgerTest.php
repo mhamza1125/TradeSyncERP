@@ -94,26 +94,6 @@ class LedgerTest extends TestCase
         $this->assertSame('1700.00', $this->ledger->statement($cash, null, null)->closing);
     }
 
-    public function test_transfer_check_uses_the_ledger_balance(): void
-    {
-        $cash = $this->makeAccount('Cash', '1000.00');
-        $bank = $this->makeAccount('Bank', '0.00', 'Bank');
-        $this->postTxn('Expense', $cash, '800.00', '2026-01-01'); // ledger balance now 200
-
-        $this->post(route('transfers.store'), [
-            'from_account_id' => $cash->id, 'to_account_id' => $bank->id,
-            'amount' => '500.00', 'transaction_date' => '2026-01-02',
-        ])->assertSessionHasErrors('amount');
-
-        $this->post(route('transfers.store'), [
-            'from_account_id' => $cash->id, 'to_account_id' => $bank->id,
-            'amount' => '200.00', 'transaction_date' => '2026-01-02',
-        ])->assertSessionHasNoErrors();
-
-        $this->assertSame('0.00', $this->ledger->balanceAt($cash));
-        $this->assertSame('200.00', $this->ledger->balanceAt($bank));
-    }
-
     private function pdfText(string $pdf): string
     {
         $file = tempnam(sys_get_temp_dir(), 'pdf');

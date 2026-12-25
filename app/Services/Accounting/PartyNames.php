@@ -17,6 +17,8 @@ class PartyNames
     public function forLines(iterable $lines, ?User $viewer = null): array
     {
         $ids = [];
+        // Loans, advances and salaries payable are the accounts kept per employee.
+        $mask = collect($lines)->contains(fn ($l) => $l->ledgerAccount?->party_type === 'employee');
         foreach ($lines as $line) {
             if ($line->party_type) {
                 $ids[$line->party_type][$line->party_id] = true;
@@ -24,7 +26,7 @@ class PartyNames
         }
         $names = [];
         foreach ($ids as $type => $set) {
-            foreach ($this->names($type, array_keys($set), $viewer) as $id => $name) {
+            foreach ($this->names($type, array_keys($set), $mask, $viewer) as $id => $name) {
                 $names["{$type}:{$id}"] = $name;
             }
         }
@@ -33,9 +35,9 @@ class PartyNames
     }
 
     /** @return array<int, string> */
-    public function names(string $type, array $ids, ?User $viewer = null): array
+    public function names(string $type, array $ids, bool $payroll = false, ?User $viewer = null): array
     {
-        if ($type === 'employee' && ! ($viewer ?? auth()->user())?->can('salary-figures.view')) {
+        if ($type === 'employee' && $payroll && ! ($viewer ?? auth()->user())?->can('salary-figures.view')) {
             return array_fill_keys($ids, 'Employee');
         }
         $class = JournalDraft::PARTIES[$type];

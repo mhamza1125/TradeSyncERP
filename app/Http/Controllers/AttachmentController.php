@@ -13,8 +13,8 @@ use App\Models\PurchaseOrder;
 use App\Models\Sample;
 use App\Models\Supplier;
 use App\Models\Transaction;
+use App\Models\Voucher;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class AttachmentController extends Controller
 {
@@ -33,6 +33,7 @@ class AttachmentController extends Controller
         'customer-orders' => [CustomerOrder::class, 'customer-orders.edit'],
         'movements' => [Movement::class, 'sample-movements.edit'],
         'purchase-orders' => [PurchaseOrder::class, 'purchase-orders.edit'],
+        'vouchers' => [Voucher::class, 'vouchers.edit'],
     ];
 
     public function __construct()
@@ -76,6 +77,10 @@ class AttachmentController extends Controller
 
     public function destroy(Attachment $attachment)
     {
+        // A file on an approved or posted document is evidence for it.
+        if (! in_array($attachment->attachable?->doc_status, [null, 'Draft'], true)) {
+            return back()->with('error', 'This document is no longer a draft, so its files can\'t be removed.');
+        }
         $attachment->deleteFiles();
         $attachment->delete();
 

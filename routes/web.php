@@ -10,13 +10,14 @@ use App\Http\Controllers\Finance\AccountingSettingController;
 use App\Http\Controllers\Finance\AllowanceTypeController;
 use App\Http\Controllers\Finance\CustomerInvoiceController;
 use App\Http\Controllers\Finance\CustomerPaymentController;
+use App\Http\Controllers\Finance\DocumentActionController;
 use App\Http\Controllers\Finance\ExpenseController;
 use App\Http\Controllers\Finance\FiscalYearController;
 use App\Http\Controllers\Finance\JournalEntryController;
 use App\Http\Controllers\Finance\LedgerAccountController;
 use App\Http\Controllers\Finance\PurchaseOrderController;
 use App\Http\Controllers\Finance\SalaryRunController;
-use App\Http\Controllers\Finance\TransferController;
+use App\Http\Controllers\Finance\VoucherController;
 use App\Http\Controllers\Masters\AccountController;
 use App\Http\Controllers\Masters\BankController;
 use App\Http\Controllers\Masters\ColorController;
@@ -153,6 +154,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // ─── Accounting ──────────────────────────────────────────────────────────────
     Route::resource('ledger-accounts', LedgerAccountController::class)->parameters(['ledger-accounts' => 'ledgerAccount'])->except('show');
+    Route::get('vouchers/{voucher}/print', [VoucherController::class, 'print'])->name('vouchers.print');
+    Route::resource('vouchers', VoucherController::class)->except('destroy');
+    // Approve, return to draft, post, cancel and reverse: the same for every kind of document.
+    Route::post('documents/{type}/{id}/{action}', DocumentActionController::class)->whereNumber('id')
+        ->whereIn('action', ['approve', 'approve-post', 'unapprove', 'post', 'cancel', 'reverse'])->name('documents.action');
     Route::resource('journals', JournalEntryController::class)->parameters(['journals' => 'journalEntry'])->only(['index', 'show']);
     Route::resource('fiscal-years', FiscalYearController::class)->only(['index', 'store']);
     Route::post('fiscal-periods/{fiscalPeriod}/lock', [FiscalYearController::class, 'lock'])->name('fiscal-periods.lock');
@@ -168,7 +174,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('expenses/export-pdf', [ExpenseController::class, 'exportPdf'])->name('expenses.export-pdf');
     Route::get('expenses/{expense}/export-pdf', [ExpenseController::class, 'exportSinglePdf'])->name('expenses.export-single-pdf');
-    Route::resource('expenses', ExpenseController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+    // Old expenses are kept to read. New ones are vouchers.
+    Route::get('expenses/create', fn () => redirect()->route('vouchers.create', ['type' => 'EXPENSE']))->name('expenses.create');
+    Route::resource('expenses', ExpenseController::class)->only(['index', 'show']);
 
     Route::get('purchase-orders/export-pdf', [PurchaseOrderController::class, 'exportListPdf'])->name('purchase-orders.export-list-pdf');
     Route::get('purchase-orders/{purchaseOrder}/export-pdf', [PurchaseOrderController::class, 'exportPdf'])->name('purchase-orders.export-pdf');
@@ -191,8 +199,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->parameters(['allowance-types' => 'allowanceType'])
         ->except(['show']);
 
-    Route::get('transfers/create', [TransferController::class, 'create'])->name('transfers.create');
-    Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+    Route::get('transfers/create', fn () => redirect()->route('vouchers.create', ['type' => 'CONTRA']))->name('transfers.create');
 
     // ─── Attachments (polymorphic) ────────────────────────────────────────────────
     Route::post('attachments/{type}/{id}', [AttachmentController::class, 'store'])->name('attachments.store');

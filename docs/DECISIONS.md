@@ -23,3 +23,13 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | B1 | A second person must approve: not the one who entered the document, nor the last one who changed it. A setting, on by default. | Requested. **With only one finance user, turn it off or nothing can be posted.** | Yes |
 | B2 | Changing an approved document needs "Return to draft" first, which removes the approval. | Otherwise an approval would cover something nobody saw. | |
 | B3 | The Accountant role may enter, approve, post and reverse, and lock months. Only Admin may reopen a month or a year. | The second-person rule already stops anyone approving their own work. | Yes |
+
+## Vouchers
+
+| # | Decision | Why | Confirm |
+|---|---|---|---|
+| V1 | "Record expense" is the payment voucher form. The chosen account decides between CPV and BPV. | One screen to learn. | |
+| V2 | The old Expense and Transfer entry screens are gone; their links open the voucher screen. Old expenses stay readable at the same address but can no longer be voided there. After the conversion, reverse their voucher instead. | One way to correct things. | |
+| V3 | A contra between two accounts of the same currency must have equal amounts. Bank charges are a separate BPV. | Otherwise charges would disappear in the difference. | |
+| V4 | Vouchers created by another document (receipt, loan, salary payment) can't be edited. Cancel and record again. | The document and its voucher can't disagree. | |
+| V5 | Loan, advance and salary vouchers hide their amount and name from anyone without the "salary-figures.view" permission. | Requested. | |

@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\HasWorkflow;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+class Voucher extends Model
+{
+    use HasWorkflow, LogsActivity;
+
+    public const TYPES = [
+        'CPV' => 'Cash payment voucher', 'BPV' => 'Bank payment voucher', 'CRV' => 'Cash receipt voucher',
+        'BRV' => 'Bank receipt voucher', 'JV' => 'Journal voucher', 'CONTRA' => 'Contra (cash/bank transfer)',
+        'OB' => 'Opening balances',
+    ];
+
+    public const PAYMENTS = ['CPV', 'BPV'];
+
+    public const RECEIPTS = ['CRV', 'BRV'];
+
+    /** Purposes that show what a person earns, borrows or is paid (salary-figures.view). */
+    public const SALARY_PURPOSES = ['loan', 'loan_repayment', 'salary_advance', 'payroll'];
+
+    protected $fillable = [
+        'number', 'type', 'voucher_date', 'account_id', 'to_account_id', 'currency', 'exchange_rate', 'total', 'base_total',
+        'to_amount', 'paid_to', 'cheque_no', 'cheque_date', 'narration', 'purpose', 'source_type', 'source_id', 'legacy_ref',
+    ];
+
+    protected $casts = [
+        'voucher_date' => 'date', 'cheque_date' => 'date', 'exchange_rate' => 'decimal:6',
+        'total' => 'decimal:2', 'base_total' => 'decimal:2', 'to_amount' => 'decimal:2',
+    ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+
+    public function documentLabel(): string
+    {
+        return $this->number;
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(VoucherLine::class)->orderBy('line_no');
+    }
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
+    public function toAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'to_account_id');
+    }
+
+    public function source(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function isPayment(): bool
+    {
+        return in_array($this->type, self::PAYMENTS, true);
+    }
+
+    public function isReceipt(): bool
+    {
+        return in_array($this->type, self::RECEIPTS, true);
+    }
+
+    /** Only a voucher entered by hand can be edited; the others belong to a receipt, loan, salary payment … */
+    public function isEditable(): bool
+    {
+        return $this->isDraft() && $this->purpose === 'general';
+    }
+
+    public function isSalary(): bool
+    {
+        return in_array($this->purpose, self::SALARY_PURPOSES, true);
+    }
+
+    public function visibleTo(User $user): bool
+    {
+        return ! $this->isSalary() || $user->can('salary-figures.view');
+    }
+
+    public static function typeFor(Account $account, bool $payment): string
+    {
+        return $account->account_type === 'Bank' ? ($payment ? 'BPV' : 'BRV') : ($payment ? 'CPV' : 'CRV');
+    }
+}

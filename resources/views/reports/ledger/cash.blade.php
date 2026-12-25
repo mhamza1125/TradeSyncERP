@@ -27,7 +27,7 @@
                     <a href="{{ route('ledger.cash.export-pdf', request()->query()) }}" class="btn btn-light-brand" target="_blank">
                         <i class="feather-download me-2"></i>Export PDF
                     </a>
-                    @can('transfers.create')
+                    @can('vouchers.create')
                     <a href="{{ route('transfers.create') }}" class="btn btn-primary">
                         <i class="feather-repeat me-2"></i>Transfer Funds
                     </a>

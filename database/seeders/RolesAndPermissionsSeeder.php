@@ -55,8 +55,10 @@ class RolesAndPermissionsSeeder extends Seeder
             // Accounting
             'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit', 'ledger-accounts.delete',
             'journals.index',
+            'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
             'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-periods.reopen',
             'accounting-settings.edit',
+            'salary-figures.view', // what a person earns, borrows or is paid
 
             // Reports
             'reports.view',
@@ -95,7 +97,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'sample-movements.index', 'sample-movements.create', 'sample-movements.edit', 'sample-movements.delete', 'sample-movements.view',
             'inspections.index', 'inspections.create', 'inspections.edit', 'inspections.delete', 'inspections.view',
             'inspection-sections.index', 'inspection-sections.create', 'inspection-sections.edit', 'inspection-sections.delete',
-            'expenses.index', 'expenses.view',
+            'expenses.index', 'expenses.view', 'vouchers.index',
             'purchase-orders.index', 'purchase-orders.view',
             'salary.index', 'salary.view',
             'customer-payments.index', 'customer-payments.view',
@@ -126,6 +128,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'transfers.create',
             'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit',
             'journals.index', 'fiscal-periods.index', 'fiscal-periods.lock',
+            'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
+            'salary-figures.view',
             'reports.view',
         ]);
 

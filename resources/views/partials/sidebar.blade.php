@@ -38,7 +38,8 @@
             ['label' => 'QC Image Test', 'icon' => 'feather-image', 'route' => 'tools.qc-test.index', 'active' => 'tools.qc-test.*', 'perm' => 'qc-test.index'],
         ]],
         ['key' => 'accounting', 'label' => 'Accounting', 'links' => [
-            ['label' => 'Expenses', 'icon' => 'feather-trending-down', 'route' => 'expenses.index', 'active' => 'expenses.*', 'perm' => 'expenses.index'],
+            ['label' => 'Vouchers', 'icon' => 'feather-edit', 'route' => 'vouchers.index', 'active' => ['vouchers.*', 'expenses.*'], 'perm' => 'vouchers.index'],
+            ['label' => 'Record Expense', 'icon' => 'feather-trending-down', 'href' => route('vouchers.create', ['type' => 'EXPENSE']), 'active' => '', 'perm' => 'vouchers.create'],
             ['label' => 'Journals', 'icon' => 'feather-book-open', 'route' => 'journals.index', 'active' => 'journals.*', 'perm' => 'journals.index'],
             ['label' => 'Chart of Accounts', 'icon' => 'feather-list', 'route' => 'ledger-accounts.index', 'active' => 'ledger-accounts.*', 'perm' => 'ledger-accounts.index'],
             ['label' => 'Cash & Bank Accounts', 'icon' => 'feather-book', 'route' => 'masters.accounts.index', 'active' => 'masters.accounts.*', 'perm' => 'accounts.index'],
@@ -148,7 +149,7 @@
                         </li>
                         @else
                         <li class="nxl-item {{ $active ? 'active' : '' }}" data-nav-group="{{ $group['key'] }}" id="nav-{{ $group['key'] }}-{{ $i }}">
-                            <a href="{{ route($link['route']) }}" class="nxl-link" @if($active) aria-current="page" @endif>
+                            <a href="{{ $link['href'] ?? route($link['route']) }}" class="nxl-link" @if($active) aria-current="page" @endif>
                                 <span class="nxl-micon"><i class="{{ $link['icon'] }}" aria-hidden="true"></i></span>
                                 <span class="nxl-mtext">{{ $link['label'] }}</span>
                             </a>

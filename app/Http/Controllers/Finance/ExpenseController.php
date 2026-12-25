@@ -3,25 +3,19 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Finance\VoidFinanceRecordRequest;
-use App\Services\Finance\FinanceVoidService;
-use App\Http\Requests\Finance\StoreExpenseRequest;
 use App\Models\Account;
 use App\Models\Expense;
 use App\Models\ExpenseHead;
-use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
+/** Expenses recorded before double-entry, read-only. New expenses are vouchers (VoucherController). */
 class ExpenseController extends Controller
 {
     public function __construct()
     {
         $this->middleware('permission:expenses.index')->only(['index', 'show', 'exportPdf', 'exportSinglePdf']);
-        $this->middleware('permission:expenses.create')->only(['create', 'store']);
-        $this->middleware('permission:expenses.delete')->only('destroy');
     }
 
     public function index(Request $request)
@@ -41,77 +35,11 @@ class ExpenseController extends Controller
         return view('finance.expenses.index', compact('expenses', 'expenseHeads', 'accounts'));
     }
 
-    public function create()
-    {
-        $expenseHeads = ExpenseHead::with(['children' => fn ($q) => $q->where('status', true)->orderBy('expense_name')])
-            ->whereNull('parent_id')
-            ->where('status', true)
-            ->orderBy('expense_name')
-            ->get();
-        $accounts = Account::where('status', true)->orderBy('account_name')->get();
-
-        return view('finance.expenses.create', compact('expenseHeads', 'accounts'));
-    }
-
-    public function store(StoreExpenseRequest $request)
-    {
-        return DB::transaction(function () use ($request) {
-            $data = $request->validated();
-
-            if ($request->hasFile('attachment')) {
-                $data['attachment'] = $request->file('attachment')->store('expenses', 'public');
-            }
-
-            $account = Account::findOrFail($data['account_id']);
-
-            $transaction = Transaction::create([
-                'transaction_date' => $data['expense_date'],
-                'transaction_type' => 'Expense',
-                'reference_type' => 'expense',
-                'debit_account_id' => $data['account_id'],
-                'credit_account_id' => $data['account_id'],
-                'amount' => $data['amount'],
-                'remarks' => $data['description'] ?? null,
-                'created_by' => auth()->id(),
-            ]);
-
-            $data['transaction_id'] = $transaction->id;
-            $expense = Expense::create($data);
-
-            $transaction->update(['reference_id' => $expense->id]);
-
-            if ($request->wantsJson()) {
-                return response()->json(['success' => true, 'expense' => $expense]);
-            }
-
-            return redirect()->route('expenses.index')
-                ->with('success', 'Expense recorded successfully.');
-        });
-    }
-
     public function show(Expense $expense)
     {
         $expense->load(['expenseHead', 'account', 'transaction']);
 
         return view('finance.expenses.show', compact('expense'));
-    }
-
-    /** Expenses are voided, never deleted (audit F-10): the record and its transaction are kept. */
-    public function destroy(VoidFinanceRecordRequest $request, Expense $expense, FinanceVoidService $voids)
-    {
-        if ($expense->isVoided()) {
-            return $request->wantsJson()
-                ? response()->json(['success' => false, 'message' => 'This expense is already voided.', 'errors' => []], 422)
-                : back()->with('error', 'This expense is already voided.');
-        }
-
-        $voids->voidExpense($expense, $request->validated('void_reason'), $request->user());
-
-        if ($request->wantsJson()) {
-            return response()->json(['success' => true, 'message' => 'Expense voided.', 'data' => []]);
-        }
-
-        return redirect()->route('expenses.index')->with('success', 'Expense voided. It no longer counts in balances or totals.');
     }
 
     public function exportSinglePdf(Expense $expense)
