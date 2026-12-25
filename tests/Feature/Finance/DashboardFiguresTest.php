@@ -2,58 +2,53 @@
 
 namespace Tests\Feature\Finance;
 
-use App\Models\Currency;
-use App\Models\Customer;
 use App\Models\CustomerInvoice;
 use App\Models\Movement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsAccounting;
 use Tests\Support\BuildsInspections;
 use Tests\TestCase;
 
 /** Audit F-16: dashboard totals per currency, overdue derived from the due date, new movements counted. */
 class DashboardFiguresTest extends TestCase
 {
-    use BuildsInspections, RefreshDatabase;
+    use BuildsAccounting, BuildsInspections, RefreshDatabase;
 
-    private function invoice(string $currency, string $total, string $due, string $status = 'Sent', string $paid = '0.00'): CustomerInvoice
+    /** The finance figures come from the journals since double-entry, so the test issues real invoices. */
+    public function test_finance_figures_come_from_the_journals_and_never_add_currencies(): void
     {
-        $cur = Currency::firstOrCreate(['currency_code' => $currency], ['currency_name' => $currency, 'symbol' => $currency, 'exchange_rate' => 1, 'status' => true]);
-        $customer = Customer::create(['customer_name' => "C {$currency}", 'contact_person' => 'X', 'status' => true, 'currency_id' => $cur->id]);
-
-        return CustomerInvoice::create([
-            'invoice_number' => 'INV-'.uniqid(), 'customer_id' => $customer->id, 'invoice_date' => now()->subMonth()->toDateString(), 'due_date' => $due,
-            'subtotal' => $total, 'tax_amount' => '0', 'discount_amount' => '0', 'total_amount' => $total,
-            'amount_paid' => $paid, 'amount_due' => bcsub($total, $paid, 2), 'status' => $status,
-        ]);
-    }
-
-    public function test_invoice_totals_are_grouped_by_currency_never_summed_across(): void
-    {
-        $this->actingAs($this->userWithRole('Admin'));
-        $this->invoice('EUR', '100.00', now()->addWeek()->toDateString());
-        $this->invoice('EUR', '50.00', now()->addWeek()->toDateString());
-        $this->invoice('USD', '70.00', now()->addWeek()->toDateString());
+        $this->setUpAccounting();
+        $c = $this->customer();
+        $first = $this->invoice($c, '100', 'EUR', '300');
+        $this->invoice($c, '50', 'EUR', '310');
+        $usd = $this->invoice($c, '70');
+        $this->draftInvoice($c, '999');                                    // a draft is not in the books
+        $this->reverseDocument('customer-invoices', $this->invoice($c, '30'), '2026-11-20', 'Wrong customer');
+        $bank = $this->moneyAccount('HBL', 'Bank');
+        $this->settle('customer', ['party_id' => $c->id, 'currency' => 'EUR', 'account_id' => $bank->id, 'exchange_rate' => '320', 'amount' => '100', 'settle_date' => '2026-11-10', 'allocations' => [$first->id => '100']]);
+        $this->postLines('2026-11-05', [['debit', $this->ledger('5301'), '1500'], ['credit', $this->ledger('3100'), '1500']]);
 
         $this->get(route('dashboard'))->assertOk()
-            ->assertViewHas('totalInvoiced', fn ($t) => $t == ['EUR' => '150.00', 'USD' => '70.00'])
-            ->assertViewHas('totalReceivable', fn ($t) => $t == ['EUR' => '150.00', 'USD' => '70.00'])
-            ->assertSee('EUR 150')
-            ->assertSee('USD 70')
-            ->assertDontSee('PKR 220');
+            ->assertViewHas('totalInvoiced', ['EUR' => '150.00', 'USD' => '70.00'])
+            ->assertViewHas('totalReceivable', ['EUR' => '50.00', 'USD' => '70.00'])
+            ->assertViewHas('paymentsThisMonth', '32000.00')
+            ->assertViewHas('expensesThisMonth', '1500.00')
+            ->assertSee('EUR 150')->assertSee('USD 70')->assertDontSee('PKR 220');
     }
 
     public function test_overdue_is_derived_from_the_due_date(): void
     {
-        $this->actingAs($this->userWithRole('Admin'));
-        $past = $this->invoice('EUR', '100.00', now()->subDay()->toDateString());                 // overdue, status still "Sent"
-        $this->invoice('EUR', '100.00', now()->toDateString());                                    // due today: not overdue
-        $this->invoice('EUR', '100.00', now()->subDays(5)->toDateString(), 'Paid', '100.00');      // paid: never overdue
-        $this->invoice('EUR', '100.00', now()->subDays(5)->toDateString(), 'Cancelled');           // cancelled: never overdue
+        $this->setUpAccounting();
+        $c = $this->customer();
+        $past = $this->invoice($c, '100', extra: ['due_date' => '2026-11-19']);
+        $this->invoice($c, '100', extra: ['due_date' => '2026-11-20']);    // due today: not overdue
+        $paid = $this->invoice($c, '100', extra: ['due_date' => '2026-11-15']);
+        $bank = $this->moneyAccount('HBL', 'Bank');
+        $this->settle('customer', ['party_id' => $c->id, 'currency' => 'USD', 'account_id' => $bank->id, 'exchange_rate' => '280', 'amount' => '100', 'allocations' => [$paid->id => '100']]);
+        $this->reverseDocument('customer-invoices', $this->invoice($c, '100', extra: ['due_date' => '2026-11-15']), '2026-11-20', 'Wrong');
+        $this->draftInvoice($c, '100', extra: ['due_date' => '2026-11-15']); // not issued: not overdue
 
         $this->assertSame([$past->id], CustomerInvoice::overdue()->pluck('id')->all());
-        $this->assertSame('Overdue', $past->fresh()->display_status);
-        $this->assertSame('Sent', $past->fresh()->status); // nothing written
-
         $this->get(route('dashboard'))->assertViewHas('overdueInvoices', 1);
     }
 

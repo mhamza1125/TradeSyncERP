@@ -116,6 +116,7 @@ class CustomerInvoice extends Model
     public function scopeOverdue($query)
     {
         return $query->whereNotIn($this->qualifyColumn('status'), ['Paid', 'Cancelled'])
+            ->where(fn ($q) => $q->whereNull($this->qualifyColumn('doc_status'))->orWhere($this->qualifyColumn('doc_status'), 'Posted')) // a draft is not owed yet
             ->where($this->qualifyColumn('amount_due'), '>', 0)
             ->whereDate($this->qualifyColumn('due_date'), '<', now()->toDateString());
     }
@@ -123,30 +124,9 @@ class CustomerInvoice extends Model
     public function isOverdue(): bool
     {
         return ! in_array($this->status, ['Paid', 'Cancelled'], true)
+            && in_array($this->doc_status, [null, 'Posted'], true)
             && bccomp((string) $this->amount_due, '0', 2) > 0
             && $this->due_date !== null && $this->due_date->lt(now()->startOfDay());
-    }
-
-    /**
-     * Sum of a money column per currency (invoices made before double-entry use the customer's). Amounts in different currencies are never added together.
-     *
-     * @return array<string, string> currency code => decimal string, sorted by code
-     */
-    public static function totalsByCurrency(string $column, array $excludeStatuses): array
-    {
-        $default = Currency::where('is_default', true)->value('currency_code') ?? 'PKR';
-
-        return static::query()
-            ->leftJoin('customers', 'customers.id', '=', 'customer_invoices.customer_id')
-            ->leftJoin('currencies', 'currencies.id', '=', 'customers.currency_id')
-            ->whereNotIn('customer_invoices.status', $excludeStatuses)
-            ->groupBy('code')
-            ->orderBy('code')
-            ->selectRaw('COALESCE(customer_invoices.currency_code, currencies.currency_code, ?) AS code, SUM(customer_invoices.'.$column.') AS total', [$default])
-            ->toBase()
-            ->pluck('total', 'code')
-            ->map(fn ($t) => bcadd((string) $t, '0', 2))
-            ->all();
     }
 
     /** Status to show: the stored status, or "Overdue" when that is derived. */

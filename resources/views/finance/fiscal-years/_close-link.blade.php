@@ -1,0 +1,1 @@
+@if($period->end_date->toDateString() < $today)<a class="btn btn-sm btn-outline-primary" href="{{ route('fiscal-periods.checklist', $period) }}">Close month</a>@else<span class="text-muted fs-12">Not ended yet</span>@endif

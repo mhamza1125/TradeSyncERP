@@ -4,26 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\CustomerInvoice;
-use App\Models\CustomerPayment;
 use App\Models\CustomerOrder;
-use App\Models\Expense;
 use App\Models\Inspection;
 use App\Models\Movement;
 use App\Models\Sample;
 use App\Models\SampleMovement;
 use App\Models\User;
+use App\Services\Accounting\AccountingSettings;
+use App\Services\Reports\DashboardFigures;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 class DashboardController extends Controller
 {
-    public function __invoke()
+    public function __invoke(DashboardFigures $figures, AccountingSettings $settings)
     {
+        $today = $settings->today();
+        $month = substr($today, 0, 8).'01';
+
         // ── Customers ──────────────────────────────────────────────────────────
         $totalCustomers = Customer::where('status', true)->count();
 
         // ── Samples ────────────────────────────────────────────────────────────
-        $activeSamples  = Sample::whereNotIn('status', ['Completed', 'Returned'])->count();
+        $activeSamples = Sample::whereNotIn('status', ['Completed', 'Returned'])->count();
         $overdueSamples = Sample::whereNotIn('status', ['Completed', 'Returned'])
             ->whereRaw('DATE_ADD(receive_date, INTERVAL alert_days DAY) < CURDATE()')
             ->count();
@@ -49,26 +52,19 @@ class DashboardController extends Controller
         $paymentsThisMonth = $expensesThisMonth = null;
 
         if ($user->can('customer-invoices.index')) {
-            // Per currency: invoices are in the customer's currency, never summed across (F-16).
-            $totalInvoiced = CustomerInvoice::totalsByCurrency('total_amount', ['Cancelled']);
-            $totalReceivable = CustomerInvoice::totalsByCurrency('amount_due', ['Paid', 'Cancelled']);
+            // From the journals, per currency: different currencies are never added together (F-16).
+            $totalInvoiced = $figures->invoiced();
+            $totalReceivable = $figures->receivable();
             $overdueInvoices = CustomerInvoice::overdue()->count();
-            $invoicesThisMonth = CustomerInvoice::whereMonth('invoice_date', now()->month)
-                ->whereYear('invoice_date', now()->year)
-                ->whereNotIn('status', ['Cancelled'])
-                ->count();
+            $invoicesThisMonth = CustomerInvoice::where('doc_status', 'Posted')->whereBetween('invoice_date', [$month, $today])->count();
         }
 
         if ($user->can('customer-payments.index')) {
-            $paymentsThisMonth = CustomerPayment::notVoided()->whereMonth('payment_date', now()->month)
-                ->whereYear('payment_date', now()->year)
-                ->sum('actual_pkr_received');
+            $paymentsThisMonth = $figures->received($month, $today);
         }
 
         if ($user->can('expenses.index')) {
-            $expensesThisMonth = Expense::notVoided()->whereMonth('expense_date', now()->month)
-                ->whereYear('expense_date', now()->year)
-                ->sum('amount');
+            $expensesThisMonth = $figures->expenses($month, $today);
         }
 
         // ── Samples by status (for mini chart) ────────────────────────────────
@@ -105,7 +101,8 @@ class DashboardController extends Controller
             ->map(function ($user) use ($activeSessions) {
                 $sessions = $activeSessions->get($user->id, collect());
                 $user->last_activity_ts = $sessions->max('last_activity');
-                $user->session_count    = $sessions->count();
+                $user->session_count = $sessions->count();
+
                 return $user;
             })
             ->sortByDesc('last_activity_ts');

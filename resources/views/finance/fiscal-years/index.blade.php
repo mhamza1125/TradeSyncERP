@@ -14,7 +14,7 @@
     @forelse($years as $year)
     <div class="card">
         <div class="card-header"><h5 class="card-title">{{ $year->name }} <span class="text-muted fs-12">{{ $year->start_date->format('d M Y') }} – {{ $year->end_date->format('d M Y') }}</span></h5>
-            <div class="d-flex gap-2 align-items-center"><x-status-chip :status="$year->status" />@includeIf('finance.fiscal-years._year-actions')</div></div>
+            <div class="d-flex gap-2 align-items-center"><x-status-chip :status="$year->status" /> @include('finance.fiscal-years._year-actions')</div></div>
         <div class="card-body p-0"><div class="table-responsive"><table class="table mb-0">
             <thead><tr><th>Month</th><th>Status</th><th>Locked by</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
@@ -29,7 +29,7 @@
                             <button type="button" class="btn btn-sm btn-outline-danger" data-reason-action="{{ route('fiscal-periods.reopen', $period) }}" data-reason-title="Reopen {{ $period->name }}" data-reason-help="Entries can then be posted into this month again. The reason is kept and logged.">Reopen</button>
                             @endif
                         @elseif($period->start_date->toDateString() <= $today && auth()->user()->can('fiscal-periods.lock'))
-                            @includeFirst(['finance.fiscal-years._close-link', 'finance.fiscal-years._lock-button'])
+                            @include('finance.fiscal-years._close-link')
                         @endif
                     </td>
                 </tr>

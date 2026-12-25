@@ -50,3 +50,16 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | C10 | No withholding tax or discount on supplier payments, and no supplier debit notes. Reverse the bill and enter it again. | Not asked for; can be added later. If you must deduct tax when paying suppliers, tell us. | Yes |
 | C11 | A receipt or payment is corrected by cancelling (before posting) or reversing (after) and entering it again. | It is simpler than editing a document and its voucher together. | |
 | C12 | The typed opening balance on a customer had no effect on anything and is no longer shown. Opening invoices replace it. Values other than zero are listed at conversion. | Fault 4. | |
+
+## Reports and closing
+
+| # | Decision | Why | Confirm |
+|---|---|---|---|
+| R1 | A month can be locked only after it has ended, with no draft or approved document left in it, a balanced trial balance, and control accounts that agree with the customer, supplier and employee ledgers. Unlocked earlier months are shown as a warning, not refused. | Requested checklist. | |
+| R2 | Each cash account that holds money must be counted when the month is locked. A difference is allowed with a written reason and is kept, but posts nothing. Correct it with a voucher. | A count must not change the books by itself. | |
+| R3 | Closing a year needs all twelve months locked and earlier years closed. One entry (type CLOSING) dated the last day of the year moves the profit to retained earnings. | Requested. | Yes |
+| R4 | Reopening a year reverses that entry on the same date and unlocks only the last month. It uses the same permission as reopening a month (Admin only) and needs a reason. | Fewest permissions that keep it controlled. | |
+| R5 | Profit and loss and expense reports leave closing entries out. The trial balance includes them and says so. The balance sheet shows unclosed profit as its own line. | A closed year still shows its income and expenses. | |
+| R6 | The old cash, bank and customer ledger pages redirect to the new reports. Dashboard figures come from the journals, so they stay empty until the old data is converted. | One source for every figure. | |
+| R7 | Reports open on screen up to 2,000 lines; the CSV (which opens in Excel) has them all. | Keeps pages fast. | |
+| R8 | Without "salary-figures.view", employee names and the ledgers of loans, advances and salaries payable are hidden. The account totals stay visible in the trial balance. | Totals show no one's salary. | Yes |

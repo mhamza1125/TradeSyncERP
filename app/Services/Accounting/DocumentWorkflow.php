@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\DB;
 /** The one way a document moves between Draft, Approved, Posted, Cancelled and Reversed. */
 class DocumentWorkflow
 {
-    /** Route type => model, poster, permission prefix, show route. */
+    /** Route type => model, poster, permission prefix, show route, date column. */
     public const DOCUMENTS = [
-        'customer-invoices' => ['model' => CustomerInvoice::class, 'poster' => CustomerInvoicePoster::class, 'permission' => 'customer-invoices', 'show' => 'customer-invoices.show'],
-        'credit-notes' => ['model' => CreditNote::class, 'poster' => CreditNotePoster::class, 'permission' => 'credit-notes', 'show' => 'credit-notes.show'],
-        'supplier-bills' => ['model' => SupplierBill::class, 'poster' => SupplierBillPoster::class, 'permission' => 'supplier-bills', 'show' => 'supplier-bills.show'],
-        'vouchers' => ['model' => Voucher::class, 'poster' => VoucherPoster::class, 'permission' => 'vouchers', 'show' => 'vouchers.show'],
+        'customer-invoices' => ['model' => CustomerInvoice::class, 'poster' => CustomerInvoicePoster::class, 'permission' => 'customer-invoices', 'show' => 'customer-invoices.show', 'date' => 'invoice_date'],
+        'credit-notes' => ['model' => CreditNote::class, 'poster' => CreditNotePoster::class, 'permission' => 'credit-notes', 'show' => 'credit-notes.show', 'date' => 'credit_date'],
+        'supplier-bills' => ['model' => SupplierBill::class, 'poster' => SupplierBillPoster::class, 'permission' => 'supplier-bills', 'show' => 'supplier-bills.show', 'date' => 'bill_date'],
+        'vouchers' => ['model' => Voucher::class, 'poster' => VoucherPoster::class, 'permission' => 'vouchers', 'show' => 'vouchers.show', 'date' => 'voucher_date'],
     ];
 
     public function __construct(private readonly AccountingSettings $settings) {}

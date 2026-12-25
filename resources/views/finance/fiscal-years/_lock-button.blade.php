@@ -1,1 +1,0 @@
-<form method="POST" action="{{ route('fiscal-periods.lock', $period) }}" class="d-inline" data-confirm="Lock {{ $period->name }}? Nothing can be posted into it until it is reopened." data-once>@csrf<button class="btn btn-sm btn-outline-primary">Lock</button></form>

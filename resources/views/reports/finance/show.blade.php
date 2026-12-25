@@ -28,18 +28,36 @@
             <div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
                 <thead><tr>@foreach($report->columns as $k => $c)<th @class(['text-end' => $report->isMoney($k)])>{{ $c[0] }}</th>@endforeach</tr></thead>
                 <tbody>
-                @forelse($report->rows as $row)
-                    <tr @class(['fw-bold' => $row['style'], 'table-light' => $row['style'] === 'total'])>
+                @forelse($rows as $row)
+                    <tr @class(['fw-bold' => $row['style'], 'table-light' => $row['style'] === 'total']) @if(in_array('level', $filters)) data-level="{{ $row['style'] === 'total' ? -1 : $row['level'] }}" @endif>
                     @foreach($report->columns as $k => $c)
                         @php $text = $report->text($row, $k); @endphp
-                        <td @class(['text-end' => $report->isMoney($k), 'text-nowrap' => $c[1] !== 'text', 'text-wrap' => $c[1] === 'text']) @if($loop->first && $row['level']) style="padding-left: {{ $row['level'] * 1.25 + 0.75 }}rem" @endif>@if($row['url'] && $text !== '' && ($k === 'document' || $k === 'party' || $k === 'account'))<a href="{{ $row['url'] }}">{{ $text }}</a>@else{{ $text }}@endif</td>
+                        <td @class(['text-end' => $report->isMoney($k), 'text-nowrap' => $c[1] !== 'text' || $k === 'document', 'text-wrap' => $c[1] === 'text' && $k !== 'document']) @if($loop->first && $row['level']) style="padding-left: {{ $row['level'] * 1.25 + 1.4 }}rem" @endif>@if($loop->first && $row['style'] === 'group')<button type="button" class="btn btn-link d-inline p-0 me-1 fw-bold text-dark text-decoration-none" data-fold aria-expanded="true" title="Show or hide the accounts under it">−</button>@endif @if($row['url'] && $text !== '' && ($k === 'document' || $k === 'party' || $k === 'account'))<a href="{{ $row['url'] }}">{{ $text }}</a>@else{{ $text }}@endif</td>
                     @endforeach
                     </tr>
                 @empty <x-ts.empty :cols="count($report->columns)" text="Nothing to show for these dates." />
                 @endforelse
                 </tbody>
             </table></div></div>
+            @if(count($report->rows) > count($rows))<div class="card-footer text-danger">Only the first {{ count($rows) }} of {{ count($report->rows) }} lines are shown. Choose fewer days, or download the CSV for all of them.</div>@endif
         </div>
     @endif
 </x-ts.page>
 @endsection
+@push('scripts')
+<script>
+// Fold a group: hide every following row that is deeper than it.
+document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-fold]');
+    if (!button) return;
+    var row = button.closest('tr'), level = +row.dataset.level, open = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', String(!open));
+    button.textContent = open ? '+' : '−';
+    for (var next = row.nextElementSibling; next && +next.dataset.level > level; next = next.nextElementSibling) {
+        next.hidden = open;
+        var inner = next.querySelector('[data-fold]');
+        if (inner) { inner.setAttribute('aria-expanded', String(!open)); inner.textContent = open ? '+' : '−'; }
+    }
+});
+</script>
+@endpush

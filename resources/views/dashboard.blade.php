@@ -132,8 +132,8 @@
                         </div>
                         <div class="pt-4">
                             <h2 class="fs-4 fw-bold text-dark mb-1">PKR {{ number_format($expensesThisMonth, 0) }}</h2>
-                            @can('expenses.index')
-                            <a href="{{ route('expenses.index') }}" class="fs-12 text-primary">View expenses →</a>
+                            @can('finance-reports.index')
+                            <a href="{{ route('reports.expenses') }}" class="fs-12 text-primary">View expenses →</a>
                             @endcan
                         </div>
                     </div>

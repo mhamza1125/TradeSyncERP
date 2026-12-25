@@ -18,7 +18,7 @@
                     <td>{{ $a->party_type ? ucfirst($a->party_type) : ($a->cashBankAccount ? $a->cashBankAccount->account_type.' account' : '—') }}</td>
                     <td @class(['text-end', 'fw-bold' => $a->is_group])>{{ \App\Services\Accounting\Money::drCr($balance) }}</td>
                     <td><div class="hstack gap-2 justify-content-end">
-                        @if(! $a->is_group && Route::has('reports.general-ledger') && auth()->user()->can('reports.view'))
+                        @if(! $a->is_group && Route::has('reports.general-ledger') && auth()->user()->can('finance-reports.index'))
                         <a href="{{ route('reports.general-ledger', ['ledger_account_id' => $a->id]) }}" class="avatar-text avatar-md" title="Ledger" aria-label="Ledger of {{ $a->name }}"><i class="feather-book-open"></i></a>
                         @endif
                         @can('ledger-accounts.edit')

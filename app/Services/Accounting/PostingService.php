@@ -82,7 +82,7 @@ class PostingService
                 throw new AccountingException('The reversal date can\'t be before the date of the original entry ('.$entry->entry_date->format('d M Y').').');
             }
 
-            $draft = new JournalDraft($date, 'REVERSAL', "journal:{$entry->id}:reverse", "Reversal of {$entry->number}: {$reason}", $entry->source, $entry->reference);
+            $draft = new JournalDraft($date, $entry->type === JournalEntry::CLOSING ? JournalEntry::CLOSING : 'REVERSAL', "journal:{$entry->id}:reverse", "Reversal of {$entry->number}: {$reason}", $entry->source, $entry->reference);
             $draft->reversalOfId = $entry->id;
             $draft->historical = $historical;
             foreach ($entry->lines as $line) {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head><title>{{ $report->title }}</title>@include('exports.partials._pdf-head')
 @if(count($report->columns) > 6)<style>@@page { size: A4 landscape; }</style>@endif
-<style>.data-table td, .data-table th { font-size: 7.5pt !important; padding: 3px 5px !important; }</style></head>
+<style>.data-table td, .data-table th { font-size: {{ count($report->columns) > 9 ? 6 : 7.5 }}pt !important; padding: 3px 5px !important; }</style></head>
 <body>
 @include('exports.partials._pdf-company-header')
 @include('exports.partials._pdf-company-footer')

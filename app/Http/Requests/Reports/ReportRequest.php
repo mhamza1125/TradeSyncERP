@@ -32,9 +32,9 @@ class ReportRequest extends PermissionRequest
         return $this->validated('to') ?? app(AccountingSettings::class)->today();
     }
 
-    /** From the start of the financial year unless another date is chosen. */
+    /** From the start of the financial year unless another date is chosen. The day book shows one day. */
     public function from(): string
     {
-        return $this->validated('from') ?? app(FiscalCalendarService::class)->yearStart($this->to());
+        return $this->validated('from') ?? ($this->routeIs('reports.day-book') ? $this->to() : app(FiscalCalendarService::class)->yearStart($this->to()));
     }
 }

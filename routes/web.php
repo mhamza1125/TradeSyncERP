@@ -42,9 +42,9 @@ use App\Http\Controllers\Operations\SampleController;
 use App\Http\Controllers\Operations\SampleMovementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Reports\FinancialReportController;
-use App\Http\Controllers\Reports\LedgerController;
 use App\Http\Controllers\Tools\AqlCalculatorController;
 use App\Http\Controllers\Tools\QcTestController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -165,6 +165,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereIn('action', ['approve', 'approve-post', 'unapprove', 'post', 'cancel', 'reverse'])->name('documents.action');
     Route::resource('journals', JournalEntryController::class)->parameters(['journals' => 'journalEntry'])->only(['index', 'show']);
     Route::resource('fiscal-years', FiscalYearController::class)->only(['index', 'store']);
+    Route::get('fiscal-periods/{fiscalPeriod}/close', [FiscalYearController::class, 'checklist'])->name('fiscal-periods.checklist');
+    Route::post('fiscal-years/{fiscalYear}/close', [FiscalYearController::class, 'closeYear'])->name('fiscal-years.close');
+    Route::post('fiscal-years/{fiscalYear}/reopen', [FiscalYearController::class, 'reopenYear'])->name('fiscal-years.reopen');
     Route::post('fiscal-periods/{fiscalPeriod}/lock', [FiscalYearController::class, 'lock'])->name('fiscal-periods.lock');
     Route::post('fiscal-periods/{fiscalPeriod}/reopen', [FiscalYearController::class, 'reopen'])->name('fiscal-periods.reopen');
     Route::get('accounting-settings', [AccountingSettingController::class, 'edit'])->name('accounting-settings.edit');
@@ -248,14 +251,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     foreach (array_keys(FinancialReportController::REPORTS) as $report) {
         Route::get("reports/{$report}", FinancialReportController::class)->name("reports.{$report}");
     }
-    Route::prefix('ledger')->name('ledger.')->group(function () {
-        Route::get('cash', [LedgerController::class, 'cash'])->name('cash');
-        Route::get('cash/export-pdf', [LedgerController::class, 'exportCash'])->name('cash.export-pdf');
-        Route::get('bank', [LedgerController::class, 'bank'])->name('bank');
-        Route::get('bank/export-pdf', [LedgerController::class, 'exportBank'])->name('bank.export-pdf');
-        Route::get('customers/{customer}', [LedgerController::class, 'customer'])->name('customer');
-        Route::get('customers/{customer}/export-pdf', [LedgerController::class, 'exportCustomer'])->name('customer.export-pdf');
-    });
+    // The ledgers of the old cash book.
+    Route::get('ledger/{side}/{any?}', fn (Request $request, string $side, ?string $any = null) => redirect()->route($side === 'customers' ? 'reports.customer-ledger' : 'reports.cash-book', array_filter([
+        'party_id' => $side === 'customers' ? (int) $any : null, 'account_id' => $request->query('account_id'), 'from' => $request->query('from_date'), 'to' => $request->query('to_date'),
+    ])))->whereIn('side', ['cash', 'bank', 'customers'])->where('any', '.*');
 });
 
 require __DIR__.'/auth.php';

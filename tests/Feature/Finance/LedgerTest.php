@@ -8,7 +8,11 @@ use Tests\Support\BuildsFinance;
 use Tests\Support\BuildsInspections;
 use Tests\TestCase;
 
-/** Audit F-09 / F-21 / FN-1: one balance rule, correct opening balances, exact decimals. */
+/**
+ * Balances of the old cash book, read by the data conversion for its before-and-after comparison.
+ * Its screens and PDF were replaced by the cash and bank book (see FinancialReportsTest).
+ * Audit F-09 / F-21 / FN-1: one balance rule, correct opening balances, exact decimals.
+ */
 class LedgerTest extends TestCase
 {
     use BuildsFinance, BuildsInspections, RefreshDatabase;
@@ -46,9 +50,8 @@ class LedgerTest extends TestCase
         $this->assertSame('70000.00', $statement->opening);
         $this->assertSame('70000.00', $statement->closing);
 
-        $this->get(route('ledger.cash', ['account_id' => $cash->id, 'from_date' => '2026-02-01']))
-            ->assertOk()
-            ->assertSee('70,000.00');
+        $this->get("/ledger/cash?account_id={$cash->id}&from_date=2026-02-01")
+            ->assertRedirect(route('reports.cash-book', ['account_id' => $cash->id, 'from' => '2026-02-01']));
     }
 
     public function test_each_page_opens_where_the_previous_page_closed(): void
@@ -79,32 +82,5 @@ class LedgerTest extends TestCase
 
         $this->assertSame('0.30', $statement->closing);
         $this->assertSame(['0.10', '0.30'], $statement->rows->pluck('running_balance')->all());
-    }
-
-    public function test_pdf_closing_matches_the_page(): void
-    {
-        $cash = $this->makeAccount('Cash', '500.00');
-        $this->postTxn('CustomerReceipt', $cash, '1234.56', '2026-01-01');
-        $this->postTxn('Expense', $cash, '34.56', '2026-01-02');
-
-        $response = $this->get(route('ledger.cash.export-pdf', ['account_id' => $cash->id]))->assertOk();
-        $text = $this->pdfText($response->getContent());
-
-        $this->assertStringContainsString('1,700.00', $text);
-        $this->assertSame('1700.00', $this->ledger->statement($cash, null, null)->closing);
-    }
-
-    private function pdfText(string $pdf): string
-    {
-        $file = tempnam(sys_get_temp_dir(), 'pdf');
-        file_put_contents($file, $pdf);
-        $text = (string) shell_exec('pdftotext -layout '.escapeshellarg($file).' - 2>&1');
-        @unlink($file);
-
-        if ($text === '' || str_contains($text, 'not recognized') || str_contains($text, 'not found')) {
-            $this->markTestSkipped('pdftotext is not available.');
-        }
-
-        return $text;
     }
 }

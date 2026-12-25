@@ -64,15 +64,23 @@
             ['label' => 'Allowance Types', 'icon' => 'feather-gift', 'route' => 'allowance-types.index', 'active' => 'allowance-types.*', 'perm' => 'allowance-types.index'],
         ]],
         ['key' => 'reports', 'label' => 'Reports', 'links' => [
+            ['label' => 'Financial Statements', 'icon' => 'feather-pie-chart', 'active' => ['reports.trial-balance', 'reports.profit-loss', 'reports.balance-sheet', 'reports.expenses'], 'perm' => 'finance-reports.index', 'children' => [
+                ['label' => 'Trial Balance', 'route' => 'reports.trial-balance', 'active' => 'reports.trial-balance', 'perm' => 'finance-reports.index'],
+                ['label' => 'Profit & Loss', 'route' => 'reports.profit-loss', 'active' => 'reports.profit-loss', 'perm' => 'finance-reports.index'],
+                ['label' => 'Balance Sheet', 'route' => 'reports.balance-sheet', 'active' => 'reports.balance-sheet', 'perm' => 'finance-reports.index'],
+                ['label' => 'Expenses by Account', 'route' => 'reports.expenses', 'active' => 'reports.expenses', 'perm' => 'finance-reports.index'],
+            ]],
+            ['label' => 'Books & Ledgers', 'icon' => 'feather-book-open', 'active' => ['reports.general-ledger', 'reports.cash-book', 'reports.day-book', 'reports.journals'], 'perm' => 'finance-reports.index', 'children' => [
+                ['label' => 'General Ledger', 'route' => 'reports.general-ledger', 'active' => 'reports.general-ledger', 'perm' => 'finance-reports.index'],
+                ['label' => 'Cash & Bank Book', 'route' => 'reports.cash-book', 'active' => 'reports.cash-book', 'perm' => 'finance-reports.index'],
+                ['label' => 'Day Book', 'route' => 'reports.day-book', 'active' => 'reports.day-book', 'perm' => 'finance-reports.index'],
+                ['label' => 'Journal Listing', 'route' => 'reports.journals', 'active' => 'reports.journals', 'perm' => 'finance-reports.index'],
+            ]],
             ['label' => 'Customers & Suppliers', 'icon' => 'feather-users', 'active' => ['reports.customer-ledger', 'reports.supplier-ledger', 'reports.*-ageing'], 'perm' => 'finance-reports.index', 'children' => [
                 ['label' => 'Customer Ledger', 'route' => 'reports.customer-ledger', 'active' => 'reports.customer-ledger', 'perm' => 'finance-reports.index'],
                 ['label' => 'Supplier Ledger', 'route' => 'reports.supplier-ledger', 'active' => 'reports.supplier-ledger', 'perm' => 'finance-reports.index'],
                 ['label' => 'Receivables Ageing', 'route' => 'reports.receivables-ageing', 'active' => 'reports.receivables-ageing', 'perm' => 'finance-reports.index'],
                 ['label' => 'Payables Ageing', 'route' => 'reports.payables-ageing', 'active' => 'reports.payables-ageing', 'perm' => 'finance-reports.index'],
-            ]],
-            ['label' => 'Ledgers', 'icon' => 'feather-bar-chart-2', 'active' => 'ledger.*', 'perm' => 'reports.view', 'children' => [
-                ['label' => 'Cash Ledger', 'route' => 'ledger.cash', 'active' => 'ledger.cash', 'perm' => 'reports.view'],
-                ['label' => 'Bank Ledger', 'route' => 'ledger.bank', 'active' => 'ledger.bank', 'perm' => 'reports.view'],
             ]],
         ]],
         ['key' => 'masters', 'label' => 'Master data', 'links' => [

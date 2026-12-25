@@ -60,7 +60,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
             'supplier-payments.index', 'supplier-payments.create', 'finance-reports.index',
             'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
-            'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-periods.reopen',
+            'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-years.close', 'fiscal-periods.reopen',
             'accounting-settings.edit',
             'salary-figures.view', // what a person earns, borrows or is paid
 
@@ -131,7 +131,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'allowance-types.index', 'allowance-types.create', 'allowance-types.edit',
             'transfers.create',
             'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit',
-            'journals.index', 'fiscal-periods.index', 'fiscal-periods.lock',
+            'journals.index', 'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-years.close',
             'customer-invoices.approve', 'customer-invoices.post', 'customer-invoices.reverse',
             'credit-notes.index', 'credit-notes.create', 'credit-notes.edit', 'credit-notes.approve', 'credit-notes.post', 'credit-notes.reverse',
             'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
