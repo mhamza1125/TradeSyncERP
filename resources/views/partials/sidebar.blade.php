@@ -62,7 +62,8 @@
             ['label' => 'Employees', 'icon' => 'feather-briefcase', 'route' => 'masters.employees.index', 'active' => 'masters.employees.*', 'perm' => 'employees.index'],
             ['label' => 'Attendance', 'icon' => 'feather-clock', 'route' => 'attendance.day', 'active' => 'attendance.*', 'perm' => 'attendance.index'],
             ['label' => 'Leave Requests', 'icon' => 'feather-sun', 'route' => 'leaves.index', 'active' => 'leaves.*', 'perm' => 'leaves.index'],
-            ['label' => 'Salary Runs', 'icon' => 'feather-users', 'route' => 'salary.index', 'active' => 'salary.*', 'perm' => 'salary.index'],
+            ['label' => 'Payroll', 'icon' => 'feather-users', 'route' => 'payroll.index', 'active' => ['payroll.*', 'salary.*'], 'perm' => 'payroll.index'],
+            ['label' => 'Loans & Advances', 'icon' => 'feather-repeat', 'route' => 'employee-loans.index', 'active' => 'employee-loans.*', 'perm' => 'employee-loans.index'],
             ['label' => 'Allowance Types', 'icon' => 'feather-gift', 'route' => 'allowance-types.index', 'active' => 'allowance-types.*', 'perm' => 'allowance-types.index'],
             ['label' => 'HR Setup', 'icon' => 'feather-sliders', 'href' => route('hr-lists.index', 'departments'), 'active' => ['hr-lists.*', 'payroll-rules.*'], 'perm' => 'hr-settings.edit'],
         ]],
@@ -78,6 +79,11 @@
                 ['label' => 'Cash & Bank Book', 'route' => 'reports.cash-book', 'active' => 'reports.cash-book', 'perm' => 'finance-reports.index'],
                 ['label' => 'Day Book', 'route' => 'reports.day-book', 'active' => 'reports.day-book', 'perm' => 'finance-reports.index'],
                 ['label' => 'Journal Listing', 'route' => 'reports.journals', 'active' => 'reports.journals', 'perm' => 'finance-reports.index'],
+            ]],
+            ['label' => 'Payroll Reports', 'icon' => 'feather-users', 'active' => ['reports.salary-sheet', 'reports.department-cost', 'reports.loan-ledger'], 'perm' => 'payroll.index', 'children' => [
+                ['label' => 'Salary Sheet', 'route' => 'reports.salary-sheet', 'active' => 'reports.salary-sheet', 'perm' => 'payroll.index'],
+                ['label' => 'Department Cost', 'route' => 'reports.department-cost', 'active' => 'reports.department-cost', 'perm' => 'payroll.index'],
+                ['label' => 'Loan & Advance Ledger', 'route' => 'reports.loan-ledger', 'active' => 'reports.loan-ledger', 'perm' => 'payroll.index'],
             ]],
             ['label' => 'Customers & Suppliers', 'icon' => 'feather-users', 'active' => ['reports.customer-ledger', 'reports.supplier-ledger', 'reports.*-ageing'], 'perm' => 'finance-reports.index', 'children' => [
                 ['label' => 'Customer Ledger', 'route' => 'reports.customer-ledger', 'active' => 'reports.customer-ledger', 'perm' => 'finance-reports.index'],

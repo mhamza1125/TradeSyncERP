@@ -11,6 +11,7 @@ use App\Models\Designation;
 use App\Models\Employee;
 use App\Services\Accounting\AccountingSettings;
 use App\Services\Hr\LeaveService;
+use App\Services\Payroll\LoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,7 @@ class EmployeeController extends Controller
         });
     }
 
-    public function show(Employee $employee, LeaveService $leaves, AccountingSettings $settings)
+    public function show(Employee $employee, LeaveService $leaves, LoanService $loans, AccountingSettings $settings)
     {
         $employee->load('attachments');
 
@@ -66,10 +67,13 @@ class EmployeeController extends Controller
         $mayView = auth()->user()->can('salary-figures.view');
         $salaryHistory = $mayView ? $employee->salaryRunLines()->with('salaryRun')->orderByDesc('id')->get() : collect();
         $salaries = $mayView ? $employee->salaries()->with('allowances.type', 'creator')->get() : collect();
+        $employeeLoans = $mayView ? $employee->loans()->with('voucher')->latest('loan_date')->latest('id')->get() : collect();
+        $loanBalances = $loans->balances($employeeLoans->pluck('id')->all());
+        $payrollLines = $mayView ? $employee->payrollLines()->whereHas('run', fn ($q) => $q->where('doc_status', 'Posted'))->with('run')->latest('id')->limit(24)->get() : collect();
         $balances = $leaves->balances($employee, $settings->today());
         $allowanceTypes = AllowanceType::active()->orderBy('name')->pluck('name', 'id');
 
-        return view('masters.employees.show', compact('employee', 'mayView', 'salaryHistory', 'salaries', 'balances', 'allowanceTypes'));
+        return view('masters.employees.show', compact('employee', 'mayView', 'salaryHistory', 'salaries', 'balances', 'allowanceTypes', 'employeeLoans', 'loanBalances', 'payrollLines'));
     }
 
     public function edit(Employee $employee)

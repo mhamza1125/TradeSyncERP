@@ -107,6 +107,17 @@ class Employee extends Model
         return $this->salaries()->where('effective_from', '<=', $date)->first();
     }
 
+    /** Loans and salary advances. */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(EmployeeLoan::class);
+    }
+
+    public function payrollLines(): HasMany
+    {
+        return $this->hasMany(PayrollLine::class);
+    }
+
     public function leaveRequests(): HasMany
     {
         return $this->hasMany(LeaveRequest::class)->orderByDesc('from_date');

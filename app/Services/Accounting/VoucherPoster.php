@@ -5,12 +5,17 @@ namespace App\Services\Accounting;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Models\Voucher;
+use App\Services\Payroll\LoanService;
+use App\Services\Payroll\PayrollPaymentService;
 use Illuminate\Database\Eloquent\Model;
 
 class VoucherPoster implements DocumentPoster
 {
     /** Voucher purpose => the service that owns the document behind it. */
-    private const SOURCES = ['settlement' => SettlementService::class];
+    private const SOURCES = [
+        'settlement' => SettlementService::class, 'loan' => LoanService::class, 'salary_advance' => LoanService::class,
+        'loan_repayment' => LoanService::class, 'payroll' => PayrollPaymentService::class,
+    ];
 
     public function __construct(
         private readonly PostingService $posting,

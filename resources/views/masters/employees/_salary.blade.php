@@ -34,6 +34,18 @@
         <div><button class="btn btn-primary">Save salary</button></div>
     </form>
     @endcan
+    @if($employeeLoans->isNotEmpty())
+    <h5 class="fw-bold mb-3 mt-4">Loans and advances</h5>
+    <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Date</th><th>Number</th><th>Kind</th><th>Voucher</th><th class="text-end">Amount</th><th class="text-end">Balance</th></tr></thead><tbody>
+        @foreach($employeeLoans as $loan)<tr><td class="text-nowrap">{{ $loan->loan_date->format('d M Y') }}</td><td>@can('employee-loans.index')<a href="{{ route('employee-loans.show', $loan) }}">{{ $loan->number }}</a>@else{{ $loan->number }}@endcan</td><td>{{ $loan->title() }}</td><td><x-status-chip :status="$loan->voucher->doc_status" /></td><td class="text-end">@money($loan->amount)</td><td class="text-end">@money($loanBalances[$loan->id] ?? '0')</td></tr>@endforeach
+    </tbody></table></div>
+    @endif
+    @if($payrollLines->isNotEmpty())
+    <h5 class="fw-bold mb-3 mt-4">Payroll</h5>
+    <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Month</th><th>Payroll</th><th class="text-end">Earnings</th><th class="text-end">Deductions</th><th class="text-end">Net pay</th></tr></thead><tbody>
+        @foreach($payrollLines as $line)<tr><td>{{ $line->run->monthName() }}</td><td>@can('payroll.index')<a href="{{ route('payroll.lines.show', $line) }}">{{ $line->run->number }}</a>@else{{ $line->run->number }}@endcan</td><td class="text-end">@money($line->earnings)</td><td class="text-end">@money($line->deductions)</td><td class="text-end">@money($line->net)</td></tr>@endforeach
+    </tbody></table></div>
+    @endif
     @if($salaryHistory->isNotEmpty())
     <h5 class="fw-bold mb-3 mt-4">Old salary sheets</h5>
     <table class="table mb-0"><thead><tr><th>Month</th><th>Status</th><th class="text-end">Net pay</th></tr></thead><tbody>

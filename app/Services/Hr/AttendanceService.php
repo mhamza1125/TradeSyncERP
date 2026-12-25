@@ -8,6 +8,7 @@ use App\Models\AttendanceSummary;
 use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\User;
+use App\Services\Payroll\PayrollLock;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,6 +24,7 @@ class AttendanceService
         private readonly PayrollRules $rules,
         private readonly WorkCalendar $calendar,
         private readonly LeaveService $leaves,
+        private readonly PayrollLock $lock,
     ) {}
 
     /**
@@ -36,6 +38,7 @@ class AttendanceService
             $month = substr($date, 0, 7);
             // Locking the employees makes "daily or monthly, never both" safe when two people save at once.
             $employees = Employee::query()->whereKey(array_keys($rows))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $this->lock->check($employees->modelKeys(), $month, $month);
             $leave = $this->leaves->approved($employees->modelKeys(), $date, $date);
             foreach ($rows as $id => $row) {
                 $employee = $employees[$id] ?? throw new AccountingException('An employee on this sheet no longer exists. Reload the page.');
@@ -78,6 +81,7 @@ class AttendanceService
         DB::transaction(function () use ($month, $rows, $by, $source) {
             [$from, $to] = WorkCalendar::monthDates($month);
             $employees = Employee::query()->whereKey(array_keys($rows))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $this->lock->check($employees->modelKeys(), $month, $month);
             $leave = $this->leaves->approved($employees->modelKeys(), $from, $to);
             foreach ($rows as $id => $row) {
                 $employee = $employees[$id] ?? throw new AccountingException('An employee on this sheet no longer exists. Reload the page.');

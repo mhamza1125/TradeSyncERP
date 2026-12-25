@@ -5,9 +5,11 @@ namespace App\Services\Accounting;
 use App\Exceptions\AccountingException;
 use App\Models\CreditNote;
 use App\Models\CustomerInvoice;
+use App\Models\PayrollRun;
 use App\Models\SupplierBill;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Services\Payroll\PayrollService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +21,7 @@ class DocumentWorkflow
         'customer-invoices' => ['model' => CustomerInvoice::class, 'poster' => CustomerInvoicePoster::class, 'permission' => 'customer-invoices', 'show' => 'customer-invoices.show', 'date' => 'invoice_date'],
         'credit-notes' => ['model' => CreditNote::class, 'poster' => CreditNotePoster::class, 'permission' => 'credit-notes', 'show' => 'credit-notes.show', 'date' => 'credit_date'],
         'supplier-bills' => ['model' => SupplierBill::class, 'poster' => SupplierBillPoster::class, 'permission' => 'supplier-bills', 'show' => 'supplier-bills.show', 'date' => 'bill_date'],
+        'payroll' => ['model' => PayrollRun::class, 'poster' => PayrollService::class, 'permission' => 'payroll', 'show' => 'payroll.show', 'date' => 'run_date'],
         'vouchers' => ['model' => Voucher::class, 'poster' => VoucherPoster::class, 'permission' => 'vouchers', 'show' => 'vouchers.show', 'date' => 'voucher_date'],
     ];
 

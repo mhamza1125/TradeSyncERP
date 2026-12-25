@@ -12,12 +12,13 @@ use App\Services\Reports\LedgerReports;
 use App\Services\Reports\PartyReports;
 use App\Services\Reports\Report;
 use App\Services\Reports\StatementReports;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
 /** Every financial report, on screen or as PDF or CSV. One permission covers them all. */
 class FinancialReportController extends Controller
 {
+    use RendersReports;
+
     /** route key => [title, filters] (reports.{key}) */
     public const REPORTS = [
         'trial-balance' => ['Trial balance', ['from', 'to', 'level']],
@@ -34,11 +35,6 @@ class FinancialReportController extends Controller
         'payables-ageing' => ['Payables ageing', ['to']],
     ];
 
-    /** A PDF of a very long ledger would exhaust the server's memory: the CSV has no such limit. */
-    private const PDF_ROWS = 3000;
-
-    private const SCREEN_ROWS = 2000;
-
     public function __construct()
     {
         $this->middleware('permission:finance-reports.index');
@@ -48,27 +44,8 @@ class FinancialReportController extends Controller
     {
         $key = Str::after($request->route()->getName(), 'reports.');
         $report = $this->build($key, $request);
-        $format = $request->validated('format');
-        if ($report && $format === 'csv') {
-            return response()->streamDownload(function () use ($report) {
-                $out = fopen('php://output', 'w');
-                $report->writeCsv($out);
-                fclose($out);
-            }, "{$key}-{$request->to()}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
-        }
-        if ($report && $format === 'pdf') {
-            if (count($report->rows) > self::PDF_ROWS) {
-                return redirect()->route("reports.{$key}", $request->except('format'))->with('error', 'This report is too long for a PDF. Choose fewer days, or use CSV.');
-            }
 
-            return Pdf::loadView('exports.report-pdf', compact('report'))->setPaper('a4', count($report->columns) > 6 ? 'landscape' : 'portrait')
-                ->setOption('isRemoteEnabled', false)->stream("{$key}-{$request->to()}.pdf");
-        }
-
-        return view('reports.finance.show', [
-            'key' => $key, 'title' => self::REPORTS[$key][0], 'filters' => self::REPORTS[$key][1], 'report' => $report,
-            'rows' => array_slice($report->rows ?? [], 0, self::SCREEN_ROWS), 'from' => $request->from(), 'to' => $request->to(), 'options' => $this->options($key),
-        ]);
+        return $this->render($request, $report, $key, ['filters' => self::REPORTS[$key][1], 'title' => self::REPORTS[$key][0], 'options' => $this->options($key)]);
     }
 
     /** Null when something must be chosen first. */

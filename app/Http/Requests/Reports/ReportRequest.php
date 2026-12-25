@@ -22,6 +22,8 @@ class ReportRequest extends PermissionRequest
             'party_id' => ['nullable', 'integer'],
             'account_id' => ['nullable', 'integer'],
             'ledger_account_id' => ['nullable', 'integer'],
+            'employee_id' => ['nullable', 'integer'],
+            'department_id' => ['nullable', 'integer'],
             'level' => ['nullable', 'integer', 'between:1,9'],
             'format' => ['nullable', Rule::in(['pdf', 'csv'])],
         ];

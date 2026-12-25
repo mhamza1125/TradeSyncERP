@@ -1,15 +1,15 @@
 @extends('index')
 
-@section('title', 'Salary Runs - TradeSyncERP')
+@section('title', 'Old salary sheets - TradeSyncERP')
 
 @section('content')
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Salary Runs</h5></div>
+            <div class="page-header-title"><h5 class="m-b-10">Old salary sheets</h5></div>
             <ul class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-item">Salary Runs</li>
+                <li class="breadcrumb-item">Old salary sheets</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">
@@ -23,11 +23,6 @@
                     @can('salary.index')
                     <a href="{{ route('salary.export-list-pdf', request()->query()) }}" class="btn btn-light-brand" target="_blank">
                         <i class="feather-download me-2"></i><span>Export PDF</span>
-                    </a>
-                    @endcan
-                    @can('salary.create')
-                    <a href="{{ route('salary.create') }}" class="btn btn-primary">
-                        <i class="feather-plus me-2"></i><span>Generate Salary Run</span>
                     </a>
                     @endcan
                 </div>
@@ -86,22 +81,6 @@
                                                     <i class="feather feather-eye"></i>
                                                 </a>
                                                 @endcan
-                                                @if(!$run->isPaid())
-                                                @can('salary.edit')
-                                                <a class="avatar-text avatar-md" href="{{ route('salary.edit', $run) }}" data-bs-toggle="tooltip" title="Edit" aria-label="Edit">
-                                                    <i class="feather feather-edit-3" aria-hidden="true"></i>
-                                                </a>
-                                                @endcan
-                                                @can('salary.delete')
-                                                <form class="d-inline-flex" action="{{ route('salary.destroy', $run) }}" method="POST"
-                                                      onsubmit="return confirm('Delete the draft salary run for {{ $run->month }}? Its lines are deleted too.')">
-                                                    @csrf @method('DELETE')
-                                                    <button class="avatar-text avatar-md p-0 text-danger" type="submit" data-bs-toggle="tooltip" title="Delete" aria-label="Delete">
-                                                        <i class="feather feather-trash-2" aria-hidden="true"></i>
-                                                    </button>
-                                                </form>
-                                                @endcan
-                                                @endif
                                             </div>
                                         </td>
                                     </tr>
@@ -109,7 +88,7 @@
                                     <tr>
                                         <td colspan="7" class="text-center py-5 text-muted">
                                             <i class="feather-users fs-1 d-block mb-2"></i>
-                                            No salary runs found.
+                                            There are no salary sheets from before payroll.
                                         </td>
                                     </tr>
                                     @endforelse

@@ -10,6 +10,7 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Services\Accounting\AccountingSettings;
+use App\Services\Payroll\PayrollLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,7 @@ class LeaveService
         private readonly PayrollRules $rules,
         private readonly WorkCalendar $calendar,
         private readonly AccountingSettings $settings,
+        private readonly PayrollLock $lock,
     ) {}
 
     /** @param array{employee_id: int, leave_type_id: int, from_date: string, to_date: string, half_day?: bool, reason?: ?string} $data */
@@ -47,6 +49,7 @@ class LeaveService
                     throw new AccountingException('Someone else must approve this: you entered it.');
                 }
                 [$from, $to] = [$request->from_date->toDateString(), $request->to_date->toDateString()];
+                $this->lock->check([$employee->id], substr($from, 0, 7), substr($to, 0, 7));
                 $days = $this->check($employee, $from, $to, $request->half_day, $request->id);
                 $left = $this->balance($employee, $request->type, $from);
                 if ($request->type->is_paid && bccomp($days, $left, 1) > 0) {
@@ -71,6 +74,9 @@ class LeaveService
             $request = LeaveRequest::query()->lockForUpdate()->findOrFail($request->id);
             if (! in_array($request->status, ['Pending', 'Approved'], true)) {
                 throw new AccountingException("This request is already {$request->status}.");
+            }
+            if ($request->status === 'Approved') {
+                $this->lock->check([$request->employee_id], $request->from_date->format('Y-m'), $request->to_date->format('Y-m'));
             }
             $request->update(['status' => 'Cancelled', 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $reason]);
         });

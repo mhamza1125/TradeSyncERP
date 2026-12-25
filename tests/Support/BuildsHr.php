@@ -5,11 +5,11 @@ namespace Tests\Support;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
-use App\Models\PayrollRule;
 use App\Models\User;
 use App\Services\Hr\LeaveService;
 use App\Services\Hr\PayrollRules;
 use Database\Seeders\HrSetupSeeder;
+use Illuminate\Support\Facades\Route;
 
 /** Employees, leave and rules. Use with BuildsAccounting ("today" is Friday 20 Nov 2026). */
 trait BuildsHr
@@ -31,8 +31,11 @@ trait BuildsHr
 
     protected function rule(string $rule, string $value, string $scope = 'company', int $id = 0): void
     {
-        PayrollRule::query()->updateOrCreate(['scope' => $scope, 'scope_id' => $id, 'rule' => $rule], ['value' => $value]);
-        app()->forgetInstance(PayrollRules::class);
+        app(PayrollRules::class)->save($scope, $id, [$rule => $value]);
+        // A test keeps its controllers between requests, and with them the rules they have read.
+        foreach (Route::getRoutes() as $route) {
+            $route->flushController();
+        }
     }
 
     /** An approved leave request. */

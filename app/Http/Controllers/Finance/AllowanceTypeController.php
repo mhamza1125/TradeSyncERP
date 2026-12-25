@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Finance\SaveAllowanceTypeRequest;
 use App\Models\AllowanceType;
-use Illuminate\Http\Request;
 
 class AllowanceTypeController extends Controller
 {
@@ -31,18 +31,12 @@ class AllowanceTypeController extends Controller
         return view('finance.allowance-types.create');
     }
 
-    public function store(Request $request)
+    public function store(SaveAllowanceTypeRequest $request)
     {
-        $request->validate([
-            'name'        => ['required', 'string', 'max:100', 'unique:allowance_types,name'],
-            'description' => ['nullable', 'string', 'max:255'],
-            'is_active'   => ['boolean'],
-        ]);
-
         AllowanceType::create([
-            'name'        => $request->name,
+            'name' => $request->name,
             'description' => $request->description,
-            'is_active'   => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         return redirect()->route('allowance-types.index')
@@ -54,18 +48,12 @@ class AllowanceTypeController extends Controller
         return view('finance.allowance-types.edit', compact('allowanceType'));
     }
 
-    public function update(Request $request, AllowanceType $allowanceType)
+    public function update(SaveAllowanceTypeRequest $request, AllowanceType $allowanceType)
     {
-        $request->validate([
-            'name'        => ['required', 'string', 'max:100', 'unique:allowance_types,name,' . $allowanceType->id],
-            'description' => ['nullable', 'string', 'max:255'],
-            'is_active'   => ['boolean'],
-        ]);
-
         $allowanceType->update([
-            'name'        => $request->name,
+            'name' => $request->name,
             'description' => $request->description,
-            'is_active'   => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         return redirect()->route('allowance-types.index')

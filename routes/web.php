@@ -45,8 +45,11 @@ use App\Http\Controllers\Operations\InspectionSectionController;
 use App\Http\Controllers\Operations\MovementController;
 use App\Http\Controllers\Operations\SampleController;
 use App\Http\Controllers\Operations\SampleMovementController;
+use App\Http\Controllers\Payroll\EmployeeLoanController;
+use App\Http\Controllers\Payroll\PayrollController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Reports\FinancialReportController;
+use App\Http\Controllers\Reports\PayrollReportController;
 use App\Http\Controllers\Tools\AqlCalculatorController;
 use App\Http\Controllers\Tools\QcTestController;
 use Illuminate\Http\Request;
@@ -230,10 +233,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('employees/{employee}/salaries/{salary}', [EmployeeSalaryController::class, 'destroy'])->name('employee-salaries.destroy');
     });
 
-    Route::resource('salary', SalaryRunController::class)->parameters(['salary' => 'salaryRun'])
-        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
-    Route::put('salary/{salaryRun}/lines', [SalaryRunController::class, 'updateLines'])->name('salary.lines.update');
-    Route::post('salary/{salaryRun}/pay', [SalaryRunController::class, 'pay'])->name('salary.pay');
+    // ─── Payroll ─────────────────────────────────────────────────────────────────
+    Route::prefix('payroll')->group(function () {
+        Route::get('/', [PayrollController::class, 'index'])->name('payroll.index');
+        Route::get('create', [PayrollController::class, 'create'])->name('payroll.create');
+        Route::post('/', [PayrollController::class, 'store'])->name('payroll.store');
+        Route::get('lines/{line}', [PayrollController::class, 'line'])->name('payroll.lines.show');
+        Route::put('lines/{line}', [PayrollController::class, 'adjust'])->name('payroll.lines.update');
+        Route::delete('lines/{line}', [PayrollController::class, 'removeLine'])->name('payroll.lines.destroy');
+        Route::get('{run}', [PayrollController::class, 'show'])->name('payroll.show')->whereNumber('run');
+        Route::post('{run}/recalculate', [PayrollController::class, 'recalculate'])->name('payroll.recalculate');
+        Route::post('{run}/employees', [PayrollController::class, 'addEmployees'])->name('payroll.employees.add');
+        Route::post('{run}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
+        Route::get('{run}/payslips', [PayrollController::class, 'payslips'])->name('payroll.payslips');
+    });
+    Route::get('employee-loans', [EmployeeLoanController::class, 'index'])->name('employee-loans.index');
+    Route::get('employee-loans/create', [EmployeeLoanController::class, 'create'])->name('employee-loans.create');
+    Route::post('employee-loans', [EmployeeLoanController::class, 'store'])->name('employee-loans.store');
+    Route::get('employee-loans/{loan}', [EmployeeLoanController::class, 'show'])->name('employee-loans.show');
+    Route::post('employee-loans/{loan}/repayments', [EmployeeLoanController::class, 'repay'])->name('employee-loans.repay');
+    Route::post('loan-installments/{installment}/skip', [EmployeeLoanController::class, 'skip'])->name('employee-loans.skip');
+    foreach (array_keys(PayrollReportController::REPORTS) as $report) {
+        Route::get("reports/{$report}", PayrollReportController::class)->name("reports.{$report}");
+    }
+
+    // Old salary sheets are kept to read. New salaries are payroll runs.
+    Route::get('salary/create', fn () => redirect()->route('payroll.create'))->name('salary.create');
+    Route::resource('salary', SalaryRunController::class)->parameters(['salary' => 'salaryRun'])->only(['index', 'show']);
 
     // Old payments are kept to read. New ones are receipts.
     Route::get('customer-payments/create', fn () => redirect()->route('receipts.create'))->name('customer-payments.create');

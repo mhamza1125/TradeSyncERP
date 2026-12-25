@@ -78,3 +78,22 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | H8 | Starting examples: shift 09:00 to 17:00, Sunday off, 14 annual, 10 casual and 8 sick days, plus unpaid leave. All can be changed. | Examples, not legal advice. | Yes |
 | H9 | Every attendance row stores its source ("manual"). A device import can fill the same tables with its own source. | Room for the ZKTeco import. | |
 | H10 | The Lab Manager may enter attendance and leave requests but can't approve leave or see salaries. | They manage the team but had no finance role. | Yes |
+
+## Payroll, loans and advances
+
+| # | Decision | Why | Confirm |
+|---|---|---|---|
+| P1 | Loans and salary advances are one list with a kind. Approving the loan means approving its payment voucher. | One approval, one document. | |
+| P2 | Payroll takes everything scheduled up to its month and not yet recovered, never more than the balance. A missed instalment is due again the next month by itself. A skipped month moves to the end. An early repayment shortens the end of the schedule. | Fault 13. | |
+| P3 | The last salary before a leaving date recovers the whole balance of loans and advances. | Usual practice. What the pay can't cover stays in the balance. | Yes |
+| P4 | Joiners and leavers get basic pay and allowances for the calendar days they were employed ÷ the days in the month. | Fault 17. | Yes |
+| P5 | The daily rate uses basic pay only. Absence and lateness can cost at most the month's basic pay, never the allowances. Someone away on every working day earns no basic pay. | Common practice; the owner may want allowances included. | Yes |
+| P6 | An employee without any attendance for the month is paid as always present, with a warning on the payroll. | Attendance is entered by hand for now. | Yes |
+| P7 | Deductions are taken in this order: absence, lateness, amounts brought forward, other deductions, advances, loans. When pay runs out, loans and advances stay in their balance and other deductions are carried forward. | Requested: pay is never negative. | Yes |
+| P8 | An employee can be in one live payroll per month. A second payroll for the month takes only those who were missed. Months paid in an old salary sheet count as paid. | Fault 19. | |
+| P9 | Approving fails if attendance, leave, salary, loans or rules changed since the last calculation. After approval, attendance, leave and salaries of that month are locked. | What was approved is what gets posted. | |
+| P10 | Salaries and loans are paid from PKR accounts only. A payment can't be dated before the payroll date. | One currency for salaries. | |
+| P11 | A payroll can't be reversed while a payment of it stands, or after a later payroll took the amount it carried forward. Reverse those first. | Balances must stay true. | |
+| P12 | Money kept from salaries for damage, fines and the like is credited to 4910 (other income). | The accountant may prefer to reduce salaries expense. | Yes |
+| P13 | The old salary sheets can be read but not changed. Unpaid drafts among them can't be paid any more; make a payroll instead. | One way to pay salaries. | |
+| P14 | All payroll and loan pages also need "salary-figures.view". | Salary figures have their own permission. | |

@@ -12,6 +12,8 @@
         @if(in_array('party', $filters))<x-ts.field name="party_id" type="select" label="Name" :options="$options" empty="— Choose —" :value="request('party_id')" required col="col-md-4" />@endif
         @if(in_array('ledger', $filters))<x-ts.field name="ledger_account_id" type="select" label="Account" :options="$options" empty="— Choose —" :value="request('ledger_account_id')" required col="col-md-4" />@endif
         @if(in_array('cash', $filters))<x-ts.field name="account_id" type="select" label="Cash or bank account" :options="$options" empty="— Choose —" :value="request('account_id')" required col="col-md-4" />@endif
+        @if(in_array('employee', $filters))<x-ts.field name="employee_id" type="select" label="Employee" :options="$employees" empty="All employees" :value="request('employee_id')" col="col-md-3" />@endif
+        @if(in_array('department', $filters))<x-ts.field name="department_id" type="select" label="Department" :options="$departments" empty="All departments" :value="request('department_id')" col="col-md-3" />@endif
         @if(in_array('from', $filters))<x-ts.field name="from" type="date" label="From" :value="$from" col="col-6 col-md-2" />@endif
         <x-ts.field name="to" type="date" :label="in_array('from', $filters) ? 'To' : 'On'" :value="$to" col="col-6 col-md-2" />
         @if(in_array('level', $filters))<x-ts.field name="level" type="select" label="Detail" :options="[1 => 'Main groups', 2 => 'Groups', 9 => 'All accounts']" :value="request('level', 9)" col="col-6 col-md-2" />@endif

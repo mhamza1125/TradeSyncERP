@@ -63,6 +63,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-years.close', 'fiscal-periods.reopen',
             'accounting-settings.edit',
             'salary-figures.view', 'salary-figures.edit', // what a person earns, borrows or is paid
+            'payroll.index', 'payroll.create', 'payroll.edit', 'payroll.approve', 'payroll.post', 'payroll.reverse', 'payroll.pay',
+            'employee-loans.index', 'employee-loans.create',
 
             // HR
             'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit',
@@ -141,6 +143,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
             'supplier-payments.index', 'supplier-payments.create', 'finance-reports.index',
             'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
+            'payroll.index', 'payroll.create', 'payroll.edit', 'payroll.approve', 'payroll.post', 'payroll.reverse', 'payroll.pay',
+            'employee-loans.index', 'employee-loans.create',
             'salary-figures.view', 'salary-figures.edit', 'employees.index', 'employees.view',
             'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit',
             'reports.view',
