@@ -2,7 +2,12 @@
 
 namespace App\Models;
 
+use App\Exceptions\AccountingException;
+use App\Services\Accounting\BalanceService;
+use App\Services\Accounting\ChartOfAccountsService;
+use App\Services\Accounting\Money;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -17,13 +22,56 @@ class Account extends Model
         'account_number',
         'currency',
         'opening_balance',
+        'overdraft_limit',
         'status',
     ];
 
     protected $casts = [
         'opening_balance' => 'decimal:2',
-        'status'          => 'boolean',
+        'overdraft_limit' => 'decimal:2',
+        'status' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // Every cash/bank account has its own account in the chart (skipped until the chart is seeded).
+        static::created(function (self $account) {
+            $chart = app(ChartOfAccountsService::class);
+            if ($chart->isReady()) {
+                $chart->linkCashBank($account);
+            }
+        });
+        static::updating(function (self $account) {
+            // After use, these would rewrite what past entries mean (docs/FINANCE_RULES.md).
+            if ($account->isDirty(['currency', 'account_type']) && $account->isUsed()) {
+                throw new AccountingException('This account has entries, so its currency and type can\'t change. Add a new account instead.');
+            }
+            if ($account->isDirty('status') && ! $account->status && ! Money::isZero(app(BalanceService::class)->cash($account))) {
+                throw new AccountingException("{$account->account_name} still has a balance. Move it with a contra voucher before deactivating the account.");
+            }
+        });
+        // One name, status and group for both.
+        static::updated(function (self $account) {
+            $ledger = $account->ledgerAccount;
+            if ($ledger && $account->wasChanged('account_type')) {
+                app(ChartOfAccountsService::class)->regroupCashBank($account, $ledger);
+            }
+            if ($ledger && $account->wasChanged(['account_name', 'status'])) {
+                $ledger->update(['name' => $account->account_name, 'is_active' => $account->status]);
+            }
+        });
+    }
+
+    /** Has journal entries, or transactions from before double-entry. */
+    public function isUsed(): bool
+    {
+        return $this->ledgerAccount?->isUsed() || $this->debitTransactions()->exists() || $this->creditTransactions()->exists();
+    }
+
+    public function ledgerAccount(): BelongsTo
+    {
+        return $this->belongsTo(LedgerAccount::class);
+    }
 
     public function getActivitylogOptions(): LogOptions
     {

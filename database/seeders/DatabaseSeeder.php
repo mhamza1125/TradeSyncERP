@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             CurrenciesSeeder::class,
             AccountsSeeder::class,
             ExpenseHeadsSeeder::class,
+            ChartOfAccountsSeeder::class,
             InspectionTypeSeeder::class,
             DefectsSeeder::class,
             InspectionSectionSeeder::class,

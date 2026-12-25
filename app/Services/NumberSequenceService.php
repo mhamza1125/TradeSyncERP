@@ -23,6 +23,12 @@ class NumberSequenceService
         });
     }
 
+    /** A finance document number such as "CPV-2026-00001": one series per prefix, the year is the document's own. */
+    public function document(string $prefix, string $series, string $date): string
+    {
+        return sprintf('%s-%s-%05d', $prefix, substr($date, 0, 4), $this->next($series, fn () => 1));
+    }
+
     /** The value next() would return now, without taking it (for display only). */
     public function peek(string $name, callable $seed): int
     {

@@ -12,13 +12,13 @@ class AccountsSeeder extends Seeder
     {
         $hbl = Bank::firstOrCreate(['bank_name' => 'HBL'], [
             'bank_name' => 'HBL',
-            'status'    => true,
+            'status' => true,
         ]);
 
         $accounts = [
             ['account_name' => 'Main Cash',  'bank_id' => null,      'currency' => 'PKR', 'opening_balance' => 0],
             ['account_name' => 'Petty Cash', 'bank_id' => null,      'currency' => 'PKR', 'opening_balance' => 0],
-            ['account_name' => 'HBL Bank',   'bank_id' => $hbl->id,  'currency' => 'PKR', 'opening_balance' => 0, 'account_number' => '0000-000000-00'],
+            ['account_name' => 'HBL Bank', 'account_type' => 'Bank', 'bank_id' => $hbl->id,  'currency' => 'PKR', 'opening_balance' => 0, 'account_number' => '0000-000000-00'],
         ];
 
         foreach ($accounts as $account) {

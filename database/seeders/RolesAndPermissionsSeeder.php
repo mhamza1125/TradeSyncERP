@@ -52,6 +52,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'allowance-types.index', 'allowance-types.create', 'allowance-types.edit', 'allowance-types.delete',
             'transfers.create',
 
+            // Accounting
+            'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit', 'ledger-accounts.delete',
+            'journals.index',
+            'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-periods.reopen',
+            'accounting-settings.edit',
+
             // Reports
             'reports.view',
 
@@ -118,6 +124,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'customer-invoices.index', 'customer-invoices.create', 'customer-invoices.edit', 'customer-invoices.delete', 'customer-invoices.view',
             'allowance-types.index', 'allowance-types.create', 'allowance-types.edit',
             'transfers.create',
+            'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit',
+            'journals.index', 'fiscal-periods.index', 'fiscal-periods.lock',
             'reports.view',
         ]);
 

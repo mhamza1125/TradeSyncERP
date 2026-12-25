@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -28,6 +29,11 @@ class ExpenseHead extends Model
             ->dontSubmitEmptyLogs();
     }
 
+    public function ledgerAccount(): BelongsTo
+    {
+        return $this->belongsTo(LedgerAccount::class);
+    }
+
     public function parent()
     {
         return $this->belongsTo(ExpenseHead::class, 'parent_id');
@@ -50,6 +56,6 @@ class ExpenseHead extends Model
 
     public function isSubcategory(): bool
     {
-        return !is_null($this->parent_id);
+        return ! is_null($this->parent_id);
     }
 }
