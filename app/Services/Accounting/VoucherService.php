@@ -62,7 +62,7 @@ class VoucherService
                 $voucher->update($attributes + ['updated_by' => auth()->id()]);
                 $voucher->lines()->delete();
             } else {
-                $voucher = Voucher::create($attributes + ['type' => $type, 'number' => $this->number($type, $data['voucher_date']), 'doc_status' => 'Draft', 'created_by' => auth()->id()]);
+                $voucher = Voucher::create($attributes + ['type' => $type, 'number' => $data['number'] ?? $this->number($type, $data['voucher_date']), 'doc_status' => 'Draft', 'created_by' => auth()->id()]);
             }
             $voucher->lines()->createMany($lines);
 
@@ -79,12 +79,12 @@ class VoucherService
     {
         return DB::transaction(function () use ($purpose, $source, $account, $payment, $date, $total, $rate, $lines, $extra) {
             $type = $account ? Voucher::typeFor($account, $payment) : 'JV';
-            $voucher = Voucher::create([
-                'type' => $type, 'number' => $this->number($type, $date), 'voucher_date' => $date, 'account_id' => $account?->id,
+            $voucher = Voucher::create($extra + [
+                'type' => $type, 'number' => $extra['number'] ?? $this->number($type, $date), 'voucher_date' => $date, 'account_id' => $account?->id,
                 'currency' => $account->currency ?? $this->settings->baseCurrency(), 'exchange_rate' => $rate, 'total' => $total, 'base_total' => Money::mul($total, $rate),
                 'purpose' => $purpose, 'source_type' => $source->getMorphClass(), 'source_id' => $source->getKey(),
                 'doc_status' => 'Draft', 'created_by' => auth()->id(),
-            ] + $extra);
+            ]);
             $this->replaceLines($voucher, $lines);
 
             return $voucher;

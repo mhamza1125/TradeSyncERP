@@ -28,7 +28,7 @@ class Transaction extends Model
 
     protected $casts = [
         'transaction_date' => 'date',
-        'amount'           => 'decimal:2',
+        'amount' => 'decimal:2',
         'voided_at' => 'datetime',
     ];
 
@@ -76,6 +76,12 @@ class Transaction extends Model
     }
 
     /** Voided records are kept for the audit trail but excluded from balances and totals (docs/FINANCE_RULES.md). */
+    /** The voucher that finance:convert made from this record. */
+    public function convertedVoucher(): ?Voucher
+    {
+        return Voucher::query()->where('legacy_ref', "transaction:{$this->id}")->first();
+    }
+
     public function scopeNotVoided($query)
     {
         return $query->whereNull($this->qualifyColumn('voided_at'));

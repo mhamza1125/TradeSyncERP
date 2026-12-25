@@ -97,3 +97,18 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | P12 | Money kept from salaries for damage, fines and the like is credited to 4910 (other income). | The accountant may prefer to reduce salaries expense. | Yes |
 | P13 | The old salary sheets can be read but not changed. Unpaid drafts among them can't be paid any more; make a payroll instead. | One way to pay salaries. | |
 | P14 | All payroll and loan pages also need "salary-figures.view". | Salary figures have their own permission. | |
+
+## Data conversion
+
+| # | Decision | Why | Confirm |
+|---|---|---|---|
+| D1 | Every old transaction becomes one voucher numbered OLD-(transaction number), with its date, creator and a link to the old record. The normal number series start clean. Invoices keep their number and row; their old status and amounts are kept beside the new ones. | Traceable, and safe to run twice. | |
+| D2 | Account opening balances had no date. They are posted on the first day of the financial year of the oldest record, against Opening balance equity (3900). | The old books don't say when they started. | Yes |
+| D3 | Whatever isn't certain is a question in a file. The real run saves nothing while a question is open. "skip" leaves a record out, and the comparison says so. | Requested: don't guess. | |
+| D4 | Old invoices have no currency or rate, so both are asked for each, unless every payment of the invoice was in PKR. The payment's rate is only shown as a hint. | The rate on the invoice date may have been different. | Yes |
+| D5 | In the old payments `received_fc` includes the withholding tax, and the bank amount was typed by hand. The bank keeps the typed amount, the tax and remittance charges go to their own accounts, and what is left is exchange difference. | Bank balances must not change. | Yes |
+| D6 | More received than owed becomes a customer advance. A payment dated before its invoice becomes an advance that is used on the invoice date. A short payment is a question: still owed, or a deduction. | Faults 8 and 9. | |
+| D7 | Voided records are kept as cancelled vouchers without a journal. | They never counted. | |
+| D8 | Paid purchase orders become plain expenses, with the supplier named. What wasn't paid is listed, and becomes a debt only when a bill is entered. | An order alone owes nothing. | Yes |
+| D9 | Old salary payments are posted to Salaries expense with the amount that was paid. Loans and advances typed on old salary sheets are listed, not posted. | No record shows that the money was lent. | Yes |
+| D10 | Negative balances in the old history are copied and listed. All other checks stay on. | History is not changed. | |

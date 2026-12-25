@@ -34,6 +34,7 @@
 
     <div class="main-content container-lg">
         @include('partials.flash-messages')
+        @include('partials.old-record', ['transaction' => $expense->transaction])
         @if($expense->voided_at)
         <div class="alert alert-danger">
             <strong>Voided</strong> on {{ $expense->voided_at->format('d M Y H:i') }} by {{ $expense->voidedBy?->name ?? 'unknown' }}: {{ $expense->void_reason }}.

@@ -18,7 +18,7 @@ final class JournalDraft
 
     public ?int $reversalOfId = null;
 
-    /** Set only by the data conversion: history is copied as it was, and problems are reported instead of refused. */
+    /** Skip the checks for enough cash and active accounts: only for the data conversion and the year's closing entry. */
     public bool $historical = false;
 
     public function __construct(

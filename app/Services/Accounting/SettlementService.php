@@ -53,7 +53,7 @@ class SettlementService implements VoucherSource
             if (Money::isNegative($settlement->advance)) {
                 throw new AccountingException('More is matched to documents than was received or paid.');
             }
-            $settlement->bank_amount = $this->bankAmount($settlement, $data['bank_amount'] ?? null);
+            $settlement->bank_amount = $this->bankAmount($settlement, $data['bank_amount'] ?? null, $data['exact_bank_amount'] ?? false);
             $settlement->save();
             foreach ($allocations as $id => $amount) {
                 $settlement->allocations()->create(['document_type' => $this->documentClass($settlement), 'document_id' => $id, 'amount' => $amount]);
@@ -65,6 +65,7 @@ class SettlementService implements VoucherSource
             $lines = $this->lines($settlement, $documents);
             $total = $account ? $settlement->bank_amount : Money::sum(array_column($lines, 'base_debit'));
             $voucher = $this->vouchers->generate('settlement', $settlement, $account, ! $settlement->isMoneyIn(), $data['settle_date'], $total, $rate, $lines, [
+                ...($data['voucher'] ?? []),
                 'paid_to' => $settlement->partyName(), 'cheque_no' => $data['cheque_no'] ?? null, 'cheque_date' => $data['cheque_date'] ?? null,
                 'narration' => $data['remarks'] ?? $settlement->title().($documents->isEmpty() ? '' : ': '.$documents->map->documentLabel()->implode(', ')),
             ]);
@@ -212,7 +213,7 @@ class SettlementService implements VoucherSource
     }
 
     /** What reaches or leaves the cash/bank account, in that account's currency. */
-    private function bankAmount(Settlement $s, ?string $typed): string
+    private function bankAmount(Settlement $s, ?string $typed, bool $exact): string
     {
         if ($s->kind === 'apply_advance') {
             return '0.00';
@@ -226,7 +227,8 @@ class SettlementService implements VoucherSource
         $amount = $s->isMoneyIn() ? Money::sub($gross, $s->bank_charges) : Money::add($gross, $s->bank_charges);
         if ($typed !== null && $typed !== '') {
             $gap = Money::sub($typed, $amount);
-            if ($account->currency === $s->currency ? ! Money::isZero($gap) : Money::cmp(ltrim($gap, '-'), self::BANK_ROUNDING) > 0) {
+            // Converted payments keep the amount the bank really paid; the rest is exchange difference.
+            if (! $exact && ($account->currency === $s->currency ? ! Money::isZero($gap) : Money::cmp(ltrim($gap, '-'), self::BANK_ROUNDING) > 0)) {
                 throw new AccountingException("The bank amount doesn't agree: amount × rate ".($s->isMoneyIn() ? 'less' : 'plus').' charges is '.$account->currency.' '.Money::format($amount).'. Check the rate and the charges.');
             }
             $amount = Money::of($typed);

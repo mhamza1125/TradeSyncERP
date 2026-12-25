@@ -16,10 +16,10 @@ class JournalEntry extends Model
 
     protected $fillable = [
         'number', 'entry_date', 'fiscal_period_id', 'type', 'posting_key', 'source_type', 'source_id',
-        'reference', 'narration', 'reversal_of_id', 'created_by',
+        'reference', 'narration', 'reversal_of_id', 'is_converted', 'created_by',
     ];
 
-    protected $casts = ['entry_date' => 'date'];
+    protected $casts = ['entry_date' => 'date', 'is_converted' => 'boolean'];
 
     protected static function booted(): void
     {

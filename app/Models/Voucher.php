@@ -26,7 +26,7 @@ class Voucher extends Model
     public const RECEIPTS = ['CRV', 'BRV'];
 
     /** Purposes that show what a person earns, borrows or is paid (salary-figures.view). */
-    public const SALARY_PURPOSES = ['loan', 'loan_repayment', 'salary_advance', 'payroll'];
+    public const SALARY_PURPOSES = ['loan', 'loan_repayment', 'salary_advance', 'payroll', 'old_salary'];
 
     protected $fillable = [
         'number', 'type', 'voucher_date', 'account_id', 'to_account_id', 'currency', 'exchange_rate', 'total', 'base_total',

@@ -20,6 +20,9 @@ use Illuminate\Support\Facades\DB;
  */
 class PostingService
 {
+    /** True while the old cash book is copied: history is taken as it was, and problems are reported instead of refused. */
+    private bool $converting = false;
+
     public function __construct(
         private readonly AccountingSettings $settings,
         private readonly FiscalCalendarService $calendar,
@@ -27,8 +30,21 @@ class PostingService
         private readonly NumberSequenceService $numbers,
     ) {}
 
+    /** Used by LegacyConverter only. */
+    public function converting(callable $do): void
+    {
+        $this->converting = true;
+        try {
+            $do();
+        } finally {
+            $this->converting = false;
+        }
+    }
+
     public function post(JournalDraft $draft): JournalEntry
     {
+        $draft->historical = $draft->historical || $this->converting;
+
         return DB::transaction(function () use ($draft) {
             $period = $this->openPeriod($draft);
             $lines = $this->checkedLines($draft);
@@ -46,6 +62,7 @@ class PostingService
                     'source_id' => $draft->source?->getKey(),
                     'reference' => $draft->reference,
                     'narration' => $draft->narration === null ? null : mb_substr($draft->narration, 0, 1000),
+                    'is_converted' => $this->converting,
                     'reversal_of_id' => $draft->reversalOfId,
                     'created_by' => auth()->id(),
                 ]);
@@ -68,9 +85,9 @@ class PostingService
     }
 
     /** Undo a posted entry with an equal and opposite entry on $date. The original stays as it was. */
-    public function reverse(JournalEntry $entry, string $date, string $reason, bool $historical = false): JournalEntry
+    public function reverse(JournalEntry $entry, string $date, string $reason): JournalEntry
     {
-        return DB::transaction(function () use ($entry, $date, $reason, $historical) {
+        return DB::transaction(function () use ($entry, $date, $reason) {
             $entry = JournalEntry::query()->with('lines.ledgerAccount')->lockForUpdate()->findOrFail($entry->id);
             if ($entry->reversal_of_id) {
                 throw new AccountingException('A reversal can\'t be reversed. Enter the document again.');
@@ -84,7 +101,6 @@ class PostingService
 
             $draft = new JournalDraft($date, $entry->type === JournalEntry::CLOSING ? JournalEntry::CLOSING : 'REVERSAL', "journal:{$entry->id}:reverse", "Reversal of {$entry->number}: {$reason}", $entry->source, $entry->reference);
             $draft->reversalOfId = $entry->id;
-            $draft->historical = $historical;
             foreach ($entry->lines as $line) {
                 $isDebit = Money::isPositive($line->debit) || Money::isPositive($line->fc_debit);
                 $draft->line($isDebit ? 'credit' : 'debit', $line->ledgerAccount, $isDebit ? $line->debit : $line->credit, [

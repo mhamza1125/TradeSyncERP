@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\Accounting\AccountingSettings;
+use App\Services\Accounting\PostingService;
 use App\Services\Pdf\PdfPageNumberService;
 use Dompdf\Dompdf;
 use Illuminate\Pagination\Paginator;
@@ -18,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One copy of the settings per request (they are read by every posting).
         $this->app->scoped(AccountingSettings::class);
+        $this->app->scoped(PostingService::class); // one instance, so a conversion is known to every poster
 
         // Every Dompdf instance gets the page-number callback (opt-in per template).
         $this->app->extend('dompdf', fn (Dompdf $dompdf) => PdfPageNumberService::attach($dompdf));
