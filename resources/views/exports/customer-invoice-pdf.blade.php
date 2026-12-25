@@ -61,21 +61,19 @@
                     <td class="info-label">Status</td>
                     <td class="info-value">
                         @php
-                            $sc = match($invoice->status) {
+                            $sc = match($invoice->display_status) {
                                 'Paid' => 'success', 'Partial' => 'warning',
                                 'Overdue' => 'danger', 'Sent' => 'info',
                                 'Cancelled' => 'secondary', default => 'secondary',
                             };
                         @endphp
-                        <span class="badge badge-{{ $sc }}">{{ $invoice->status }}</span>
+                        <span class="badge badge-{{ $sc }}">{{ $invoice->display_status }}</span>
                     </td>
                 </tr>
-                @if($invoice->customer?->currency)
                 <tr>
                     <td class="info-label">Currency</td>
-                    <td class="info-value">{{ $invoice->customer->currency->currency_code }}</td>
+                    <td class="info-value">{{ $invoice->currency }}</td>
                 </tr>
-                @endif
             </table>
         </td>
     </tr>
@@ -150,7 +148,7 @@
         <td>{{ number_format($invoice->total_amount, 2) }}</td>
     </tr>
     @php
-        $currCode = $invoice->customer?->currency?->currency_code ?? 'PKR';
+        $currCode = $invoice->currency;
         $words = \App\Helpers\NumberToWords::convert(
             (float) $invoice->total_amount,
             \App\Helpers\NumberToWords::currencyName($currCode),
@@ -173,26 +171,6 @@
     </tr>
     @endif
 </table>
-
-@if($invoice->foreign_amount && $invoice->customer?->currency)
-<div class="info-section" style="margin-top:16px;">
-    <h3>Foreign Currency Details</h3>
-    <table class="info-grid" style="width:50%;">
-        <tr>
-            <td class="info-label">Currency</td>
-            <td class="info-value">{{ $invoice->customer->currency->currency_code }}</td>
-        </tr>
-        <tr>
-            <td class="info-label">Exchange Rate</td>
-            <td class="info-value">{{ $invoice->exchange_rate }}</td>
-        </tr>
-        <tr>
-            <td class="info-label">Foreign Amount</td>
-            <td class="info-value">{{ number_format($invoice->foreign_amount, 2) }} {{ $invoice->customer->currency->currency_code }}</td>
-        </tr>
-    </table>
-</div>
-@endif
 
 @if($invoice->bank)
 @php

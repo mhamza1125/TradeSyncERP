@@ -2,34 +2,10 @@
 
 namespace App\Http\Requests\Finance;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-
-class UpdateCustomerInvoiceRequest extends FormRequest
+class UpdateCustomerInvoiceRequest extends StoreCustomerInvoiceRequest
 {
-    public function authorize(): bool
+    protected function permission(): string
     {
-        return $this->user()->can('customer-invoices.edit');
-    }
-
-    public function rules(): array
-    {
-        return [
-            'customer_id' => ['required', 'exists:customers,id'],
-            'bank_id' => ['nullable', 'exists:banks,id'],
-            'invoice_date' => ['required', 'date'],
-            'due_date' => ['nullable', 'date', 'after_or_equal:invoice_date'],
-            'status' => ['required', Rule::in(['Draft', 'Sent', 'Partial', 'Paid', 'Overdue', 'Cancelled'])],
-            'tax_amount' => ['nullable', 'numeric', 'min:0'],
-            'discount_amount' => ['nullable', 'numeric', 'min:0'],
-            'remarks' => ['nullable', 'string'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.is_fixed_charge' => ['nullable', 'boolean'],
-            'items.*.supplier_id' => ['nullable', 'exists:suppliers,id'],
-            'items.*.inspection_type_id' => ['nullable', 'exists:inspection_types,id'],
-            'items.*.po_invoice_no' => ['nullable', 'string', 'max:255'],
-            'items.*.item_date' => ['nullable', 'date'],
-            'items.*.amount' => ['required', 'numeric', 'min:0'],
-        ];
+        return 'customer-invoices.edit';
     }
 }

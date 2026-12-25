@@ -46,7 +46,7 @@ class MovementController extends Controller
             ->get();
 
         $employees = Employee::where('status', true)->orderBy('employee_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
         $inspectionTypes = InspectionType::where('status', true)->orderBy('name')->get();
 
@@ -173,7 +173,7 @@ class MovementController extends Controller
 
         $samples = Sample::with(['customer', 'variations.color', 'variations.size'])->orderBy('sample_code')->get();
         $employees = Employee::where('status', true)->orderBy('employee_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
         $inspectionTypes = InspectionType::where('status', true)->orderBy('name')->get();
         $inspectionRuns = InspectionRun::with('inspection')->latest()->get();

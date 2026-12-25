@@ -27,23 +27,6 @@
                     <a href="{{ route('customer-payments.export-pdf', $customerPayment) }}" class="btn btn-light-brand" target="_blank">
                         <i class="feather-download me-2"></i>Export PDF
                     </a>
-                    @can('customer-payments.edit')
-                    <a href="{{ route('customer-payments.edit', $customerPayment) }}" class="btn btn-primary">
-                        <i class="feather-edit me-2"></i>Edit
-                    </a>
-                    @endcan
-                    @if(!$customerPayment->voided_at)
-                    @can('customer-payments.delete')
-                    <form action="{{ route('customer-payments.destroy', $customerPayment) }}" method="POST"
-                          onsubmit="var r = prompt('Reason for voiding (kept in the record and activity log):'); if (!r || !r.trim()) return false; this.querySelector('[name=void_reason]').value = r; return true;">
-                        @csrf @method('DELETE')
-                                <input type="hidden" name="void_reason" value="">
-                        <button class="btn btn-light-brand" type="submit">
-                            <i class="feather-trash-2 me-2"></i>Void
-                        </button>
-                    </form>
-                    @endcan
-                    @endif
                 </div>
             </div>
         </div>

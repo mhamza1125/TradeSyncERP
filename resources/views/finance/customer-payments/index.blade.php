@@ -28,11 +28,6 @@
                         <i class="feather-download me-2"></i><span>Export PDF</span>
                     </a>
                     @endcan
-                    @can('customer-payments.create')
-                    <a href="{{ route('customer-payments.create') }}" class="btn btn-primary">
-                        <i class="feather-plus me-2"></i><span>Record Payment</span>
-                    </a>
-                    @endcan
                 </div>
             </div>
             <div class="d-md-none d-flex align-items-center">
@@ -73,6 +68,7 @@
     </div>
 
     <div class="main-content">
+        <div class="alert alert-info">These payments were recorded before double-entry and are kept to read. New ones are <a href="{{ route('receipts.index') }}">customer receipts</a>.</div>
         @include('partials.flash-messages')
 
         <div class="row">
@@ -129,23 +125,6 @@
                                                     <i class="feather feather-eye"></i>
                                                 </a>
                                                 @endcan
-                                                @canany(['customer-payments.edit', 'customer-payments.delete'])
-                                                @can('customer-payments.edit')
-                                                <a class="avatar-text avatar-md" href="{{ route('customer-payments.edit', $payment) }}" data-bs-toggle="tooltip" title="Edit" aria-label="Edit">
-                                                    <i class="feather feather-edit-3" aria-hidden="true"></i>
-                                                </a>
-                                                @endcan
-                                                @can('customer-payments.delete')
-                                                <form class="d-inline-flex" action="{{ route('customer-payments.destroy', $payment) }}" method="POST"
-                                                      onsubmit="var r = prompt('Reason for voiding (kept in the record and activity log):'); if (!r || !r.trim()) return false; this.querySelector('[name=void_reason]').value = r; return true;">
-                                                    @csrf @method('DELETE')
-                                                <input type="hidden" name="void_reason" value="">
-                                                    <button class="avatar-text avatar-md p-0 text-danger" type="submit" data-bs-toggle="tooltip" title="Void" aria-label="Void">
-                                                        <i class="feather feather-trash-2" aria-hidden="true"></i>
-                                                    </button>
-                                                </form>
-                                                @endcan
-                                                @endcanany
                                             </div>
                                         </td>
                                     </tr>

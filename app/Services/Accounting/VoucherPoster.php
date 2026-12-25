@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 class VoucherPoster implements DocumentPoster
 {
     /** Voucher purpose => the service that owns the document behind it. */
-    private const SOURCES = [];
+    private const SOURCES = ['settlement' => SettlementService::class];
 
     public function __construct(
         private readonly PostingService $posting,
@@ -21,29 +21,23 @@ class VoucherPoster implements DocumentPoster
     /** @param Voucher $document */
     public function post(Model $document): ?JournalEntry
     {
-        $source = $this->source($document);
-        $source?->prepare($document);
-        $entry = $this->posting->post($this->draft($document->refresh()));
-        $source?->posted($document);
+        $this->source($document)?->prepare($document);
 
-        return $entry;
+        return $this->posting->post($this->draft($document->refresh()));
     }
 
     /** @param Voucher $document */
     public function reverse(Model $document, string $date, string $reason): ?JournalEntry
     {
-        $source = $this->source($document);
-        $source?->reversing($document, $date);
-        $entry = $this->posting->reverse($document->journalEntry, $date, $reason);
-        $source?->reversed($document, $date);
+        $this->source($document)?->reversing($document, $date);
 
-        return $entry;
+        return $this->posting->reverse($document->journalEntry, $date, $reason);
     }
 
     /** @param Voucher $document */
-    public function cancelled(Model $document): void
+    public function saved(Model $document): void
     {
-        $this->source($document)?->cancelled($document);
+        $this->source($document)?->saved($document);
     }
 
     public function draft(Voucher $v): JournalDraft

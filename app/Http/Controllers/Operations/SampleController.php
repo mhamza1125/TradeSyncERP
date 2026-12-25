@@ -60,7 +60,7 @@ class SampleController extends Controller
     {
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
         $categories = ProductCategory::where('status', true)->orderBy('category_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $colors = SampleColor::orderBy('name')->get();
         $sizes = SampleSize::orderBy('name')->get();
 
@@ -155,7 +155,7 @@ class SampleController extends Controller
     {
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
         $categories = ProductCategory::where('status', true)->orderBy('category_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $colors = SampleColor::orderBy('name')->get();
         $sizes = SampleSize::orderBy('name')->get();
         $sample->load('variations.color', 'variations.size', 'attachments');

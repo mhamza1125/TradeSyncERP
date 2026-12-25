@@ -4,18 +4,25 @@ namespace Tests\Support;
 
 use App\Models\Account;
 use App\Models\Currency;
+use App\Models\Customer;
+use App\Models\CustomerInvoice;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
+use App\Models\Settlement;
+use App\Models\SupplierBill;
 use App\Models\User;
 use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\JournalDraft;
 use App\Services\Accounting\Money;
 use App\Services\Accounting\PostingService;
+use App\Services\Reports\PartyReports;
 use Database\Seeders\ChartOfAccountsSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Spatie\Permission\PermissionRegistrar;
 
 /** Double-entry fixtures (trade_test only). Call setUpAccounting() in setUp(). "Today" is 20 Nov 2026. */
@@ -100,5 +107,74 @@ trait BuildsAccounting
     {
         return $entry->lines()->with('ledgerAccount.cashBankAccount')->get()
             ->map(fn ($l) => ($l->ledgerAccount->cashBankAccount->account_name ?? $l->ledgerAccount->code).' '.(Money::isPositive($l->debit) ? "D {$l->debit}" : "C {$l->credit}"))->all();
+    }
+
+    protected function customer(string $name = 'Acme', string $currency = 'USD'): Customer
+    {
+        return Customer::create(['customer_name' => $name, 'contact_person' => 'A', 'status' => true, 'currency_id' => Currency::where('currency_code', $currency)->value('id')]);
+    }
+
+    /** Browsers send every value as text. */
+    protected function asForm(array $data): array
+    {
+        array_walk_recursive($data, fn (&$v) => $v = $v === null ? null : (string) $v);
+
+        return $data;
+    }
+
+    /** Approve (as the second person) and post a document. */
+    protected function postDocument(string $type, Model $document): JournalEntry
+    {
+        $this->actingAs($this->approver);
+        $this->post(route('documents.action', [$type, $document->getKey(), 'approve-post']))->assertSessionMissing('error')->assertSessionHas('success');
+        $this->actingAs($this->admin);
+
+        return $document->refresh()->journalEntry;
+    }
+
+    protected function reverseDocument(string $type, Model $document, string $date, string $reason = 'Entered wrongly'): TestResponse
+    {
+        return $this->post(route('documents.action', [$type, $document->getKey(), 'reverse']), compact('date', 'reason'));
+    }
+
+    protected function draftInvoice(Customer $customer, string $amount = '1000', string $currency = 'USD', ?string $rate = '280', array $extra = []): CustomerInvoice
+    {
+        $this->post(route('customer-invoices.store'), $this->asForm($extra + ['customer_id' => $customer->id, 'currency_code' => $currency, 'exchange_rate' => $rate,
+            'invoice_date' => '2026-10-01', 'due_date' => '2026-10-31', 'items' => [['amount' => $amount]]]))->assertSessionHasNoErrors();
+
+        return CustomerInvoice::query()->latest('id')->firstOrFail();
+    }
+
+    protected function invoice(Customer $customer, string $amount = '1000', string $currency = 'USD', ?string $rate = '280', array $extra = []): CustomerInvoice
+    {
+        return tap($this->draftInvoice($customer, $amount, $currency, $rate, $extra), fn ($i) => $this->postDocument('customer-invoices', $i));
+    }
+
+    protected function draftSettlement(string $side, array $data): Settlement
+    {
+        $this->post(route($side === 'customer' ? 'receipts.store' : 'supplier-payments.store'), $this->asForm($data + ['kind' => 'money', 'settle_date' => '2026-11-10']))
+            ->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        return Settlement::query()->latest('id')->firstOrFail();
+    }
+
+    protected function settle(string $side, array $data): Settlement
+    {
+        return tap($this->draftSettlement($side, $data), fn ($s) => $this->postDocument('vouchers', $s->voucher));
+    }
+
+    /** Stored paid/due/status of every invoice and bill must equal what the settlements and journals say. */
+    protected function assertStoredTotalsAgree(): void
+    {
+        foreach ([CustomerInvoice::class, SupplierBill::class] as $class) {
+            foreach ($class::query()->whereNotNull('doc_status')->get() as $d) {
+                $stored = [$d->amount_paid, $d->amount_due, $d->status];
+                $d->syncStatus();
+                $this->assertSame($stored, [$d->amount_paid, $d->amount_due, $d->status], $d->documentLabel());
+            }
+        }
+        foreach (['customer', 'supplier'] as $side) {
+            $this->assertTrue(app(PartyReports::class)->ageing($side, '2099-12-31')->agrees, "{$side} documents agree with the control account");
+        }
     }
 }

@@ -33,3 +33,20 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | V3 | A contra between two accounts of the same currency must have equal amounts. Bank charges are a separate BPV. | Otherwise charges would disappear in the difference. | |
 | V4 | Vouchers created by another document (receipt, loan, salary payment) can't be edited. Cancel and record again. | The document and its voucher can't disagree. | |
 | V5 | Loan, advance and salary vouchers hide their amount and name from anyone without the "salary-figures.view" permission. | Requested. | |
+
+## Customers and suppliers
+
+| # | Decision | Why | Confirm |
+|---|---|---|---|
+| C1 | An invoice posts when it is approved and posted ("issued"). Its payment status is calculated and can't be chosen. | Faults 7 and 8. | |
+| C2 | A receipt is one document with one voucher (CRV or BRV). It has four amounts: what the customer sent, tax they withheld, other deductions, and bank charges. What is matched to invoices plus what is kept as an advance always equals sent + tax + deduction. | Nothing can go missing. | |
+| C3 | A deduction is accepted only when the whole amount is matched to invoices, and only if someone types it. A part payment stays a part payment. | The old screen treated every unpaid rest as a "deduction". | |
+| C4 | If the bank amount in PKR is typed, it must agree with amount × rate less charges within PKR 1.00. | A wrong rate would otherwise hide in exchange gain or loss. | |
+| C5 | An invoice clears at its own rate and an advance is used at its average rate. The rest is exchange gain or loss. | Requested. | |
+| C6 | Money can't be matched to an invoice dated later. Record it as an advance and use it on the invoice's date. | Otherwise a customer's balance would be wrong between the two dates. | |
+| C7 | A credit note can't be more than what is still owed. To credit a paid invoice, reverse the receipt first. | Keeps every invoice between 0 and its total. | |
+| C8 | `Supplier` meant the inspected factory everywhere. The same list now has two marks: "factory we inspect" (all existing records) and "we buy from them". Only the second can have bills. | A company that is both is entered once. | Yes |
+| C9 | Purchase orders are in PKR, need a supplier, and post nothing. Bills made from an order can't add up to more than it. The old "Pay" button is gone. | Fault 11. | |
+| C10 | No withholding tax or discount on supplier payments, and no supplier debit notes. Reverse the bill and enter it again. | Not asked for; can be added later. If you must deduct tax when paying suppliers, tell us. | Yes |
+| C11 | A receipt or payment is corrected by cancelling (before posting) or reversing (after) and entering it again. | It is simpler than editing a document and its voucher together. | |
+| C12 | The typed opening balance on a customer had no effect on anything and is no longer shown. Opening invoices replace it. Values other than zero are listed at conversion. | Fault 4. | |

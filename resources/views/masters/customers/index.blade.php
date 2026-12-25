@@ -90,7 +90,6 @@
                                         <th>Brand</th>
                                         <th>Contact Person</th>
                                         <th>Currency</th>
-                                        <th>Opening Balance</th>
                                         <th>Status</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
@@ -117,10 +116,6 @@
                                             @else
                                                 <span class="text-muted">—</span>
                                             @endif
-                                        </td>
-                                        <td class="fw-semibold text-dark">
-                                            {{ number_format($customer->opening_balance ?? 0, 2) }}
-                                            <small class="text-muted">{{ $customer->currency?->currency_code }}</small>
                                         </td>
                                         <td>
                                             @if($customer->status)
@@ -156,7 +151,7 @@
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="6" class="text-center py-5 text-muted">
+                                        <td colspan="5" class="text-center py-5 text-muted">
                                             <i class="feather-users fs-1 d-block mb-2"></i>
                                             No customers found.
                                             @can('customers.create')

@@ -8,6 +8,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Finance\AccountingSettingController;
 use App\Http\Controllers\Finance\AllowanceTypeController;
+use App\Http\Controllers\Finance\CreditNoteController;
 use App\Http\Controllers\Finance\CustomerInvoiceController;
 use App\Http\Controllers\Finance\CustomerPaymentController;
 use App\Http\Controllers\Finance\DocumentActionController;
@@ -17,6 +18,8 @@ use App\Http\Controllers\Finance\JournalEntryController;
 use App\Http\Controllers\Finance\LedgerAccountController;
 use App\Http\Controllers\Finance\PurchaseOrderController;
 use App\Http\Controllers\Finance\SalaryRunController;
+use App\Http\Controllers\Finance\SettlementController;
+use App\Http\Controllers\Finance\SupplierBillController;
 use App\Http\Controllers\Finance\VoucherController;
 use App\Http\Controllers\Masters\AccountController;
 use App\Http\Controllers\Masters\BankController;
@@ -38,6 +41,7 @@ use App\Http\Controllers\Operations\MovementController;
 use App\Http\Controllers\Operations\SampleController;
 use App\Http\Controllers\Operations\SampleMovementController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Reports\FinancialReportController;
 use App\Http\Controllers\Reports\LedgerController;
 use App\Http\Controllers\Tools\AqlCalculatorController;
 use App\Http\Controllers\Tools\QcTestController;
@@ -167,10 +171,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('accounting-settings', [AccountingSettingController::class, 'update'])->name('accounting-settings.update');
 
     // ─── Finance ─────────────────────────────────────────────────────────────────
-    Route::get('customer-invoices/by-customer', [CustomerInvoiceController::class, 'byCustomer'])->name('customer-invoices.by-customer');
     Route::get('customer-invoices/export-pdf', [CustomerInvoiceController::class, 'exportListPdf'])->name('customer-invoices.export-list-pdf');
     Route::get('customer-invoices/{customerInvoice}/export-pdf', [CustomerInvoiceController::class, 'exportPdf'])->name('customer-invoices.export-pdf');
-    Route::resource('customer-invoices', CustomerInvoiceController::class)->parameters(['customer-invoices' => 'customerInvoice']);
+    Route::resource('customer-invoices', CustomerInvoiceController::class)->parameters(['customer-invoices' => 'customerInvoice'])->except('destroy');
+    Route::get('customer-invoices/{customerInvoice}/credit-notes/create', [CreditNoteController::class, 'create'])->name('credit-notes.create');
+    Route::post('customer-invoices/{customerInvoice}/credit-notes', [CreditNoteController::class, 'store'])->name('credit-notes.store');
+    Route::get('credit-notes', [CreditNoteController::class, 'index'])->name('credit-notes.index');
+    Route::get('credit-notes/{creditNote}', [CreditNoteController::class, 'show'])->name('credit-notes.show');
+    Route::get('credit-notes/{creditNote}/print', [CreditNoteController::class, 'print'])->name('credit-notes.print');
+
+    // Receipts from customers and payments to suppliers share one controller; "side" tells it which.
+    foreach (['receipts' => 'customer', 'supplier-payments' => 'supplier'] as $prefix => $side) {
+        Route::get($prefix, [SettlementController::class, 'index'])->defaults('side', $side)->name("{$prefix}.index");
+        Route::get("{$prefix}/create", [SettlementController::class, 'create'])->defaults('side', $side)->name("{$prefix}.create");
+        Route::post($prefix, [SettlementController::class, 'store'])->defaults('side', $side)->name("{$prefix}.store");
+    }
+    Route::get('settlements/{settlement}', [SettlementController::class, 'show'])->name('settlements.show');
+    Route::resource('supplier-bills', SupplierBillController::class)->parameters(['supplier-bills' => 'supplierBill'])->except('destroy');
 
     Route::get('expenses/export-pdf', [ExpenseController::class, 'exportPdf'])->name('expenses.export-pdf');
     Route::get('expenses/{expense}/export-pdf', [ExpenseController::class, 'exportSinglePdf'])->name('expenses.export-single-pdf');
@@ -180,7 +197,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('purchase-orders/export-pdf', [PurchaseOrderController::class, 'exportListPdf'])->name('purchase-orders.export-list-pdf');
     Route::get('purchase-orders/{purchaseOrder}/export-pdf', [PurchaseOrderController::class, 'exportPdf'])->name('purchase-orders.export-pdf');
-    Route::post('purchase-orders/{purchaseOrder}/pay', [PurchaseOrderController::class, 'pay'])->name('purchase-orders.pay');
     Route::resource('purchase-orders', PurchaseOrderController::class)->parameters(['purchase-orders' => 'purchaseOrder']);
 
     Route::get('salary/export-pdf', [SalaryRunController::class, 'exportListPdf'])->name('salary.export-list-pdf');
@@ -190,10 +206,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('salary/{salaryRun}/lines', [SalaryRunController::class, 'updateLines'])->name('salary.lines.update');
     Route::post('salary/{salaryRun}/pay', [SalaryRunController::class, 'pay'])->name('salary.pay');
 
+    // Old payments are kept to read. New ones are receipts.
+    Route::get('customer-payments/create', fn () => redirect()->route('receipts.create'))->name('customer-payments.create');
     Route::get('customer-payments/export-pdf', [CustomerPaymentController::class, 'exportListPdf'])->name('customer-payments.export-list-pdf');
     Route::get('customer-payments/{customerPayment}/export-pdf', [CustomerPaymentController::class, 'exportPdf'])->name('customer-payments.export-pdf');
     Route::resource('customer-payments', CustomerPaymentController::class)->parameters(['customer-payments' => 'customerPayment'])
-        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+        ->only(['index', 'show']);
 
     Route::resource('allowance-types', AllowanceTypeController::class)
         ->parameters(['allowance-types' => 'allowanceType'])
@@ -227,6 +245,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // ─── Ledgers & Reports ───────────────────────────────────────────────────────
+    foreach (array_keys(FinancialReportController::REPORTS) as $report) {
+        Route::get("reports/{$report}", FinancialReportController::class)->name("reports.{$report}");
+    }
     Route::prefix('ledger')->name('ledger.')->group(function () {
         Route::get('cash', [LedgerController::class, 'cash'])->name('cash');
         Route::get('cash/export-pdf', [LedgerController::class, 'exportCash'])->name('cash.export-pdf');

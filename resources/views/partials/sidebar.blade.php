@@ -50,10 +50,13 @@
         ]],
         ['key' => 'sales', 'label' => 'Sales', 'links' => [
             ['label' => 'Customer Invoices', 'icon' => 'feather-file-text', 'route' => 'customer-invoices.index', 'active' => 'customer-invoices.*', 'perm' => 'customer-invoices.index'],
-            ['label' => 'Customer Receipts', 'icon' => 'feather-credit-card', 'route' => 'customer-payments.index', 'active' => 'customer-payments.*', 'perm' => 'customer-payments.index'],
+            ['label' => 'Credit Notes', 'icon' => 'feather-corner-up-left', 'route' => 'credit-notes.index', 'active' => 'credit-notes.*', 'perm' => 'credit-notes.index'],
+            ['label' => 'Customer Receipts', 'icon' => 'feather-credit-card', 'route' => 'receipts.index', 'active' => ['receipts.*', 'customer-payments.*'], 'perm' => 'customer-payments.index'],
         ]],
         ['key' => 'purchases', 'label' => 'Purchases', 'links' => [
             ['label' => 'Purchase Orders', 'icon' => 'feather-shopping-cart', 'route' => 'purchase-orders.index', 'active' => 'purchase-orders.*', 'perm' => 'purchase-orders.index'],
+            ['label' => 'Supplier Bills', 'icon' => 'feather-file-minus', 'route' => 'supplier-bills.index', 'active' => 'supplier-bills.*', 'perm' => 'supplier-bills.index'],
+            ['label' => 'Supplier Payments', 'icon' => 'feather-send', 'route' => 'supplier-payments.index', 'active' => 'supplier-payments.*', 'perm' => 'supplier-payments.index'],
         ]],
         ['key' => 'hr', 'label' => 'HR & payroll', 'links' => [
             ['label' => 'Employees', 'icon' => 'feather-briefcase', 'route' => 'masters.employees.index', 'active' => 'masters.employees.*', 'perm' => 'employees.index'],
@@ -61,6 +64,12 @@
             ['label' => 'Allowance Types', 'icon' => 'feather-gift', 'route' => 'allowance-types.index', 'active' => 'allowance-types.*', 'perm' => 'allowance-types.index'],
         ]],
         ['key' => 'reports', 'label' => 'Reports', 'links' => [
+            ['label' => 'Customers & Suppliers', 'icon' => 'feather-users', 'active' => ['reports.customer-ledger', 'reports.supplier-ledger', 'reports.*-ageing'], 'perm' => 'finance-reports.index', 'children' => [
+                ['label' => 'Customer Ledger', 'route' => 'reports.customer-ledger', 'active' => 'reports.customer-ledger', 'perm' => 'finance-reports.index'],
+                ['label' => 'Supplier Ledger', 'route' => 'reports.supplier-ledger', 'active' => 'reports.supplier-ledger', 'perm' => 'finance-reports.index'],
+                ['label' => 'Receivables Ageing', 'route' => 'reports.receivables-ageing', 'active' => 'reports.receivables-ageing', 'perm' => 'finance-reports.index'],
+                ['label' => 'Payables Ageing', 'route' => 'reports.payables-ageing', 'active' => 'reports.payables-ageing', 'perm' => 'finance-reports.index'],
+            ]],
             ['label' => 'Ledgers', 'icon' => 'feather-bar-chart-2', 'active' => 'ledger.*', 'perm' => 'reports.view', 'children' => [
                 ['label' => 'Cash Ledger', 'route' => 'ledger.cash', 'active' => 'ledger.cash', 'perm' => 'reports.view'],
                 ['label' => 'Bank Ledger', 'route' => 'ledger.bank', 'active' => 'ledger.bank', 'perm' => 'reports.view'],

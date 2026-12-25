@@ -59,18 +59,6 @@
                     @error('currency_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="mb-4">
-                    <label class="form-label">Opening Balance</label>
-                    <div class="input-group">
-                        <span class="input-group-text" id="obCurrencyLabel">
-                            {{ isset($customer) && $customer->currency ? $customer->currency->currency_code : 'PKR' }}
-                        </span>
-                        <input type="number" step="0.01" name="opening_balance" class="form-control @error('opening_balance') is-invalid @enderror"
-                               placeholder="0.00" value="{{ old('opening_balance', $customer->opening_balance ?? 0) }}">
-                    </div>
-                    <small class="text-muted">Amount the customer owes you (receivable). Enter a negative value if you owe them.</small>
-                    @error('opening_balance')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="mb-4">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-select @error('status') is-invalid @enderror">
                         <option value="1" @selected(old('status', $customer->status ?? 1) == 1)>Active</option>
@@ -83,12 +71,3 @@
     </div>
 </div>
 
-@push('scripts')
-<script>
-    document.getElementById('customerCurrencySelect')?.addEventListener('change', function () {
-        const selected = this.options[this.selectedIndex];
-        const code = selected.dataset.code || '—';
-        document.getElementById('obCurrencyLabel').textContent = code;
-    });
-</script>
-@endpush

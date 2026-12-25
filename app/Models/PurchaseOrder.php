@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Accounting\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
@@ -19,11 +20,9 @@ class PurchaseOrder extends Model
 
     const STATUSES = [self::STATUS_UNPAID, self::STATUS_PARTIALLY_PAID, self::STATUS_PAID];
 
-    /** Default expense head new payments are booked against. */
-    const EXPENSE_HEAD_NAME = 'Purchase Orders';
-
     protected $fillable = [
         'po_number',
+        'supplier_id',
         'po_date',
         'total_amount',
         'amount_paid',
@@ -52,7 +51,23 @@ class PurchaseOrder extends Model
         return $this->hasMany(PurchaseOrderItem::class);
     }
 
-    /** Payments recorded against this PO — each one is an Expense row. */
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class)->withTrashed();
+    }
+
+    public function bills()
+    {
+        return $this->hasMany(SupplierBill::class);
+    }
+
+    /** Bills that count against the order: everything not cancelled or reversed. */
+    public function liveBills()
+    {
+        return $this->bills()->whereNotIn('doc_status', ['Cancelled', 'Reversed']);
+    }
+
+    /** Payments recorded directly against this PO before supplier bills existed. */
     public function expenses()
     {
         return $this->hasMany(Expense::class)->latest('expense_date');
@@ -63,33 +78,26 @@ class PurchaseOrder extends Model
         return $this->morphMany(Attachment::class, 'attachable');
     }
 
-    public function isPaid(): bool
+    /** Billed so far, counting payments made before supplier bills existed. */
+    public function billed(?int $exceptBillId = null): string
     {
-        return $this->status === self::STATUS_PAID;
+        $bills = $this->liveBills()->when($exceptBillId, fn ($q) => $q->whereKeyNot($exceptBillId))->sum('total_amount');
+
+        return Money::add((string) $bills, (string) $this->expenses()->notVoided()->sum('amount'));
     }
 
-    /**
-     * Recompute amount_paid / amount_due / status from the sum of linked
-     * Expense payments. The only place that should be called after a
-     * payment is recorded, updated, or removed — mirrors
-     * CustomerInvoiceController::syncInvoiceStatus().
-     */
-    public function recalculatePaymentStatus(): void
+    public function unbilled(?int $exceptBillId = null): string
     {
-        $paid = $this->expenses()->notVoided()->sum('amount');
-        $due = max(0, round($this->total_amount - $paid, 2));
+        return Money::max(Money::sub($this->total_amount, $this->billed($exceptBillId)), '0');
+    }
 
-        $status = self::STATUS_UNPAID;
-        if ($paid > 0 && $due > 0) {
-            $status = self::STATUS_PARTIALLY_PAID;
-        } elseif ($paid > 0 && $due <= 0) {
-            $status = self::STATUS_PAID;
-        }
-
-        $this->update([
-            'amount_paid' => $paid,
-            'amount_due' => $due,
-            'status' => $status,
-        ]);
+    /** An order owes nothing by itself: its state is how much of it has been billed. */
+    public static function billingStatus(string $total, string $billed): string
+    {
+        return match (true) {
+            Money::isZero($billed) => 'Open',
+            Money::cmp($billed, $total) < 0 => 'Partly billed',
+            default => 'Billed',
+        };
     }
 }

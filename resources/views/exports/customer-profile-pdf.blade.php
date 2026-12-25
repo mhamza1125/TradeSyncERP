@@ -32,25 +32,19 @@
 {{-- Headline figures --}}
 <table class="stat-row">
     <tr>
-        <td style="width:25%;">
+        <td style="width:33%;">
             <div class="stat-tile">
                 <span class="stat-label">Currency</span>
                 <span class="stat-value">{{ $customer->currency?->currency_code ?? 'PKR' }}</span>
             </div>
         </td>
-        <td style="width:25%;">
-            <div class="stat-tile">
-                <span class="stat-label">Opening Balance</span>
-                <span class="stat-value stat-value-sm">{{ number_format($customer->opening_balance, 2) }}</span>
-            </div>
-        </td>
-        <td style="width:25%;">
+        <td style="width:33%;">
             <div class="stat-tile">
                 <span class="stat-label">Payments Recorded</span>
                 <span class="stat-value">{{ $customer->payments->count() }}</span>
             </div>
         </td>
-        <td style="width:25%;">
+        <td style="width:33%;">
             <div class="stat-tile">
                 <span class="stat-label">Total PKR Received</span>
                 <span class="stat-value stat-value-sm" style="color:#155724;">{{ number_format($customer->payments->sum('actual_pkr_received'), 2) }}</span>

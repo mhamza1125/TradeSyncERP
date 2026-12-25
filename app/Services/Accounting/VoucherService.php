@@ -71,17 +71,17 @@ class VoucherService
     }
 
     /**
-     * A payment or receipt voucher made by another document. $lines name their own currency and PKR values.
+     * A payment, receipt or (without an account) journal voucher made by another document. $lines name their own currency and PKR values.
      *
      * @param  list<array<string, mixed>>  $lines  ledger_account_id, party_type/id, currency, exchange_rate, debit/credit, base_debit/base_credit
      */
-    public function generate(string $purpose, Model $source, Account $account, bool $payment, string $date, string $total, string $rate, array $lines, array $extra = []): Voucher
+    public function generate(string $purpose, Model $source, ?Account $account, bool $payment, string $date, string $total, string $rate, array $lines, array $extra = []): Voucher
     {
         return DB::transaction(function () use ($purpose, $source, $account, $payment, $date, $total, $rate, $lines, $extra) {
-            $type = Voucher::typeFor($account, $payment);
+            $type = $account ? Voucher::typeFor($account, $payment) : 'JV';
             $voucher = Voucher::create([
-                'type' => $type, 'number' => $this->number($type, $date), 'voucher_date' => $date, 'account_id' => $account->id,
-                'currency' => $account->currency, 'exchange_rate' => $rate, 'total' => $total, 'base_total' => Money::mul($total, $rate),
+                'type' => $type, 'number' => $this->number($type, $date), 'voucher_date' => $date, 'account_id' => $account?->id,
+                'currency' => $account->currency ?? $this->settings->baseCurrency(), 'exchange_rate' => $rate, 'total' => $total, 'base_total' => Money::mul($total, $rate),
                 'purpose' => $purpose, 'source_type' => $source->getMorphClass(), 'source_id' => $source->getKey(),
                 'doc_status' => 'Draft', 'created_by' => auth()->id(),
             ] + $extra);

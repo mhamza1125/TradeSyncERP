@@ -33,7 +33,7 @@ class VoucherTest extends TestCase
 
     private function save(array $data, ?string $error = null): ?Voucher
     {
-        $response = $this->post(route('vouchers.store'), $data + ['voucher_date' => '2026-11-10']);
+        $response = $this->post(route('vouchers.store'), $this->asForm($data + ['voucher_date' => '2026-11-10']));
         if ($error) {
             $response->assertSessionHasErrors($error);
 

@@ -12,6 +12,7 @@ use App\Models\Movement;
 use App\Models\PurchaseOrder;
 use App\Models\Sample;
 use App\Models\Supplier;
+use App\Models\SupplierBill;
 use App\Models\Transaction;
 use App\Models\Voucher;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class AttachmentController extends Controller
         'customer-orders' => [CustomerOrder::class, 'customer-orders.edit'],
         'movements' => [Movement::class, 'sample-movements.edit'],
         'purchase-orders' => [PurchaseOrder::class, 'purchase-orders.edit'],
+        'supplier-bills' => [SupplierBill::class, 'supplier-bills.edit'],
         'vouchers' => [Voucher::class, 'vouchers.edit'],
     ];
 

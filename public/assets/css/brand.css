@@ -264,7 +264,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
 .ts-table-sticky thead th { position: sticky; top: 0; z-index: 1; }
 .table-responsive { -webkit-overflow-scrolling: touch; }
 /* The theme removes every bottom border inside a table's last row, inputs included. */
-.table-responsive .table tbody tr:last-child :is(.form-control, .form-select, .ts-control, .btn, .form-check-input) { border-bottom: 1px solid var(--ts-field-line, #8A939E); }
+.table-responsive .table tbody tr:last-child :is(.form-control, .form-select, .ts-control, .btn, .form-check-input) { border-bottom: 1px solid var(--ts-border-strong); }
 
 /* Forms */
 .form-label { color: var(--ts-ink); font-weight: 600; }

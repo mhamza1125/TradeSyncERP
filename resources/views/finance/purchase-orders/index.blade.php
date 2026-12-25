@@ -51,12 +51,7 @@
                         <input type="text" name="search" class="form-control" placeholder="Search PO number..." value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3">
-                        <select name="status" class="form-select">
-                            <option value="">All Statuses</option>
-                            @foreach(\App\Models\PurchaseOrder::STATUSES as $status)
-                            <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
-                            @endforeach
-                        </select>
+                        <select name="supplier_id" class="form-select"><option value="">All suppliers</option>@foreach($suppliers as $id => $name)<option value="{{ $id }}" @selected(request('supplier_id') == $id)>{{ $name }}</option>@endforeach</select>
                     </div>
                     <div class="col-md-2">
                         <input type="date" name="from_date" class="form-control" value="{{ request('from_date') }}">
@@ -84,28 +79,24 @@
                                 <thead>
                                     <tr>
                                         <th>PO Number</th>
+                                        <th>Supplier</th>
                                         <th>Date</th>
                                         <th class="text-end">Total</th>
-                                        <th class="text-end">Paid</th>
-                                        <th class="text-end">Due</th>
+                                        <th class="text-end">Billed</th>
                                         <th>Status</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @php $statusColors = ['Unpaid'=>'danger','Partially Paid'=>'warning','Paid'=>'success']; @endphp
                                     @forelse($purchaseOrders as $po)
+                                    @php $poBilled = \App\Services\Accounting\Money::add((string) ($po->live_bills_sum_total_amount ?? 0), (string) ($po->expenses_sum_amount ?? 0)); @endphp
                                     <tr class="single-item">
                                         <td class="fw-semibold text-dark">{{ $po->po_number }}</td>
+                                        <td>{{ $po->supplier?->name ?? '—' }}</td>
                                         <td>{{ $po->po_date->format('d M Y') }}</td>
-                                        <td class="text-end">{{ number_format($po->total_amount, 2) }}</td>
-                                        <td class="text-end text-success">{{ number_format($po->amount_paid, 2) }}</td>
-                                        <td class="text-end {{ $po->amount_due > 0 ? 'text-danger' : '' }}">{{ number_format($po->amount_due, 2) }}</td>
-                                        <td>
-                                            <span class="badge bg-soft-{{ $statusColors[$po->status] ?? 'secondary' }} text-{{ $statusColors[$po->status] ?? 'secondary' }}">
-                                                {{ $po->status }}
-                                            </span>
-                                        </td>
+                                        <td class="text-end">@money($po->total_amount)</td>
+                                        <td class="text-end">@money($poBilled)</td>
+                                        <td><x-status-chip :status="\App\Models\PurchaseOrder::billingStatus($po->total_amount, $poBilled)" /></td>
                                         <td>
                                             <div class="hstack gap-2 justify-content-end">
                                                 @can('purchase-orders.index')
@@ -114,14 +105,12 @@
                                                 </a>
                                                 @endcan
                                                 @can('purchase-orders.edit')
-                                                @if($po->status !== 'Paid')
                                                 <a class="avatar-text avatar-md" href="{{ route('purchase-orders.edit', $po) }}" data-bs-toggle="tooltip" title="Edit" aria-label="Edit">
                                                     <i class="feather feather-edit-3" aria-hidden="true"></i>
                                                 </a>
-                                                @endif
                                                 @endcan
                                                 @can('purchase-orders.delete')
-                                                @if($po->amount_paid <= 0)
+                                                @if(bccomp($poBilled, '0', 2) === 0)
                                                 <form class="d-inline-flex" action="{{ route('purchase-orders.destroy', $po) }}" method="POST"
                                                       onsubmit="return confirm('Delete this purchase order?')">
                                                     @csrf @method('DELETE')

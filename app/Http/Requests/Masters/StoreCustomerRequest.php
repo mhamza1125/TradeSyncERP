@@ -14,13 +14,12 @@ class StoreCustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_name'            => ['required', 'string', 'max:255'],
-            'contact_person'           => ['required', 'string', 'max:255'],
-            'address'                  => ['nullable', 'string'],
-            'brand'                    => ['required', 'string', 'max:255'],
-            'currency_id'     => ['nullable', 'exists:currencies,id'],
-            'opening_balance' => ['nullable', 'numeric', 'min:0'],
-            'status'                   => ['boolean'],
+            'customer_name' => ['required', 'string', 'max:255'],
+            'contact_person' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string'],
+            'brand' => ['required', 'string', 'max:255'],
+            'currency_id' => ['nullable', 'exists:currencies,id'],
+            'status' => ['boolean'],
         ];
     }
 }

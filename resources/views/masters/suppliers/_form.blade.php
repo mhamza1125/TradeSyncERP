@@ -51,6 +51,8 @@
                     </select>
                     @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
+                <x-ts.field name="is_factory" type="check" label="Factory we inspect" :value="$supplier->is_factory ?? true" col="" />
+                <x-ts.field name="is_vendor" type="check" label="We buy from them (bills and payments)" :value="$supplier->is_vendor ?? false" col="" />
             </div>
         </div>
     </div>

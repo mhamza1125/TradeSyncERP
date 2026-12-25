@@ -9,10 +9,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Supplier extends Model
 {
-    use SoftDeletes, LogsActivity;
+    use LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'name',
+        'is_factory',
+        'is_vendor',
         'address',
         'city',
         'country',
@@ -22,6 +24,8 @@ class Supplier extends Model
 
     protected $casts = [
         'status' => 'boolean',
+        'is_factory' => 'boolean',
+        'is_vendor' => 'boolean',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -30,6 +34,18 @@ class Supplier extends Model
             ->logFillable()
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    /** Factories we inspect: the only suppliers offered on samples, orders and movements. */
+    public function scopeFactories($query)
+    {
+        return $query->where('is_factory', true);
+    }
+
+    /** Companies we owe money to: bills, payments and purchase orders. */
+    public function scopeVendors($query)
+    {
+        return $query->where('is_vendor', true);
     }
 
     public function samples()

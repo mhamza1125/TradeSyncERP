@@ -29,12 +29,10 @@ class SampleMovementController extends Controller
     public function standaloneIndex(Request $request)
     {
         $movements = SampleMovement::with(['sample.customer', 'inspectionRun.inspection'])
-            ->when($request->search, fn($q) =>
-                $q->whereHas('sample', fn($sq) =>
-                    $sq->where('sample_code', 'like', "%{$request->search}%")
-                       ->orWhere('product_name', 'like', "%{$request->search}%")
-                ))
-            ->when($request->status, fn($q) => $q->where('status', $request->status))
+            ->when($request->search, fn ($q) => $q->whereHas('sample', fn ($sq) => $sq->where('sample_code', 'like', "%{$request->search}%")
+                ->orWhere('product_name', 'like', "%{$request->search}%")
+            ))
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->latest()
             ->paginate(25)
             ->withQueryString();
@@ -44,10 +42,10 @@ class SampleMovementController extends Controller
 
     public function bulkCreate(Request $request)
     {
-        $samples       = Sample::with('customer')->orderBy('sample_code')->get();
-        $employees     = Employee::where('status', true)->orderBy('employee_name')->get();
-        $suppliers     = Supplier::where('status', true)->orderBy('name')->get();
-        $customers     = Customer::where('status', true)->orderBy('customer_name')->get();
+        $samples = Sample::with('customer')->orderBy('sample_code')->get();
+        $employees = Employee::where('status', true)->orderBy('employee_name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
+        $customers = Customer::where('status', true)->orderBy('customer_name')->get();
         $inspectionRuns = InspectionRun::with('inspection')->latest()->get();
 
         // If launched from an inspection run page, pre-populate that run and its samples
@@ -63,17 +61,17 @@ class SampleMovementController extends Controller
     public function bulkStore(Request $request)
     {
         $validated = $request->validate([
-            'sample_ids'           => ['required', 'array', 'min:1'],
-            'sample_ids.*'         => ['exists:samples,id'],
-            'inspection_run_id'    => ['nullable', 'exists:inspection_runs,id'],
-            'moved_by_type'        => ['required', 'in:Employee,User'],
-            'moved_by_id'          => ['required', 'integer'],
-            'assigned_to_type'     => ['required', Rule::in(['Employee', 'Supplier', 'Storage', 'Customer'])],
-            'assigned_to_id'       => ['required', 'integer'],
-            'issue_date'           => ['required', 'date'],
+            'sample_ids' => ['required', 'array', 'min:1'],
+            'sample_ids.*' => ['exists:samples,id'],
+            'inspection_run_id' => ['nullable', 'exists:inspection_runs,id'],
+            'moved_by_type' => ['required', 'in:Employee,User'],
+            'moved_by_id' => ['required', 'integer'],
+            'assigned_to_type' => ['required', Rule::in(['Employee', 'Supplier', 'Storage', 'Customer'])],
+            'assigned_to_id' => ['required', 'integer'],
+            'issue_date' => ['required', 'date'],
             'expected_return_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
-            'alert_days'           => ['nullable', 'integer', 'min:1'],
-            'remarks'              => ['nullable', 'string'],
+            'alert_days' => ['nullable', 'integer', 'min:1'],
+            'remarks' => ['nullable', 'string'],
         ]);
 
         $shared = collect($validated)->except('sample_ids')->toArray();
@@ -93,14 +91,16 @@ class SampleMovementController extends Controller
     public function index(Request $request, Sample $sample)
     {
         $movements = $sample->movements()->with('sample')->latest()->paginate(20);
+
         return view('operations.movements.index', compact('sample', 'movements'));
     }
 
     public function create(Sample $sample)
     {
         $employees = Employee::where('status', true)->orderBy('employee_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
+
         return view('operations.movements.create', compact('sample', 'employees', 'suppliers', 'customers'));
     }
 
@@ -125,15 +125,17 @@ class SampleMovementController extends Controller
     {
         $movement->load('sample.customer', 'inspectionRun.inspection');
         $sample = $movement->sample;
+
         return view('operations.movements.show', compact('sample', 'movement'));
     }
 
     public function edit(SampleMovement $movement)
     {
-        $sample    = $movement->load('sample.customer')->sample;
+        $sample = $movement->load('sample.customer')->sample;
         $employees = Employee::where('status', true)->orderBy('employee_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
+
         return view('operations.movements.edit', compact('sample', 'movement', 'employees', 'suppliers', 'customers'));
     }
 

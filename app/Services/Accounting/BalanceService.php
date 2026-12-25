@@ -45,12 +45,26 @@ class BalanceService
      */
     public function lowestFrom(Account $account, string $from): array
     {
-        $id = (int) $account->ledger_account_id;
-        $running = $this->sum($this->lines($id)->where('je.entry_date', '<', $from)->sharedLock(), 'jl.fc_debit - jl.fc_credit');
+        return $this->lowest(fn () => $this->lines((int) $account->ledger_account_id), $from);
+    }
+
+    /** The same for an advance account kept per party: the lowest unused advance on $from or later, always given as a positive number. */
+    public function lowestAdvance(LedgerAccount $account, int $partyId, string $currency, string $from): string
+    {
+        [$lowest] = $this->lowest(fn () => $this->lines($account)->where('jl.party_id', $partyId)->where('jl.currency', $currency), $from,
+            $account->type === 'Liability' ? 'jl.fc_credit - jl.fc_debit' : 'jl.fc_debit - jl.fc_credit');
+
+        return $lowest;
+    }
+
+    /** @return array{0: string, 1: string} [balance, date] */
+    private function lowest(callable $lines, string $from, string $net = 'jl.fc_debit - jl.fc_credit'): array
+    {
+        $running = $this->sum($lines()->where('je.entry_date', '<', $from)->sharedLock(), $net);
         $lowest = null;
         $on = $from;
-        $days = $this->lines($id)->where('je.entry_date', '>=', $from)->groupBy('je.entry_date')->orderBy('je.entry_date')->sharedLock()
-            ->selectRaw('je.entry_date AS day, SUM(jl.fc_debit - jl.fc_credit) AS net')->get();
+        $days = $lines()->where('je.entry_date', '>=', $from)->groupBy('je.entry_date')->orderBy('je.entry_date')->sharedLock()
+            ->selectRaw("je.entry_date AS day, SUM({$net}) AS net")->get();
         foreach ($days as $day) {
             $running = Money::add($running, $day->net);
             if ($lowest === null || Money::cmp($running, $lowest) < 0) {

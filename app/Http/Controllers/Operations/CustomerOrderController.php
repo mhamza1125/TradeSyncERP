@@ -44,7 +44,7 @@ class CustomerOrderController extends Controller
     public function create()
     {
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $categories = ProductCategory::orderBy('category_name')->get();
 
         return view('operations.customer-orders.create', compact('customers', 'suppliers', 'categories'));
@@ -78,7 +78,7 @@ class CustomerOrderController extends Controller
     {
         $customerOrder->load('items');
         $customers = Customer::where('status', true)->orderBy('customer_name')->get();
-        $suppliers = Supplier::where('status', true)->orderBy('name')->get();
+        $suppliers = Supplier::factories()->where('status', true)->orderBy('name')->get();
         $categories = ProductCategory::orderBy('category_name')->get();
 
         return view('operations.customer-orders.edit', compact('customerOrder', 'customers', 'suppliers', 'categories'));

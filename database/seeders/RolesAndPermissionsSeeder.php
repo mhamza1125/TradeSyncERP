@@ -55,6 +55,10 @@ class RolesAndPermissionsSeeder extends Seeder
             // Accounting
             'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit', 'ledger-accounts.delete',
             'journals.index',
+            'customer-invoices.approve', 'customer-invoices.post', 'customer-invoices.reverse',
+            'credit-notes.index', 'credit-notes.create', 'credit-notes.edit', 'credit-notes.approve', 'credit-notes.post', 'credit-notes.reverse',
+            'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
+            'supplier-payments.index', 'supplier-payments.create', 'finance-reports.index',
             'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
             'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-periods.reopen',
             'accounting-settings.edit',
@@ -101,7 +105,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'purchase-orders.index', 'purchase-orders.view',
             'salary.index', 'salary.view',
             'customer-payments.index', 'customer-payments.view',
-            'customer-invoices.index', 'customer-invoices.view',
+            'customer-invoices.index', 'customer-invoices.view', 'credit-notes.index', 'supplier-bills.index', 'supplier-payments.index', 'finance-reports.index',
             'reports.view',
         ]);
 
@@ -128,6 +132,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'transfers.create',
             'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit',
             'journals.index', 'fiscal-periods.index', 'fiscal-periods.lock',
+            'customer-invoices.approve', 'customer-invoices.post', 'customer-invoices.reverse',
+            'credit-notes.index', 'credit-notes.create', 'credit-notes.edit', 'credit-notes.approve', 'credit-notes.post', 'credit-notes.reverse',
+            'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
+            'supplier-payments.index', 'supplier-payments.create', 'finance-reports.index',
             'vouchers.index', 'vouchers.create', 'vouchers.edit', 'vouchers.approve', 'vouchers.post', 'vouchers.reverse',
             'salary-figures.view',
             'reports.view',

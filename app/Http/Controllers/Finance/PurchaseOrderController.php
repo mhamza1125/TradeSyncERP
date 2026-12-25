@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\StorePurchaseOrderRequest;
 use App\Http\Requests\Finance\UpdatePurchaseOrderRequest;
-use App\Models\Account;
-use App\Models\Expense;
-use App\Models\ExpenseHead;
 use App\Models\PurchaseOrder;
-use App\Models\Transaction;
+use App\Models\Supplier;
+use App\Services\Accounting\Money;
+use App\Services\NumberSequenceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,26 +21,25 @@ class PurchaseOrderController extends Controller
         $this->middleware('permission:purchase-orders.create')->only(['create', 'store']);
         $this->middleware('permission:purchase-orders.edit')->only(['edit', 'update']);
         $this->middleware('permission:purchase-orders.delete')->only('destroy');
-        $this->middleware('permission:purchase-orders.pay')->only('pay');
     }
 
     public function index(Request $request)
     {
-        $purchaseOrders = PurchaseOrder::query()
+        $purchaseOrders = PurchaseOrder::query()->with('supplier')->withSum('liveBills', 'total_amount')->withSum(['expenses' => fn ($q) => $q->notVoided()], 'amount')
             ->when($request->search, fn ($q, $s) => $q->where('po_number', 'like', "%{$s}%"))
-            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->when($request->supplier_id, fn ($q, $id) => $q->where('supplier_id', $id))
             ->when($request->from_date, fn ($q) => $q->where('po_date', '>=', $request->from_date))
             ->when($request->to_date, fn ($q) => $q->where('po_date', '<=', $request->to_date))
             ->latest('po_date')
             ->paginate(20)
             ->withQueryString();
 
-        return view('finance.purchase-orders.index', compact('purchaseOrders'));
+        return view('finance.purchase-orders.index', ['purchaseOrders' => $purchaseOrders, 'suppliers' => $this->suppliers()]);
     }
 
     public function create()
     {
-        return view('finance.purchase-orders.create');
+        return view('finance.purchase-orders.create', ['suppliers' => $this->suppliers()]);
     }
 
     public function store(StorePurchaseOrderRequest $request)
@@ -65,46 +63,43 @@ class PurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $purchaseOrder)
     {
-        $purchaseOrder->load(['items', 'expenses.account', 'attachments']);
+        $purchaseOrder->load(['items', 'supplier', 'bills', 'expenses.account', 'attachments']);
 
-        $accounts = Account::where('status', true)->whereIn('account_type', ['Cash', 'Bank'])->get();
-
-        return view('finance.purchase-orders.show', compact('purchaseOrder', 'accounts'));
+        return view('finance.purchase-orders.show', ['purchaseOrder' => $purchaseOrder, 'billed' => $billed = $purchaseOrder->billed(), 'left' => $purchaseOrder->unbilled(),
+            'status' => PurchaseOrder::billingStatus($purchaseOrder->total_amount, $billed)]);
     }
 
     public function edit(PurchaseOrder $purchaseOrder)
     {
-        abort_if($purchaseOrder->isPaid(), 403, 'A fully paid purchase order cannot be edited.');
-
         $purchaseOrder->load('items');
 
-        return view('finance.purchase-orders.edit', compact('purchaseOrder'));
+        return view('finance.purchase-orders.edit', ['purchaseOrder' => $purchaseOrder, 'suppliers' => $this->suppliers()]);
     }
 
     public function update(UpdatePurchaseOrderRequest $request, PurchaseOrder $purchaseOrder)
     {
-        abort_if($purchaseOrder->isPaid(), 403, 'A fully paid purchase order cannot be edited.');
-
         return DB::transaction(function () use ($request, $purchaseOrder) {
+            $purchaseOrder = PurchaseOrder::query()->lockForUpdate()->findOrFail($purchaseOrder->id);
             $data = $request->validated();
             $items = $data['items'];
             unset($data['items']);
 
             $newTotal = $this->calculateItemsTotal($items);
 
-            if ($newTotal < $purchaseOrder->amount_paid) {
-                return back()
-                    ->withErrors(['items' => 'The order total cannot be less than the amount already paid ('.number_format($purchaseOrder->amount_paid, 2).').'])
-                    ->withInput();
+            $billed = $purchaseOrder->billed();
+            if (Money::cmp($newTotal, $billed) < 0) {
+                return back()->withErrors(['items' => 'The order total can\'t be less than what is already billed ('.Money::format($billed).').'])->withInput();
+            }
+            if (Money::isPositive($billed) && $purchaseOrder->supplier_id && (int) $data['supplier_id'] !== $purchaseOrder->supplier_id) {
+                return back()->withErrors(['supplier_id' => 'This order has bills, so its supplier can\'t change.'])->withInput();
             }
 
             $data['total_amount'] = $newTotal;
+            $data['amount_due'] = Money::max(Money::sub($newTotal, $purchaseOrder->amount_paid), '0');
             $purchaseOrder->update($data);
 
             $purchaseOrder->items()->delete();
             $this->saveItems($purchaseOrder, $items);
-
-            $purchaseOrder->recalculatePaymentStatus();
 
             return redirect()->route('purchase-orders.show', $purchaseOrder)
                 ->with('success', 'Purchase order updated successfully.');
@@ -113,7 +108,7 @@ class PurchaseOrderController extends Controller
 
     public function destroy(PurchaseOrder $purchaseOrder)
     {
-        abort_if($purchaseOrder->amount_paid > 0, 403, 'A purchase order with recorded payments cannot be deleted.');
+        abort_if(Money::isPositive($purchaseOrder->billed()), 403, 'A purchase order with bills or payments can\'t be deleted.');
 
         $purchaseOrder->delete();
 
@@ -121,69 +116,12 @@ class PurchaseOrderController extends Controller
             ->with('success', 'Purchase order deleted.');
     }
 
-    /**
-     * Record a payment against a purchase order. Creates the Transaction +
-     * Expense (linked back via purchase_order_id) the same way
-     * ExpenseController::store() does, then recalculates the PO's payment
-     * status. Supports partial payments — this can be called repeatedly
-     * until the order is fully paid.
-     */
-    public function pay(Request $request, PurchaseOrder $purchaseOrder)
-    {
-        abort_if($purchaseOrder->isPaid(), 403, 'This purchase order is already fully paid.');
-
-        $data = $request->validate([
-            'payment_date' => ['required', 'date'],
-            'account_id' => ['required', 'exists:accounts,id'],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:'.max((float) $purchaseOrder->amount_due, 0.01)],
-            'remarks' => ['nullable', 'string'],
-        ]);
-
-        return DB::transaction(function () use ($data, $purchaseOrder) {
-            $expenseHead = ExpenseHead::firstOrCreate(
-                ['expense_name' => PurchaseOrder::EXPENSE_HEAD_NAME],
-                ['status' => true]
-            );
-
-            $transaction = Transaction::create([
-                'transaction_date' => $data['payment_date'],
-                'transaction_type' => 'Expense',
-                'reference_type' => 'expense',
-                'debit_account_id' => $data['account_id'],
-                'credit_account_id' => $data['account_id'],
-                'amount' => $data['amount'],
-                'remarks' => $data['remarks'] ?? "Payment for PO {$purchaseOrder->po_number}",
-                'created_by' => auth()->id(),
-            ]);
-
-            $expense = Expense::create([
-                'expense_head_id' => $expenseHead->id,
-                'purchase_order_id' => $purchaseOrder->id,
-                'account_id' => $data['account_id'],
-                'transaction_id' => $transaction->id,
-                'amount' => $data['amount'],
-                'expense_date' => $data['payment_date'],
-                'description' => $data['remarks'] ?? "Payment for PO {$purchaseOrder->po_number}",
-            ]);
-
-            $transaction->update(['reference_id' => $expense->id]);
-
-            $purchaseOrder->recalculatePaymentStatus();
-
-            if (request()->wantsJson()) {
-                return response()->json(['success' => true, 'expense' => $expense]);
-            }
-
-            return redirect()->route('purchase-orders.show', $purchaseOrder)
-                ->with('success', 'Payment recorded successfully.');
-        });
-    }
-
     public function exportListPdf(Request $request)
     {
         $purchaseOrders = PurchaseOrder::query()
             ->when($request->search, fn ($q, $s) => $q->where('po_number', 'like', "%{$s}%"))
-            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->when($request->supplier_id, fn ($q, $id) => $q->where('supplier_id', $id))
+            ->with('supplier')->withSum('liveBills', 'total_amount')->withSum(['expenses' => fn ($q) => $q->notVoided()], 'amount')
             ->latest('po_date')
             ->get();
 
@@ -198,7 +136,7 @@ class PurchaseOrderController extends Controller
 
     public function exportPdf(PurchaseOrder $purchaseOrder)
     {
-        $purchaseOrder->load(['items', 'expenses.account']);
+        $purchaseOrder->load(['items', 'supplier']);
 
         $pdf = Pdf::loadView('exports.purchase-order-pdf', ['purchaseOrder' => $purchaseOrder])
             ->setPaper('a4', 'portrait')
@@ -209,9 +147,14 @@ class PurchaseOrderController extends Controller
         return $pdf->stream("PurchaseOrder-{$purchaseOrder->po_number}.pdf");
     }
 
-    private function calculateItemsTotal(array $items): float
+    private function suppliers()
     {
-        return round(collect($items)->sum(fn ($item) => $item['quantity'] * $item['unit_price']), 2);
+        return Supplier::query()->vendors()->where('status', true)->orderBy('name')->pluck('name', 'id');
+    }
+
+    private function calculateItemsTotal(array $items): string
+    {
+        return Money::sum(array_map(fn ($item) => Money::mul($item['quantity'], $item['unit_price']), $items));
     }
 
     private function saveItems(PurchaseOrder $purchaseOrder, array $items): void
@@ -221,7 +164,7 @@ class PurchaseOrderController extends Controller
                 'description' => $item['description'],
                 'quantity' => $item['quantity'],
                 'unit_price' => $item['unit_price'],
-                'total_amount' => round($item['quantity'] * $item['unit_price'], 2),
+                'total_amount' => Money::mul($item['quantity'], $item['unit_price']),
             ]);
         }
     }
@@ -229,7 +172,7 @@ class PurchaseOrderController extends Controller
     private function generatePoNumber(): string
     {
         $year = now()->year;
-        $next = app(\App\Services\NumberSequenceService::class)
+        $next = app(NumberSequenceService::class)
             ->next('purchase_order', fn () => (PurchaseOrder::withTrashed()->max('id') ?? 0) + 1);
         $nextSeq = str_pad($next, 5, '0', STR_PAD_LEFT);
 

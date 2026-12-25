@@ -3,6 +3,9 @@
 namespace App\Services\Accounting;
 
 use App\Exceptions\AccountingException;
+use App\Models\CreditNote;
+use App\Models\CustomerInvoice;
+use App\Models\SupplierBill;
 use App\Models\User;
 use App\Models\Voucher;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +16,9 @@ class DocumentWorkflow
 {
     /** Route type => model, poster, permission prefix, show route. */
     public const DOCUMENTS = [
+        'customer-invoices' => ['model' => CustomerInvoice::class, 'poster' => CustomerInvoicePoster::class, 'permission' => 'customer-invoices', 'show' => 'customer-invoices.show'],
+        'credit-notes' => ['model' => CreditNote::class, 'poster' => CreditNotePoster::class, 'permission' => 'credit-notes', 'show' => 'credit-notes.show'],
+        'supplier-bills' => ['model' => SupplierBill::class, 'poster' => SupplierBillPoster::class, 'permission' => 'supplier-bills', 'show' => 'supplier-bills.show'],
         'vouchers' => ['model' => Voucher::class, 'poster' => VoucherPoster::class, 'permission' => 'vouchers', 'show' => 'vouchers.show'],
     ];
 
@@ -55,8 +61,6 @@ class DocumentWorkflow
     public function cancel(Model $doc, User $by, string $reason): void
     {
         $this->change($doc, ['Draft', 'Approved'], 'cancelled', function (Model $doc) use ($by, $reason) {
-            $this->poster($doc)->cancelled($doc);
-
             return ['doc_status' => 'Cancelled', 'cancelled_by' => $by->id, 'cancelled_at' => now(), 'status_reason' => $reason];
         });
     }
@@ -94,6 +98,7 @@ class DocumentWorkflow
                 throw new AccountingException("{$fresh->documentLabel()} is {$fresh->doc_status}, so it can't be {$event}.");
             }
             $fresh->fill($do($fresh))->save();
+            $this->poster($fresh)->saved($fresh);
             $doc->setRawAttributes($fresh->refresh()->getAttributes(), true)->unsetRelations();
             activity()->performedOn($fresh)->event($event)->withProperties(['reason' => $fresh->status_reason])->log("{$fresh->documentLabel()} {$event}");
         }, 3);

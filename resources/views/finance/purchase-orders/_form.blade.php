@@ -13,6 +13,7 @@
                                value="{{ old('po_date', isset($purchaseOrder) ? $purchaseOrder->po_date?->toDateString() : now()->toDateString()) }}">
                         @error('po_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+                    <x-ts.field name="supplier_id" type="select" label="Supplier" :options="$suppliers" empty="— Choose —" :value="$purchaseOrder->supplier_id ?? null" required col="col-lg-4 mb-4" help="Only suppliers we buy from. Set this on the supplier." />
                     @if(isset($purchaseOrder))
                     <div class="col-lg-4 mb-4">
                         <label class="form-label text-muted fs-12">PO Number</label>

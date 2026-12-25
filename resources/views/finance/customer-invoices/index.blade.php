@@ -119,23 +119,13 @@
                                 <td>{{ $invoice->customer?->display_name ?? '—' }}</td>
                                 <td>{{ $invoice->invoice_date->format('d M Y') }}</td>
                                 <td>{{ $invoice->due_date?->format('d M Y') ?? '—' }}</td>
-                                <td class="text-end">{{ number_format($invoice->total_amount, 2) }}</td>
+                                <td class="text-end text-nowrap">{{ $invoice->currency }} {{ number_format($invoice->total_amount, 2) }}</td>
                                 <td class="text-end">{{ number_format($invoice->amount_paid, 2) }}</td>
                                 <td class="text-end fw-semibold {{ $invoice->amount_due > 0 ? 'text-danger' : 'text-success' }}">
                                     {{ number_format($invoice->amount_due, 2) }}
                                 </td>
                                 <td>
-                                    @php
-                                        $badge = match($invoice->display_status) {
-                                            'Paid'      => 'success',
-                                            'Partial'   => 'warning',
-                                            'Overdue'   => 'danger',
-                                            'Sent'      => 'info',
-                                            'Cancelled' => 'secondary',
-                                            default     => 'light',
-                                        };
-                                    @endphp
-                                    <span class="badge bg-{{ $badge }}">{{ $invoice->display_status }}</span>
+                                    <x-status-chip :status="$invoice->display_status" />
                                 </td>
                                 <td>
                                     <div class="hstack gap-2 justify-content-end">
@@ -145,27 +135,18 @@
                                         </a>
                                         @endcan
                                         @can('customer-payments.create')
-                                        @if(!in_array($invoice->status, ['Paid','Cancelled']) && $invoice->amount_due > 0)
-                                        <a href="{{ route('customer-payments.create', ['from_invoice' => $invoice->id]) }}"
+                                        @if($invoice->isPosted() && $invoice->amount_due > 0)
+                                        <a href="{{ route('receipts.create', ['party_id' => $invoice->customer_id, 'currency' => $invoice->currency, 'document_id' => $invoice->id]) }}"
                                            class="avatar-text avatar-md text-success" data-bs-toggle="tooltip" title="Receive Payment">
                                             <i class="feather feather-dollar-sign"></i>
                                         </a>
                                         @endif
                                         @endcan
-                                        @can('customer-invoices.edit')
+                                        @if($invoice->isDraft() && auth()->user()->can('customer-invoices.edit'))
                                         <a class="avatar-text avatar-md" href="{{ route('customer-invoices.edit', $invoice) }}" data-bs-toggle="tooltip" title="Edit" aria-label="Edit">
                                             <i class="feather feather-edit-3" aria-hidden="true"></i>
                                         </a>
-                                        @endcan
-                                        @can('customer-invoices.delete')
-                                        <form class="d-inline-flex" action="{{ route('customer-invoices.destroy', $invoice) }}" method="POST"
-                                              onsubmit="return confirm('Delete this invoice?')">
-                                            @csrf @method('DELETE')
-                                            <button class="avatar-text avatar-md p-0 text-danger" type="submit" data-bs-toggle="tooltip" title="Delete" aria-label="Delete">
-                                                <i class="feather feather-trash-2" aria-hidden="true"></i>
-                                            </button>
-                                        </form>
-                                        @endcan
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
