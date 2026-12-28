@@ -38,25 +38,25 @@
                         <div class="card-header"><h5 class="card-title">Account Details</h5></div>
                         <div class="card-body">
                             <div class="row">
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Full Name <span class="text-danger">*</span></label>
                                     <input type="text" name="name" class="form-control @error('name') is-invalid @enderror"
                                            placeholder="John Doe" value="{{ old('name') }}" required>
                                     @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Email Address <span class="text-danger">*</span></label>
                                     <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
                                            placeholder="user@example.com" value="{{ old('email') }}" required>
                                     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Password <span class="text-danger">*</span></label>
                                     <input type="password" name="password" class="form-control @error('password') is-invalid @enderror"
                                            placeholder="Min. 8 characters" required>
                                     @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 mb-3">
                                     <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
                                     <input type="password" name="password_confirmation" class="form-control"
                                            placeholder="Repeat password" required>
@@ -65,10 +65,9 @@
                                     <hr class="my-2">
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" name="status" value="1"
-                                               id="statusSwitch" @checked(old('status', true))>
-                                        <label class="form-check-label" for="statusSwitch">Account Active</label>
+                                               id="statusSwitch" aria-describedby="statusSwitch_help" @checked(old('status', true))>
+                                        <label class="form-check-label" for="statusSwitch">Account Active</label><x-ts.help id="statusSwitch_help" text="Inactive users cannot log in." />
                                     </div>
-                                    <small class="text-muted d-block mt-1">Inactive users cannot log in.</small>
                                 </div>
                             </div>
                         </div>
@@ -80,9 +79,8 @@
                     <div class="card @error('roles') border-danger @enderror">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                Assign Role <span class="text-danger">*</span>
+                                Assign Role <span class="text-danger">*</span> <x-ts.help text="At least one role is required." />
                             </h5>
-                            <small class="text-muted">At least one role is required.</small>
                         </div>
                         <div class="card-body">
                             @error('roles')

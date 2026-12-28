@@ -91,7 +91,8 @@ class ThemeSmokeTest extends TestCase
             $this->get(route($name))->assertForbidden();
         }
         $this->assertStringNotContainsString('Accounting', $nav);
-        $this->assertStringNotContainsString('Administration', $nav);
+        $this->assertStringNotContainsString('Users &amp; Roles', $nav);
+        $this->assertStringNotContainsString('Company Settings', $nav);
     }
 
     public function test_a_user_without_a_role_sees_only_the_dashboard(): void
@@ -102,7 +103,8 @@ class ThemeSmokeTest extends TestCase
         $nav = $this->sidebarHtml($html);
 
         $this->assertStringContainsString('href="'.route('dashboard').'"', $nav);
-        $this->assertSame(1, substr_count($nav, 'data-nav-group-header='), 'only the Overview group');
+        $this->assertSame(0, substr_count($nav, 'data-nav-group-header='), 'no groups, only the dashboard (it has no header)');
+        $this->assertStringNotContainsString('href="'.route('reports.index').'"', $nav);
         foreach (['inspections.index', 'samples.index', 'masters.customers.index'] as $name) {
             $this->assertStringNotContainsString('href="'.route($name).'"', $nav);
             $this->get(route($name))->assertForbidden();
@@ -143,8 +145,14 @@ class ThemeSmokeTest extends TestCase
         $html = $this->get(route('dashboard'))->getContent();
         $nav = $this->sidebarHtml($html);
 
-        foreach (['Overview', 'Operations', 'Quality control', 'Accounting', 'Sales', 'Purchases', 'HR &amp; payroll', 'Reports', 'Master data', 'Administration'] as $group) {
-            $this->assertStringContainsString($group, $nav);
+        foreach (['Operations', 'Quality control', 'Accounting', 'Sales &amp; purchases', 'HR &amp; payroll', 'Settings'] as $group) {
+            $this->assertStringContainsString('<span>'.$group.'</span>', $nav);
+        }
+        // Settings starts collapsed; the lists' "New …" pages are no longer separate links.
+        $this->assertMatchesRegularExpression('/data-nav-group-header="settings"\s+data-nav-group-default-collapsed/', $nav);
+        $this->assertStringNotContainsString('href="'.route('samples.create').'"', $nav);
+        foreach (['reports.index', 'admin.users.index', 'masters.colors.index', 'allowance-types.index', 'activities.index'] as $name) {
+            $this->assertStringContainsString('href="'.route($name).'"', $nav, "{$name} missing for the Admin");
         }
         $this->assertStringContainsString('aria-label="Recent activity"', $html);
         $this->assertStringContainsString('aria-current="page"', $nav);

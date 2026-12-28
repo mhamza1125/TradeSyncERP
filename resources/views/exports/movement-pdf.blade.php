@@ -11,7 +11,6 @@
 @include('exports.partials._pdf-company-footer')
 
 @php
-    $sc = match($movement->status) { 'Returned' => 'success', 'Overdue' => 'danger', default => 'primary' };
     $totalSamples = $movement->items->pluck('sample_id')->unique()->count();
     $totalQty     = $movement->items->sum('quantity');
     $returnedCount = $movement->items->filter(fn ($i) => $i->effectiveStatus() === 'Returned')->count();
@@ -35,112 +34,25 @@
     </table>
 </div>
 
-{{-- Quick summary --}}
-<div class="summary-box" style="margin-top:0; margin-bottom:16px;">
-    <table>
-        <tr>
-            <td style="width:25%;">
-                <span class="kv-label" style="display:block; text-transform:uppercase; color:#8a97a6; font-size:6.5pt; letter-spacing:0.3px;">Samples</span>
-                <span style="font-size:12pt; font-weight:bold; color:#1a3560;">{{ $totalSamples }}</span>
-            </td>
-            <td style="width:25%;">
-                <span class="kv-label" style="display:block; text-transform:uppercase; color:#8a97a6; font-size:6.5pt; letter-spacing:0.3px;">Total Quantity</span>
-                <span style="font-size:12pt; font-weight:bold; color:#1a3560;">{{ number_format($totalQty) }}</span>
-            </td>
-            <td style="width:25%;">
-                <span class="kv-label" style="display:block; text-transform:uppercase; color:#8a97a6; font-size:6.5pt; letter-spacing:0.3px;">Overall Status</span>
-                <span class="badge badge-{{ $sc }}" style="font-size:8.5pt;">{{ $movement->status }}</span>
-            </td>
-            <td style="width:25%;">
-                <span class="kv-label" style="display:block; text-transform:uppercase; color:#8a97a6; font-size:6.5pt; letter-spacing:0.3px;">Item Breakdown</span>
-                <span style="font-size:8pt; color:#424242;">
-                    {{ $issuedCount }} Issued &middot; {{ $returnedCount }} Returned{{ $overdueCount ? ' · '.$overdueCount.' Overdue' : '' }}
-                </span>
-            </td>
-        </tr>
-    </table>
-</div>
-
-{{-- Movement details --}}
-<table class="two-col" style="margin-bottom:16px;">
-    <tr>
-        <td>
-            <div class="info-section">
-                <h3>Movement Details</h3>
-                <table class="info-grid">
-                    <tr>
-                        <td class="info-label">Issue Date</td>
-                        <td class="info-value">{{ \Carbon\Carbon::parse($movement->issue_date)->format('d M Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Expected Return</td>
-                        <td class="info-value">{{ $movement->expected_return_date ? \Carbon\Carbon::parse($movement->expected_return_date)->format('d M Y') : '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Actual Return</td>
-                        <td class="info-value">{{ $movement->actual_return_date ? \Carbon\Carbon::parse($movement->actual_return_date)->format('d M Y') : '—' }}</td>
-                    </tr>
-                    @if($movement->alert_days)
-                    <tr>
-                        <td class="info-label">Alert Days</td>
-                        <td class="info-value">{{ $movement->alert_days }} days</td>
-                    </tr>
-                    @endif
-                    @if($movement->order_number)
-                    <tr>
-                        <td class="info-label">Order Number</td>
-                        <td class="info-value">{{ $movement->order_number }}</td>
-                    </tr>
-                    @endif
-                    @if($movement->inspectionType)
-                    <tr>
-                        <td class="info-label">Inspection Type</td>
-                        <td class="info-value">{{ $movement->inspectionType->name }}</td>
-                    </tr>
-                    @endif
-                    <tr>
-                        <td class="info-label">Status</td>
-                        <td class="info-value">
-                            <span class="badge badge-{{ $sc }}">{{ $movement->status }}</span>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-        </td>
-        <td>
-            <div class="info-section">
-                <h3>Assigned To</h3>
-                @forelse($movement->employees as $emp)
-                <span class="badge badge-secondary" style="margin:0 4px 4px 0;">{{ $emp->employee_name }}</span>
-                @empty
-                <div class="text-muted" style="font-size:8.5pt;">No assignees recorded.</div>
-                @endforelse
-
-                <h3 style="margin-top:12px;">Recipient</h3>
-                @if($movement->recipient_type && $movement->recipient_name)
-                <div style="font-size:8.5pt;">
-                    <span class="badge badge-info">{{ $movement->recipient_type }}</span>
-                    <span style="font-weight:bold;">{{ $movement->recipient_name }}</span>
-                </div>
-                @else
-                <div class="text-muted" style="font-size:8.5pt;">Not specified.</div>
-                @endif
-
-                <h3 style="margin-top:12px;">Linked Inspection Run</h3>
-                @if($movement->inspectionRun)
-                <div style="font-size:8.5pt; font-weight:bold; color:#212121;">{{ $movement->inspectionRun?->inspection?->report_number ?? 'Run #'.$movement->inspection_run_id }}</div>
-                <div class="text-muted" style="font-size:7.5pt;">Run #{{ $movement->inspectionRun->run_number ?? $movement->inspectionRun->id }}</div>
-                @else
-                <div class="text-muted" style="font-size:8.5pt;">Not linked to an inspection run.</div>
-                @endif
-            </div>
-        </td>
-    </tr>
-</table>
+@include('exports.partials._pdf-facts', ['wide' => ['Remarks'], 'items' => [
+    'Status' => $movement->status,
+    'Total quantity' => number_format($totalQty),
+    'Item breakdown' => $issuedCount.' Issued · '.$returnedCount.' Returned'.($overdueCount ? ' · '.$overdueCount.' Overdue' : ''),
+    'Issue date' => \Carbon\Carbon::parse($movement->issue_date)->format('d M Y'),
+    'Expected return' => $movement->expected_return_date ? \Carbon\Carbon::parse($movement->expected_return_date)->format('d M Y') : null,
+    'Actual return' => $movement->actual_return_date ? \Carbon\Carbon::parse($movement->actual_return_date)->format('d M Y') : null,
+    'Alert days' => $movement->alert_days ? $movement->alert_days.' days' : null,
+    'Order number' => $movement->order_number,
+    'Inspection type' => $movement->inspectionType?->name,
+    'Recipient' => ($movement->recipient_type && $movement->recipient_name) ? $movement->recipient_name.' ('.$movement->recipient_type.')' : 'Not specified',
+    'Linked inspection run' => $movement->inspectionRun
+        ? ($movement->inspectionRun?->inspection?->report_number ?? 'Run #'.$movement->inspection_run_id).' · Run #'.($movement->inspectionRun->run_number ?? $movement->inspectionRun->id)
+        : 'Not linked',
+    'Remarks' => $movement->remarks,
+]])
 
 {{-- Items --}}
-<div class="info-section">
-    <h3>Sample Items</h3>
+<div class="section-heading">Sample items</div>
     <table class="data-table data-table-fixed">
         <thead>
             <tr>
@@ -176,14 +88,6 @@
             @endforelse
         </tbody>
     </table>
-</div>
-
-@if($movement->remarks)
-<div class="info-section" style="margin-top:14px;">
-    <h3>Remarks</h3>
-    <p style="font-size:8.5pt; color:#424242;">{{ $movement->remarks }}</p>
-</div>
-@endif
 
 </body>
 </html>

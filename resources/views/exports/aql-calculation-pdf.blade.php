@@ -25,55 +25,17 @@
     </table>
 </div>
 
-<table class="two-col">
-    <tr>
-        <td>
-            <div class="info-section">
-                <h3>Lot Details</h3>
-                <table class="info-grid">
-                    <tr>
-                        <td class="info-label">Lot Size</td>
-                        <td class="info-value">{{ number_format($aqlCalculation->lot_size) }} units</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Inspection Level</td>
-                        <td class="info-value">{{ $aqlCalculation->inspection_level }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Code Letter</td>
-                        <td class="info-value">{{ $aqlCalculation->code_letter ?? '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Base Sample (n)</td>
-                        <td class="info-value">{{ $aqlCalculation->sample_size ?? '—' }}</td>
-                    </tr>
-                </table>
-            </div>
-        </td>
-        <td>
-            <div class="info-section">
-                <h3>Verdict</h3>
-                <table class="info-grid">
-                    <tr>
-                        <td class="info-label">Overall Verdict</td>
-                        <td class="info-value">
-                            <span class="badge {{ $aqlCalculation->verdict === 'Pass' ? 'badge-success' : ($aqlCalculation->verdict === 'Fail' ? 'badge-danger' : 'badge-secondary') }}">
-                                {{ $aqlCalculation->verdict }}
-                            </span>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Saved On</td>
-                        <td class="info-value">{{ $aqlCalculation->created_at->format('d M Y, h:i A') }}</td>
-                    </tr>
-                </table>
-            </div>
-        </td>
-    </tr>
-</table>
+@include('exports.partials._pdf-facts', ['wide' => ['Notes'], 'items' => [
+    'Lot size' => number_format($aqlCalculation->lot_size).' units',
+    'Inspection level' => $aqlCalculation->inspection_level,
+    'Code letter' => $aqlCalculation->code_letter ?? '—',
+    'Base sample (n)' => $aqlCalculation->sample_size ?? '—',
+    'Overall verdict' => $aqlCalculation->verdict,
+    'Saved on' => $aqlCalculation->created_at->format('d M Y, h:i A'),
+    'Notes' => $aqlCalculation->notes,
+]])
 
-<div class="info-section">
-    <h3>Sampling Plan</h3>
+<div class="section-heading">Sampling plan</div>
     <table class="data-table">
         <thead>
             <tr>
@@ -113,15 +75,13 @@
             @endforeach
         </tbody>
     </table>
-</div>
 
 @if($aqlCalculation->variations)
 @php
     $variationTotalQty = collect($aqlCalculation->variations)->sum('qty');
     $variationTotalInspect = collect($aqlCalculation->variations)->sum('inspect_qty');
 @endphp
-<div class="info-section">
-    <h3>Variations — Distributed across Base n = {{ $aqlCalculation->sample_size ?? '—' }}</h3>
+<div class="section-heading">Variations — distributed across base n = {{ $aqlCalculation->sample_size ?? '—' }}</div>
     <table class="data-table">
         <thead>
             <tr>
@@ -152,14 +112,6 @@
             </tr>
         </tfoot>
     </table>
-</div>
-@endif
-
-@if($aqlCalculation->notes)
-<div class="info-section">
-    <h3>Notes</h3>
-    <p style="font-size:8.5pt; color:#424242; padding:8px; background:#f8f9fa; border-radius:3px;">{{ $aqlCalculation->notes }}</p>
-</div>
 @endif
 
 </body>

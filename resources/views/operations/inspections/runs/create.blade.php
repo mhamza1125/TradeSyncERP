@@ -72,13 +72,11 @@
                             <div class="mb-0">
                                 <label class="form-label fw-semibold">
                                     Files To Review <span class="text-muted fw-normal">(optional)</span>
+                                    <x-ts.help id="reviewFilesInput_help" text="Reference documents, specs or PDFs the inspector reviews (read-only) before starting this run." />
                                 </label>
-                                <small class="text-muted d-block mb-2">
-                                    Attach reference documents, specs, or PDFs for the inspector to review before
-                                    starting this run. Visible to the inspector as read-only.
-                                </small>
                                 <input type="file"
                                        id="reviewFilesInput"
+                                       aria-describedby="reviewFilesInput_help"
                                        name="review_files[]"
                                        class="form-control @error('review_files') is-invalid @enderror"
                                        multiple

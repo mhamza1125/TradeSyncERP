@@ -11,7 +11,7 @@
         @csrf<input type="hidden" name="month" value="{{ $month }}">
         <div class="card-header"><h5 class="card-title">{{ date('F Y', strtotime($month.'-01')) }}</h5><span class="text-muted fs-12">{{ $ready->count() }} can be paid</span></div>
         <div class="card-body pb-0"><div class="row">
-            <x-ts.field name="run_date" label="Payroll date" type="date" :value="$date" :max="$today" required col="col-md-3" help="The day the salaries are booked." />
+            <x-ts.field name="run_date" label="Payroll date" type="date" :value="$date" :max="$today" required col="col-6 col-md-3 col-lg-2" help="The day the salaries are booked." />
             <x-ts.field name="note" label="Note" maxlength="500" col="col-md-5" placeholder="e.g. Employee missed in the first payroll" />
         </div></div>
         <div class="card-body p-0"><div class="table-responsive"><table class="table mb-0">

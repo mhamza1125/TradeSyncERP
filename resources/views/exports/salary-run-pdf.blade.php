@@ -31,31 +31,15 @@
     </table>
 </div>
 
-{{-- Run Summary --}}
-<table class="two-col" style="margin-bottom:14px;">
-    <tr>
-        <td>
-            <table class="info-grid">
-                <tr><td class="info-label">Period</td><td class="info-value">{{ $salaryRun->month }}</td></tr>
-                <tr><td class="info-label">Working Days</td><td class="info-value">{{ $salaryRun->working_days ?? '—' }}</td></tr>
-                <tr><td class="info-label">Off Days</td><td class="info-value">{{ $salaryRun->off_days ?? '—' }}</td></tr>
-                @if($salaryRun->remarks)
-                <tr><td class="info-label">Remarks</td><td class="info-value">{{ $salaryRun->remarks }}</td></tr>
-                @endif
-            </table>
-        </td>
-        <td>
-            <table class="info-grid">
-                <tr><td class="info-label">Pay Account</td><td class="info-value">{{ optional($salaryRun->account)->account_name ?? '—' }}</td></tr>
-                <tr><td class="info-label">Employees</td><td class="info-value">{{ $salaryRun->lines->count() }}</td></tr>
-                <tr>
-                    <td class="info-label">Total Net Payable</td>
-                    <td class="info-value" style="font-size:12pt; color:#1a3560;">{{ number_format($salaryRun->total_net_payable, 2) }} PKR</td>
-                </tr>
-            </table>
-        </td>
-    </tr>
-</table>
+{{-- Run summary (period, status and dates are in the banner) --}}
+@include('exports.partials._pdf-facts', ['wide' => ['Remarks'], 'items' => [
+    'Working days' => $salaryRun->working_days ?? '—',
+    'Off days' => $salaryRun->off_days ?? '—',
+    'Pay account' => $salaryRun->account?->account_name ?? '—',
+    'Employees' => $salaryRun->lines->count(),
+    'Total net payable' => number_format($salaryRun->total_net_payable, 2).' PKR',
+    'Remarks' => $salaryRun->remarks,
+]])
 
 {{-- Salary Lines: one stacked card per employee — a wide 11-field row never fits a
      printable page cleanly, so each record gets a header + a 4-column key/value grid. --}}

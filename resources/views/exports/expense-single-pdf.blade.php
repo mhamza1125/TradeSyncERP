@@ -25,63 +25,16 @@
     </table>
 </div>
 
-<table class="two-col">
-    <tr>
-        <td>
-            <div class="info-section">
-                <h3>Expense Details</h3>
-                <table class="info-grid">
-                    <tr>
-                        <td class="info-label">Expense Date</td>
-                        <td class="info-value">{{ \Carbon\Carbon::parse($expense->expense_date)->format('d M Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Expense Type</td>
-                        <td class="info-value">{{ $expense->expenseHead->expense_name ?? '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Account</td>
-                        <td class="info-value">{{ $expense->account->account_name ?? '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Amount</td>
-                        <td class="info-value" style="font-size:13pt; color:#1a3560;">{{ number_format($expense->amount, 2) }} PKR</td>
-                    </tr>
-                </table>
-            </div>
-        </td>
-        <td>
-            <div class="info-section">
-                <h3>Transaction Details</h3>
-                <table class="info-grid">
-                    @if($expense->transaction)
-                    <tr>
-                        <td class="info-label">Transaction ID</td>
-                        <td class="info-value">#{{ $expense->transaction->id }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Transaction Date</td>
-                        <td class="info-value">{{ \Carbon\Carbon::parse($expense->transaction->transaction_date)->format('d M Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Recorded By</td>
-                        <td class="info-value">{{ $expense->transaction->creator->name ?? '—' }}</td>
-                    </tr>
-                    @else
-                    <tr><td colspan="2" class="text-muted">No transaction linked.</td></tr>
-                    @endif
-                </table>
-            </div>
-        </td>
-    </tr>
-</table>
-
-@if($expense->description)
-<div class="info-section">
-    <h3>Description / Remarks</h3>
-    <p style="font-size:8.5pt; color:#424242; padding:8px; background:#f8f9fa; border-radius:3px;">{{ $expense->description }}</p>
-</div>
-@endif
+@include('exports.partials._pdf-facts', ['wide' => ['Description / Remarks'], 'items' => [
+    'Expense date' => \Carbon\Carbon::parse($expense->expense_date)->format('d M Y'),
+    'Account' => $expense->account?->account_name ?? '—',
+    'Amount' => number_format($expense->amount, 2).' PKR',
+    'Recorded by' => $expense->transaction?->creator?->name ?? ($expense->transaction ? '—' : null),
+    'Transaction' => $expense->transaction
+        ? '#'.$expense->transaction->id.' · '.\Carbon\Carbon::parse($expense->transaction->transaction_date)->format('d M Y')
+        : 'No transaction linked',
+    'Description / Remarks' => $expense->description,
+]])
 
 </body>
 </html>

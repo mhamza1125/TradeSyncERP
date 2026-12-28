@@ -11,7 +11,7 @@
                 </div>
                 <div class="mb-4">
                     <label class="form-label">Description</label>
-                    <textarea name="description" rows="3" class="form-control @error('description') is-invalid @enderror"
+                    <textarea name="description" rows="2" class="form-control @error('description') is-invalid @enderror"
                               placeholder="Optional description…">{{ old('description', $inspectionType->description ?? '') }}</textarea>
                     @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>

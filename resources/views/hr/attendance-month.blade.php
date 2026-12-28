@@ -4,8 +4,8 @@
 <x-ts.page title="Monthly attendance" :crumbs="['HR', 'Attendance' => route('attendance.day'), 'Monthly summary']">
     <x-slot:actions><a href="{{ route('attendance.day') }}" class="btn btn-light-brand">Daily attendance</a></x-slot:actions>
     <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
-        <x-ts.field name="month" label="Month" type="month" :value="$month" :max="$current" col="col-md-3" />
-        <x-ts.field name="department_id" label="Department" type="select" :options="$departments" empty="All departments" :value="request('department_id')" col="col-md-4" />
+        <x-ts.field name="month" label="Month" type="month" :value="$month" :max="$current" col="col-6 col-md-3 col-lg-2" />
+        <x-ts.field name="department_id" label="Department" type="select" :options="$departments" empty="All departments" :value="request('department_id')" col="col-6 col-md-4 col-lg-3" />
         <div class="col-md-2 mb-3 d-flex align-items-end"><button class="btn btn-light-brand w-100">Open</button></div>
     </div></div></form>
     <form method="POST" action="{{ route('attendance.month.save') }}" class="card" data-once>

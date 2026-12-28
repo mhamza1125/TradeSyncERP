@@ -7,16 +7,15 @@
 <body>
 
 @include('exports.partials._pdf-company-header')
-
 @include('exports.partials._pdf-company-footer')
 
-{{-- Document banner --}}
+{{-- Banner: what it is, whose, its number and date. Then the facts once, in one grid. --}}
 <div class="doc-banner">
     <table>
         <tr>
             <td>
                 <div class="db-title">Customer Order</div>
-                <div class="db-sub">{{ $order->customer?->display_name ?? '—' }}</div>
+                <div class="db-sub">{{ $order->customer?->display_name ?? '—' }} · {{ $order->status }}</div>
             </td>
             <td class="db-right">
                 <div class="db-code">{{ $order->order_code }}</div>
@@ -26,107 +25,44 @@
     </table>
 </div>
 
-{{-- Order & Customer Details --}}
-<table class="two-col">
-    <tr>
-        <td>
-            <div class="info-section">
-                <h3>Order Details</h3>
-                <table class="info-grid">
-                    <tr>
-                        <td class="info-label">Order Code</td>
-                        <td class="info-value">{{ $order->order_code }}</td>
-                    </tr>
-                    @if($order->order_number)
-                    <tr>
-                        <td class="info-label">Order Number</td>
-                        <td class="info-value">{{ $order->order_number }}</td>
-                    </tr>
-                    @endif
-                    <tr>
-                        <td class="info-label">Order Date</td>
-                        <td class="info-value">{{ $order->order_date->format('d M Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="info-label">Status</td>
-                        <td class="info-value">
-                            @php
-                                $sc = match($order->status) {
-                                    'Done' => 'success',
-                                    default => 'secondary',
-                                };
-                            @endphp
-                            <span class="badge badge-{{ $sc }}">{{ $order->status }}</span>
-                        </td>
-                    </tr>
-                    @if($order->required_by)
-                    <tr>
-                        <td class="info-label">ETD (Estimated Time of Departure)</td>
-                        <td class="info-value">{{ $order->required_by->format('d M Y') }}</td>
-                    </tr>
-                    @endif
-                </table>
-            </div>
-        </td>
-        <td>
-            <div class="info-section">
-                <h3>Customer Details</h3>
-                <table class="info-grid">
-                    <tr>
-                        <td class="info-label">Brand</td>
-                        <td class="info-value">{{ $order->customer?->display_name ?? '—' }}</td>
-                    </tr>
-                    @if($order->customer?->contact_person)
-                    <tr>
-                        <td class="info-label">Contact Person</td>
-                        <td class="info-value">{{ $order->customer->contact_person }}</td>
-                    </tr>
-                    @endif
-                    @if($order->supplier)
-                    <tr>
-                        <td class="info-label">Supplier</td>
-                        <td class="info-value">{{ $order->supplier->name }}</td>
-                    </tr>
-                    @endif
-                </table>
-            </div>
-        </td>
-    </tr>
+@include('exports.partials._pdf-facts', ['wide' => ['Remarks'], 'items' => [
+    'Order number' => $order->order_number,
+    'Brand' => $order->customer?->display_name,
+    'Contact person' => $order->customer?->contact_person,
+    'Supplier' => $order->supplier?->name,
+    'Order date' => $order->order_date->format('d M Y'),
+    'ETD' => $order->required_by?->format('d M Y'),
+    'Status' => $order->status,
+    'Items' => $order->items->count().' lines · '.number_format($order->items->sum('quantity')).' pcs',
+    'Remarks' => $order->remarks,
+]])
+
+<div class="section-heading">Order items</div>
+<table class="data-table data-table-fixed">
+    <thead>
+        <tr>
+            <th style="width:6%">#</th>
+            <th style="width:30%">Product category</th>
+            <th class="text-right" style="width:14%">Quantity</th>
+            <th style="width:50%">Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        @forelse($order->items as $i => $item)
+        <tr>
+            <td>{{ $i + 1 }}</td>
+            <td>{{ $item->productCategory->category_name ?? '—' }}</td>
+            <td class="text-right">{{ number_format($item->quantity ?? 0) }}</td>
+            <td class="text-muted">{{ $item->description ?: '—' }}</td>
+        </tr>
+        @empty
+        <tr><td colspan="4" class="no-data">No items on this order.</td></tr>
+        @endforelse
+    </tbody>
+    @if($order->items->isNotEmpty())
+    <tfoot><tr><td colspan="2">Total</td><td class="text-right">{{ number_format($order->items->sum('quantity')) }}</td><td></td></tr></tfoot>
+    @endif
 </table>
-
-{{-- Order Items --}}
-<div class="info-section">
-    <h3>Order Items</h3>
-    <table class="data-table data-table-fixed">
-        <thead>
-            <tr>
-                <th style="width:5%">#</th>
-                <th style="width:28%">Product Category</th>
-                <th class="text-right" style="width:15%">Quantity</th>
-                <th style="width:52%">Description</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($order->items as $i => $item)
-            <tr>
-                <td>{{ $i + 1 }}</td>
-                <td>{{ Illuminate\Support\Str::limit($item->productCategory->category_name ?? '—', 24) }}</td>
-                <td class="text-right">{{ number_format($item->quantity ?? 0) }}</td>
-                <td class="text-muted">{{ Illuminate\Support\Str::limit($item->description ?? '—', 70) }}</td>
-            </tr>
-            @empty
-            <tr><td colspan="4" class="no-data">No items on this order.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
-
-@if($order->remarks)
-<div class="info-section">
-    <h3>Remarks</h3>
-    <p style="font-size:8.5pt; color:#424242;">{{ $order->remarks }}</p>
-</div>
-@endif
 
 </body>
 </html>

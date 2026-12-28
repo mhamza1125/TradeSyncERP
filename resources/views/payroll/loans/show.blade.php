@@ -35,11 +35,11 @@
         @csrf
         <div class="card-header"><h5 class="card-title">Pay back early or write off</h5></div>
         <div class="card-body pb-0"><div class="row">
-            <x-ts.field name="kind" label="What" type="select" :options="['repayment' => 'The employee pays back', 'write_off' => 'Write off: it will not be paid']" required data-native col="col-md-3" />
-            <x-ts.field name="repay_date" label="Date" type="date" :value="$today" :max="$today" required col="col-md-2" />
-            <x-ts.field name="amount" label="Amount" type="money" :value="$balance" required col="col-md-2" />
-            <x-ts.field name="account_id" label="Received in" type="select" :options="$accounts" empty="— Choose —" help="Not needed for a write-off." />
-            <x-ts.field name="reason" label="Reason" maxlength="500" col="col-md-8" help="Needed for a write-off." />
+            <x-ts.field name="kind" label="What" type="select" :options="['repayment' => 'The employee pays back', 'write_off' => 'Write off: it will not be paid']" required data-native col="col-md-4 col-lg-3" />
+            <x-ts.field name="repay_date" label="Date" type="date" :value="$today" :max="$today" required col="col-6 col-md-4 col-lg-2" />
+            <x-ts.field name="amount" label="Amount" type="money" :value="$balance" required col="col-6 col-md-4 col-lg-2" />
+            <x-ts.field name="account_id" label="Received in" type="select" :options="$accounts" empty="— Choose —" col="col-md-5" help="Not needed for a write-off." />
+            <x-ts.field name="reason" label="Reason" maxlength="500" col="col-md-7 col-lg-12" help="Needed for a write-off." />
         </div></div>
         <div class="card-footer"><button class="btn btn-primary">Make voucher</button></div>
     </form>

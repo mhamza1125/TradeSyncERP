@@ -83,6 +83,24 @@ class Voucher extends Model
         return in_array($this->type, self::RECEIPTS, true);
     }
 
+    /**
+     * The live bank payment that already uses this cheque or transfer reference from the same account, if any.
+     * Cancelled and reversed vouchers free their number again; spaces and capitals are ignored.
+     */
+    public static function chequeUsedOn(int $accountId, string $chequeNo, ?int $exceptId = null): ?self
+    {
+        $chequeNo = strtolower(trim($chequeNo));
+        if ($chequeNo === '') {
+            return null;
+        }
+
+        return self::query()->where('type', 'BPV')->where('account_id', $accountId)
+            ->whereNotIn('doc_status', ['Cancelled', 'Reversed'])
+            ->whereRaw('LOWER(TRIM(cheque_no)) = ?', [$chequeNo])
+            ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))
+            ->first();
+    }
+
     /** Only a voucher entered by hand can be edited; the others belong to a receipt, loan, salary payment … */
     public function isEditable(): bool
     {

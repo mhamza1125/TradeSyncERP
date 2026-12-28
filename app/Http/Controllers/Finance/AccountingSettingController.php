@@ -26,7 +26,14 @@ class AccountingSettingController extends Controller
     public function update(UpdateAccountingSettingsRequest $request, AccountingSettings $settings, FiscalCalendarService $calendar)
     {
         $data = $request->validated();
-        $settings->set('require_second_approver', $request->boolean('require_second_approver') ? '1' : '0');
+        if ($request->has('approval')) {
+            foreach (array_keys(AccountingSettings::APPROVALS) as $kind) {
+                $settings->set("approval.{$kind}", $request->boolean("approval.{$kind}") ? '1' : '0');
+            }
+        }
+        if ($request->has('require_second_approver')) {
+            $settings->set('require_second_approver', $request->boolean('require_second_approver') ? '1' : '0');
+        }
         $calendar->changeStartMonth((int) $data['year_start_month']);
         $settings->set('timezone', $data['timezone']);
         foreach ($data['map'] as $purpose => $id) {

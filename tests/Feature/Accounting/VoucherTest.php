@@ -8,6 +8,7 @@ use App\Models\Attachment;
 use App\Models\Customer;
 use App\Models\JournalEntry;
 use App\Models\Voucher;
+use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\DocumentWorkflow;
 use App\Support\AmountInWords;
@@ -23,6 +24,9 @@ class VoucherTest extends TestCase
 
     private Account $bank;
 
+    /** Bank payments need a cheque or transfer reference that isn't used yet on the account. */
+    private int $cheques = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,7 +37,7 @@ class VoucherTest extends TestCase
 
     private function save(array $data, ?string $error = null): ?Voucher
     {
-        $response = $this->post(route('vouchers.store'), $this->asForm($data + ['voucher_date' => '2026-11-10']));
+        $response = $this->post(route('vouchers.store'), $this->asForm($data + ['voucher_date' => '2026-11-10', 'narration' => 'Test voucher', 'cheque_no' => 'CHQ-'.++$this->cheques]));
         if ($error) {
             $response->assertSessionHasErrors($error);
 
@@ -123,7 +127,7 @@ class VoucherTest extends TestCase
 
         // Whoever changed it last can't approve it either.
         $this->actingAs($this->approver);
-        $this->put(route('vouchers.update', $v), ['voucher_date' => '2026-11-10', 'account_id' => $this->cash->id, 'lines' => [['ledger_account_id' => $this->ledger('5303')->id, 'amount' => '9999']]])->assertSessionHasNoErrors();
+        $this->put(route('vouchers.update', $v), ['voucher_date' => '2026-11-10', 'account_id' => $this->cash->id, 'narration' => 'Petrol', 'lines' => [['ledger_account_id' => $this->ledger('5303')->id, 'amount' => '9999']]])->assertSessionHasNoErrors();
         $this->act($v, 'approve')->assertSessionHas('error');
 
         $this->secondApprover(false);
@@ -131,12 +135,30 @@ class VoucherTest extends TestCase
         $this->assertSame($this->approver->id, $v->refresh()->approved_by);
     }
 
+    public function test_the_second_approver_is_switched_per_kind_of_document(): void
+    {
+        $v = $this->cpv();
+        $settings = app(AccountingSettings::class);
+        $map = collect(AccountingSettings::ACCOUNT_MAP)->map(fn ($l, $k) => $settings->account($k)->id)->all();
+        $approvals = array_fill_keys(array_keys(AccountingSettings::APPROVALS), 1);
+
+        // Vouchers off, everything else on: the maker approves their own voucher.
+        $this->put(route('accounting-settings.update'), ['year_start_month' => 7, 'timezone' => 'Asia/Karachi', 'map' => $map, 'approval' => ['vouchers' => 0] + $approvals])->assertSessionHasNoErrors();
+        $this->app->forgetScopedInstances();
+        $fresh = app(AccountingSettings::class);
+        $this->assertFalse($fresh->secondApproverRequired('vouchers'));
+        $this->assertTrue($fresh->secondApproverRequired('customer-invoices'));
+        $this->get(route('vouchers.show', $v))->assertSee('Approve &amp; post', false);
+        $this->act($v, 'approve-post')->assertSessionHas('success');
+        $this->assertTrue($v->refresh()->isPosted());
+    }
+
     public function test_an_approved_voucher_must_return_to_draft_before_it_changes(): void
     {
         $v = $this->cpv();
         $this->actingAs($this->approver);
         $this->act($v, 'approve');
-        $data = ['voucher_date' => '2026-11-10', 'account_id' => $this->cash->id, 'lines' => [['ledger_account_id' => $this->ledger('5303')->id, 'amount' => '1']]];
+        $data = ['voucher_date' => '2026-11-10', 'account_id' => $this->cash->id, 'narration' => 'Petrol', 'lines' => [['ledger_account_id' => $this->ledger('5303')->id, 'amount' => '1']]];
         $this->put(route('vouchers.update', $v), $data)->assertSessionHas('error');
         $this->assertSame('3000.00', $v->refresh()->total);
         $this->act($v, 'unapprove');
@@ -289,6 +311,46 @@ class VoucherTest extends TestCase
         $this->assertSame('Cancelled', $v->refresh()->doc_status);
         $this->assertSame($count, JournalEntry::count());
         $this->assertFalse(app(DocumentWorkflow::class)->canApprove($v, $this->admin));
+    }
+
+    public function test_payments_receipts_and_journals_need_a_description(): void
+    {
+        $line = [['ledger_account_id' => $this->ledger('5303')->id, 'amount' => '10']];
+        $this->save(['type' => 'CPV', 'account_id' => $this->cash->id, 'narration' => '', 'lines' => $line], 'narration');
+        $this->save(['type' => 'CRV', 'account_id' => $this->cash->id, 'narration' => '', 'lines' => [['ledger_account_id' => $this->ledger('4900')->id, 'amount' => '10']]], 'narration');
+        // A contra between our own accounts may leave it out.
+        $this->assertNotNull($this->save(['type' => 'CONTRA', 'account_id' => $this->bank->id, 'to_account_id' => $this->cash->id, 'amount' => '10', 'narration' => '']));
+    }
+
+    public function test_a_bank_payment_needs_a_cheque_reference_used_once_per_bank_account(): void
+    {
+        $line = [['ledger_account_id' => $this->ledger('5301')->id, 'amount' => '100']];
+        $bpv = fn (Account $from, string $cheque, ?string $error = null) => $this->save(['type' => 'BPV', 'account_id' => $from->id, 'cheque_no' => $cheque, 'lines' => $line], $error);
+
+        $bpv($this->bank, '', 'cheque_no');
+        $first = $bpv($this->bank, 'CHQ 500');
+        // The same reference again on the same account, with other spacing and capitals.
+        $this->post(route('vouchers.store'), $this->asForm(['type' => 'BPV', 'voucher_date' => '2026-11-10', 'narration' => 'Rent', 'account_id' => $this->bank->id, 'cheque_no' => ' chq 500 ', 'lines' => $line]))
+            ->assertSessionHasErrors(['cheque_no' => "Cheque or reference chq 500 is already used on {$first->number} from HBL."]);
+        // The "Record expense" shortcut becomes a BPV for a bank account, so the same rules apply.
+        $this->save(['type' => 'EXPENSE', 'account_id' => $this->bank->id, 'cheque_no' => '', 'lines' => $line], 'cheque_no');
+        // Another bank account has its own cheque book.
+        $this->assertNotNull($bpv($this->moneyAccount('UBL', 'Bank', '1000'), 'CHQ 500'));
+        // Editing the voucher itself keeps its own number.
+        $this->put(route('vouchers.update', $first), ['voucher_date' => '2026-11-10', 'account_id' => $this->bank->id, 'cheque_no' => 'CHQ 500', 'narration' => 'Rent', 'lines' => $line])
+            ->assertSessionHasNoErrors();
+        // A cancelled payment frees its number.
+        $this->act($first, 'cancel', ['reason' => 'Cheque spoiled'])->assertSessionHas('success');
+        $this->assertNotNull($bpv($this->bank, 'CHQ 500'));
+        // Cash payments have no cheque.
+        $this->assertNotNull($this->save(['type' => 'CPV', 'account_id' => $this->cash->id, 'cheque_no' => '', 'lines' => $line]));
+    }
+
+    public function test_the_form_says_the_related_party_is_for_reference_only(): void
+    {
+        $this->get(route('vouchers.create', ['type' => 'BPV']))->assertOk()
+            ->assertSee('Related party')->assertSee('reference only')->assertSee('data-paid-to', false)->assertSee('data-party', false)
+            ->assertSee(route('supplier-payments.create'), false)->assertSee(route('receipts.create'), false);
     }
 
     public function test_amount_in_words(): void

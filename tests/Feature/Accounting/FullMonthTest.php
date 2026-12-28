@@ -26,7 +26,7 @@ class FullMonthTest extends TestCase
 
     private function voucher(array $data): void
     {
-        $this->post(route('vouchers.store'), $this->asForm($data))->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->post(route('vouchers.store'), $this->asForm($data + ['narration' => 'Month test', 'cheque_no' => uniqid('CHQ-')]))->assertSessionHasNoErrors()->assertSessionMissing('error');
         $this->postDocument('vouchers', Voucher::query()->latest('id')->first());
     }
 

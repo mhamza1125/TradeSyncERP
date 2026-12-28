@@ -3,6 +3,7 @@
 <html lang="en">
 <head><title>Payslips {{ $run->monthName() }}</title>@include('exports.partials._pdf-head')</head>
 <body>
+@include('exports.partials._pdf-watermark', ['status' => $run->doc_status])
 @include('exports.partials._pdf-company-footer')
 @foreach($lines as $line)
 <div @if(! $loop->last) style="page-break-after:always" @endif>

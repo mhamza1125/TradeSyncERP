@@ -40,13 +40,12 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-4">
-                            <label class="form-label">Role Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name"
+                            <label class="form-label" for="roleName">Role Name <span class="text-danger">*</span></label><x-ts.help id="roleName_help" text="Must be unique and cannot match a system role name." />
+                            <input type="text" name="name" id="roleName" aria-describedby="roleName_help"
                                    class="form-control @error('name') is-invalid @enderror"
                                    placeholder="e.g. Quality Inspector"
                                    value="{{ old('name') }}" required>
                             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            <small class="text-muted">Must be unique. Cannot match a system role name.</small>
                         </div>
                     </div>
                 </div>

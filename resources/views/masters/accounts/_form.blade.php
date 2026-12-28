@@ -8,7 +8,7 @@
                 <div class="row">
                     <input type="hidden" name="account_type" id="accountTypeInput"
                            value="{{ old('account_type', $account->account_type ?? (($account->bank_id ?? null) ? 'Bank' : 'Cash')) }}">
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 mb-3">
                         <label class="form-label">Account Name <span class="text-danger">*</span></label>
                         <input type="text" name="account_name"
                                class="form-control @error('account_name') is-invalid @enderror"
@@ -16,9 +16,9 @@
                                value="{{ old('account_name', $account->account_name ?? '') }}">
                         @error('account_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Bank <small class="text-muted">(leave blank for Cash account)</small></label>
-                        <select name="bank_id" id="bankSelect" class="form-select @error('bank_id') is-invalid @enderror">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="bankSelect">Bank</label><x-ts.help id="bankSelect_help" text="Pick a bank for a Bank Account; leave blank for a Cash account." />
+                        <select name="bank_id" id="bankSelect" class="form-select @error('bank_id') is-invalid @enderror" aria-describedby="bankSelect_help">
                             <option value="">— Cash Account —</option>
                             @foreach($banks as $b)
                             <option value="{{ $b->id }}" @selected(old('bank_id', $account->bank_id ?? '') == $b->id)>
@@ -26,19 +26,17 @@
                             </option>
                             @endforeach
                         </select>
-                        <small class="text-muted">Selecting a bank marks this as a Bank Account; leaving blank marks it as Cash.</small>
                         @error('bank_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4" id="accountNumberRow" style="{{ old('bank_id', $account->bank_id ?? '') ? '' : 'display:none;' }}">
-                        <label class="form-label">Account Number <span class="text-danger" id="accountNumberRequired">*</span></label>
+                    <div class="col-md-6 col-lg-4 mb-3" id="accountNumberRow" style="{{ old('bank_id', $account->bank_id ?? '') ? '' : 'display:none;' }}">
+                        <label class="form-label">Account Number <span class="text-danger" id="accountNumberRequired">*</span></label><x-ts.help text="Required for bank accounts. Accounts may share a name but not a number." />
                         <input type="text" name="account_number"
                                class="form-control @error('account_number') is-invalid @enderror"
                                placeholder="e.g. 0123-456789-01"
                                value="{{ old('account_number', $account->account_number ?? '') }}">
-                        <small class="text-muted">Required for bank accounts. Multiple accounts can share the same name but differ by number.</small>
                         @error('account_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Currency</label>
                         <select name="currency" class="form-select @error('currency') is-invalid @enderror">
                             <option value="">— Select Currency —</option>
@@ -50,12 +48,11 @@
                         </select>
                         @error('currency')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Overdraft limit</label>
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <label class="form-label">Overdraft limit</label><x-ts.help text="Bank accounts only: how far below zero the bank allows. Cash never goes below zero." />
                         <input type="number" step="0.01" min="0" name="overdraft_limit"
                                class="form-control @error('overdraft_limit') is-invalid @enderror"
                                value="{{ old('overdraft_limit', $account->overdraft_limit ?? '0.00') }}">
-                        <small class="text-muted">Bank accounts only: how far below zero the bank lets it go. Cash can never go below zero.</small>
                         @error('overdraft_limit')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 </div>

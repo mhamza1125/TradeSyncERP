@@ -3,187 +3,85 @@
 @section('title', 'Employee Record: ' . $employee->employee_name . ' - TradeSyncERP')
 
 @section('content')
-<div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Employee Record</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('masters.employees.index') }}">Employee Record</a></li>
-                <li class="breadcrumb-item">{{ $employee->employee_name }}</li>
+<x-ts.page :title="$employee->employee_name" :status="$employee->status ? 'Active' : 'Inactive'" :crumbs="['Employee Record' => route('masters.employees.index'), $employee->employee_name]">
+    <x-slot:actions>
+        @can('employees.edit')
+        <a href="{{ route('masters.employees.edit', $employee) }}" class="btn btn-primary"><i class="feather-edit-3 me-2"></i>Edit</a>
+        @endcan
+        <div class="dropdown">
+            <button class="btn btn-light-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('masters.employees.export-single-pdf', $employee) }}" target="_blank"><i class="feather-download me-2"></i>Export PDF</a></li>
+                @can('employees.delete')
+                <li><hr class="dropdown-divider"></li>
+                <li><form action="{{ route('masters.employees.destroy', $employee) }}" method="POST" onsubmit="return confirm('Delete this employee?')">
+                    @csrf @method('DELETE')
+                    <button class="dropdown-item text-danger" type="submit"><i class="feather-trash-2 me-2"></i>Delete employee</button>
+                </form></li>
+                @endcan
             </ul>
         </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i><span>Back</span>
-                    </a>
-                </div>
-                <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
-                    <a href="{{ route('masters.employees.index') }}" class="btn btn-light-brand">
-                        <i class="feather-arrow-left me-2"></i><span>Back</span>
-                    </a>
-                    <a href="{{ route('masters.employees.export-single-pdf', $employee) }}" class="btn btn-light-brand" target="_blank">
-                        <i class="feather-download me-2"></i><span>Export PDF</span>
-                    </a>
-                    @can('employees.edit')
-                    <a href="{{ route('masters.employees.edit', $employee) }}" class="btn btn-primary">
-                        <i class="feather-edit me-2"></i><span>Edit</span>
-                    </a>
-                    @endcan
+    </x-slot:actions>
+
+    @php
+        $facts = [
+            'Department' => $employee->department,
+            'Designation' => $employee->designation,
+            'Employee type' => $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : null,
+            'Phone' => $employee->phone ? new \Illuminate\Support\HtmlString('<a href="tel:'.e($employee->phone).'">'.e($employee->phone).'</a>') : null,
+            'Joining date' => $employee->joining_date?->format('d M Y'),
+            'Leaving date' => $employee->leaving_date?->format('d M Y'),
+        ];
+        if ($employee->visibleBasic() !== null) {
+            $facts['Basic salary'] = number_format($employee->visibleBasic(), 2);
+        }
+    @endphp
+    <div class="card"><div class="card-body">
+        <x-ts.facts :items="$facts" />
+    </div></div>
+
+    @includeWhen($mayView, 'masters.employees._salary')
+
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-header"><h5 class="card-title">Leave this year</h5></div>
+                <div class="card-body p-0"><div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Type</th><th class="text-end">Entitled</th><th class="text-end">Used</th><th class="text-end">Left</th></tr></thead>
+                        <tbody>
+                        @forelse($balances as $b)
+                            <tr><td>{{ $b['type']->name }}</td><td class="text-end">{{ (float) bcadd($b['entitled'], $b['adjusted'], 1) }}</td><td class="text-end">{{ (float) $b['used'] }}</td><td class="text-end fw-semibold">{{ (float) $b['left'] }}</td></tr>
+                        @empty
+                            <x-ts.empty :cols="4" text="No leave types are set up." />
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header"><h5 class="card-title">Activity</h5></div>
+                <div class="card-body">
+                    @php $activities = $employee->activities ?? collect(); @endphp
+                    @forelse($activities as $activity)
+                        <div @class(['mb-3' => ! $loop->last])>
+                            <div class="fw-semibold">{{ $activity->description }}</div>
+                            <small class="text-muted">by {{ optional($activity->causer)->name ?? 'System' }} — {{ $activity->created_at->diffForHumans() }}</small>
+                        </div>
+                    @empty
+                        <p class="text-muted mb-0">No activity recorded yet.</p>
+                    @endforelse
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="main-content">
-        @include('partials.flash-messages')
-
-        <div class="row">
-            <div class="col-xxl-4 col-xl-5">
-                <div class="card stretch stretch-full">
-                    <div class="card-body">
-                        <div class="mb-4 text-center">
-                            <div class="wd-100 ht-100 mx-auto mb-3 avatar-text avatar-lg bg-soft-teal text-teal fs-2 rounded-circle d-flex align-items-center justify-content-center">
-                                {{ strtoupper(substr($employee->employee_name, 0, 2)) }}
-                            </div>
-                            <a href="javascript:void(0);" class="fs-14 fw-bold d-block">{{ $employee->employee_name }}</a>
-                            <span class="fs-12 fw-normal text-muted d-block">{{ $employee->designation }}</span>
-                            <span class="fs-12 fw-normal text-muted d-block">{{ $employee->department }}</span>
-                            @if($employee->employee_type)
-                                <span class="badge bg-soft-info text-info mt-2">{{ ucfirst(strtolower($employee->employee_type)) }}</span>
-                            @endif
-                            @if($employee->status)
-                                <span class="badge bg-soft-success text-success mt-2">Active</span>
-                            @else
-                                <span class="badge bg-soft-danger text-danger mt-2">Inactive</span>
-                            @endif
-                        </div>
-                        <ul class="list-unstyled mb-4">
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted fw-medium hstack gap-3"><i class="feather-phone"></i>Phone</span>
-                                <a href="tel:{{ $employee->phone }}">{{ $employee->phone }}</a>
-                            </li>
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted fw-medium hstack gap-3"><i class="feather-calendar"></i>Joined</span>
-                                <span>{{ $employee->joining_date?->format('d M Y') ?? '—' }}</span>
-                            </li>
-                            @if($employee->visibleBasic() !== null)
-                            <li class="hstack justify-content-between mb-0">
-                                <span class="text-muted fw-medium hstack gap-3"><i class="feather-dollar-sign"></i>Basic Salary</span>
-                                <span class="fw-semibold">{{ number_format($employee->visibleBasic(), 2) }}</span>
-                            </li>
-                            @endif
-                        </ul>
-                        <div class="d-flex gap-2 pt-4">
-                            @can('employees.delete')
-                            <form action="{{ route('masters.employees.destroy', $employee) }}" method="POST"
-                                  class="w-50" onsubmit="return confirm('Delete this employee?')">
-                                @csrf @method('DELETE')
-                                <button class="w-100 btn btn-light-brand" type="submit">
-                                    <i class="feather-trash-2 me-2"></i>Delete
-                                </button>
-                            </form>
-                            @endcan
-                            @can('employees.edit')
-                            <a href="{{ route('masters.employees.edit', $employee) }}" class="w-50 btn btn-primary">
-                                <i class="feather-edit me-2"></i>Edit
-                            </a>
-                            @endcan
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xxl-8 col-xl-7">
-                <div class="card border-top-0">
-                    <div class="card-header p-0">
-                        <ul class="nav nav-tabs flex-wrap w-100 text-center customers-nav-tabs" role="tablist">
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link active" data-bs-toggle="tab" data-bs-target="#empOverview" role="tab">Overview</a>
-                            </li>
-                            @if($mayView)
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="#salary" class="nav-link" data-bs-toggle="tab" data-bs-target="#salary" role="tab">Salary</a>
-                            </li>
-                            @endif
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#empLeave" role="tab">Leave</a>
-                            </li>
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#empActivity" role="tab">Activity Log</a>
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="tab-content">
-                        <div class="tab-pane fade show active p-4" id="empOverview" role="tabpanel">
-                            <div class="mb-4 d-flex align-items-center justify-content-between">
-                                <h5 class="fw-bold mb-0">Employee Details:</h5>
-                                @can('employees.edit')
-                                <a href="{{ route('masters.employees.edit', $employee) }}" class="btn btn-sm btn-light-brand">Edit</a>
-                                @endcan
-                            </div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Employee Name:</div><div class="col-sm-7 fw-semibold">{{ $employee->employee_name }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Department:</div><div class="col-sm-7 fw-semibold">{{ $employee->department }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Designation:</div><div class="col-sm-7 fw-semibold">{{ $employee->designation }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Employee Type:</div><div class="col-sm-7 fw-semibold">{{ $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Phone:</div><div class="col-sm-7 fw-semibold">{{ $employee->phone }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Joining Date:</div><div class="col-sm-7 fw-semibold">{{ $employee->joining_date?->format('d M Y') ?? '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Leaving Date:</div><div class="col-sm-7 fw-semibold">{{ $employee->leaving_date?->format('d M Y') ?? '—' }}</div></div>
-                            <div class="row g-0"><div class="col-sm-5 text-muted">Status:</div><div class="col-sm-7">
-                                @if($employee->status)
-                                    <span class="badge bg-soft-success text-success">Active</span>
-                                @else
-                                    <span class="badge bg-soft-danger text-danger">Inactive</span>
-                                @endif
-                            </div></div>
-                        </div>
-                        @includeWhen($mayView, 'masters.employees._salary')
-                        <div class="tab-pane fade p-4" id="empLeave" role="tabpanel">
-                            <h5 class="fw-bold mb-3">Leave this year</h5>
-                            <table class="table mb-0"><thead><tr><th>Type</th><th class="text-end">Entitled</th><th class="text-end">Used</th><th class="text-end">Left</th></tr></thead><tbody>
-                            @forelse($balances as $b)
-                                <tr><td>{{ $b['type']->name }}</td><td class="text-end">{{ (float) bcadd($b['entitled'], $b['adjusted'], 1) }}</td><td class="text-end">{{ (float) $b['used'] }}</td><td class="text-end fw-semibold">{{ (float) $b['left'] }}</td></tr>
-                            @empty <x-ts.empty :cols="4" text="No leave types are set up." />
-                            @endforelse
-                            </tbody></table>
-                        </div>
-
-                        <div class="tab-pane fade p-4" id="empActivity" role="tabpanel">
-                            <h5 class="fw-bold mb-4">Activity Log:</h5>
-                            @php $activities = $employee->activities ?? collect(); @endphp
-                            @forelse($activities as $activity)
-                            <div class="d-flex gap-3 mb-4">
-                                <div class="avatar-text avatar-sm bg-soft-teal text-teal flex-shrink-0"><i class="feather-activity"></i></div>
-                                <div>
-                                    <div class="fw-semibold">{{ $activity->description }}</div>
-                                    <small class="text-muted">by {{ optional($activity->causer)->name ?? 'System' }} — {{ $activity->created_at->diffForHumans() }}</small>
-                                </div>
-                            </div>
-                            @empty
-                            <p class="text-muted text-center py-4">No activity recorded yet.</p>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Attachment Panel --}}
-        @include('partials.attachment-panel', [
-            'attachEntity'     => $employee,
-            'attachEntityType' => 'employees',
-            'attachLabel'      => 'Employee Documents',
-        ])
-    </div>
-</div>
+    @include('partials.attachment-panel', [
+        'attachEntity'     => $employee,
+        'attachEntityType' => 'employees',
+        'attachLabel'      => 'Employee Documents',
+    ])
+</x-ts.page>
 @endsection
-
-@push('scripts')
-<script src="{{ asset('assets/js/finance.js') }}?v={{ @filemtime(public_path('assets/js/finance.js')) }}"></script>
-<script>
-// Open the tab named in the address, e.g. after saving a salary.
-if (location.hash === '#salary') { document.querySelector('[data-bs-target="#salary"]')?.click(); }
-</script>
-@endpush

@@ -7,7 +7,7 @@
     $class = $kind === 'severity'
         ? match ($key) { 'critical' => 'critical', 'major' => 'major', 'minor' => 'minor', default => 'neutral' }
         : match ($key) {
-            'pass', 'complete', 'completed', 'paid', 'active', 'posted', 'approved', 'open' => 'pass',
+            'pass', 'complete', 'completed', 'done', 'paid', 'active', 'posted', 'approved', 'open' => 'pass',
             'fail', 'failed', 'rejected', 'void', 'voided', 'reversed', 'overdue' => 'fail',
             'conditional' => 'conditional',
             're-inspection' => 'reinspection',

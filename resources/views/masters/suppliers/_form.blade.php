@@ -4,27 +4,27 @@
             <div class="card-header"><h5 class="card-title">Supplier Information</h5></div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-12 col-lg-6 mb-3">
                         <label class="form-label">Supplier Name <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control @error('name') is-invalid @enderror"
                                placeholder="Supplier / factory name" value="{{ old('name', $supplier->name ?? '') }}">
                         @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">City</label>
                         <input type="text" name="city" class="form-control @error('city') is-invalid @enderror"
                                value="{{ old('city', $supplier->city ?? '') }}">
                         @error('city')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Country</label>
                         <input type="text" name="country" class="form-control @error('country') is-invalid @enderror"
                                value="{{ old('country', $supplier->country ?? '') }}">
                         @error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-12 mb-4">
+                    <div class="col-12 mb-3">
                         <label class="form-label">Address</label>
-                        <textarea name="address" rows="3" class="form-control @error('address') is-invalid @enderror"
+                        <textarea name="address" rows="2" class="form-control @error('address') is-invalid @enderror"
                                   placeholder="Full address">{{ old('address', $supplier->address ?? '') }}</textarea>
                         @error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>

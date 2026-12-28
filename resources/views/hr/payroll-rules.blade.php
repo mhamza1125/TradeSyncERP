@@ -31,13 +31,12 @@
                 <x-ts.field name="rules[{{ $rule }}]" :label="$label" type="select" :options="$shifts" :empty="$company ? 'None: lateness is not counted' : $above" :value="$value" :help="$help" data-native />
             @elseif($spec === 'days')
                 @php $chosen = old('rules.weekly_off', $value === '' ? [] : explode(',', $value)); @endphp
-                <div class="col-md-8 mb-3"><span class="form-label d-block">{{ $label }}</span>
+                <div class="col-md-8 mb-3"><span class="form-label d-block">{{ $label }}@if(! $company)<x-ts.help :text="$above.' (leave all empty to keep it)'" />@endif</span>
                     <div class="d-flex flex-wrap gap-3">
                     @foreach([...$rulesClass::DAYS, 'none' => 'None'] as $d => $day)
                         <div class="form-check"><input class="form-check-input" type="checkbox" name="rules[weekly_off][]" value="{{ $d }}" id="off{{ $d }}" @checked(in_array((string) $d, array_map('strval', (array) $chosen), true))><label class="form-check-label" for="off{{ $d }}">{{ $day }}</label></div>
                     @endforeach
                     </div>
-                    @if(! $company)<small class="text-muted">{{ $above }} (leave all empty to keep it)</small>@endif
                     @error('rules.weekly_off')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
             @elseif(is_string(array_key_first($spec)))

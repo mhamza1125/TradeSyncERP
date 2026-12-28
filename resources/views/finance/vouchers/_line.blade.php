@@ -4,7 +4,7 @@
         <option value="">— Choose —</option>
         @foreach($ledgers as $id => $label)<option value="{{ $id }}" @selected((string) ($line['ledger_account_id'] ?? '') === (string) $id)>{{ $label }}</option>@endforeach
     </select>@if($err('ledger_account_id'))<div class="invalid-feedback d-block">{{ $err('ledger_account_id') }}</div>@endif</td>
-    <td><select name="lines[{{ $i }}][party]" class="form-select" aria-label="Customer, supplier or employee">
+    <td><select name="lines[{{ $i }}][party]" class="form-select" aria-label="Related party (reference only)" data-party>
         <option value="">—</option>
         @foreach($parties as $group => $options)<optgroup label="{{ $group }}">
             @foreach($options as $key => $name)<option value="{{ $key }}" @selected(($line['party'] ?? '') === $key)>{{ $name }}</option>@endforeach

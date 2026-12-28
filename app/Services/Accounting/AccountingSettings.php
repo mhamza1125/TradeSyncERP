@@ -71,8 +71,27 @@ class AccountingSettings
         return $this->get('base_currency');
     }
 
-    public function secondApproverRequired(): bool
+    /** What a second approver can be switched on or off for (Accounting settings → Approvals). */
+    public const APPROVALS = [
+        'vouchers' => 'Vouchers (payments, receipts, journals)',
+        'customer-invoices' => 'Customer invoices',
+        'credit-notes' => 'Credit notes',
+        'supplier-bills' => 'Supplier bills',
+        'payroll' => 'Payroll',
+        'leaves' => 'Leave requests',
+    ];
+
+    /**
+     * Must someone other than the person who entered or last changed it approve this kind of
+     * document? Each kind has its own switch ("approval.{kind}"); a kind never saved falls back to
+     * the old company-wide switch, so nothing changes until the settings page is saved.
+     */
+    public function secondApproverRequired(?string $for = null): bool
     {
+        if ($for !== null && ($own = $this->get("approval.{$for}")) !== null) {
+            return $own === '1';
+        }
+
         return $this->get('require_second_approver') === '1';
     }
 

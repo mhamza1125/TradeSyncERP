@@ -46,7 +46,7 @@ class LeaveService
                 throw new AccountingException("This request is already {$request->status}.");
             }
             if ($approve) {
-                if ($this->settings->secondApproverRequired() && $request->created_by === $by->id) {
+                if ($this->settings->secondApproverRequired('leaves') && $request->created_by === $by->id) {
                     throw new AccountingException('Someone else must approve this: you entered it.');
                 }
                 [$from, $to] = [$request->from_date->toDateString(), $request->to_date->toDateString()];

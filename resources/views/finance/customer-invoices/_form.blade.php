@@ -5,7 +5,7 @@
         'po_invoice_no' => $i->po_invoice_no, 'item_date' => $i->item_date?->toDateString(), 'amount' => $i->amount])->all() ?: [[]]);
 @endphp
 <div class="card"><div class="card-body"><div class="row">
-    <div class="col-md-5 mb-3">
+    <div class="col-md-5 col-lg-4 mb-3">
         <label class="form-label" for="invoiceCustomer">Customer <span class="text-danger">*</span></label>
         <select name="customer_id" id="invoiceCustomer" class="form-select @error('customer_id') is-invalid @enderror" required>
             <option value="">— Choose —</option>
@@ -15,13 +15,13 @@
         </select>
         @error('customer_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
-    <x-ts.field name="currency_code" id="invoiceCurrency" type="select" label="Currency" :options="$currencies" :value="$inv?->currency_code ?? $base" required col="col-6 col-md-3" />
-    <x-ts.field name="exchange_rate" id="invoiceRate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$inv?->exchange_rate" col="col-6 col-md-4" :help="$base.' for one unit. Not printed on the invoice.'" />
-    <x-ts.field name="invoice_date" type="date" label="Invoice date" :value="$inv?->invoice_date ?? $today" required col="col-6 col-md-3" />
-    <x-ts.field name="due_date" type="date" label="Due date" :value="$inv?->due_date" col="col-6 col-md-3" />
-    <x-ts.field name="bank_id" type="select" label="Bank printed on the invoice" :options="$banks->mapWithKeys(fn ($b) => [$b->id => trim($b->bank_name.' '.$b->account_number)])" empty="— None —" :value="$inv?->bank_id" col="col-md-6" />
-    <x-ts.field name="remarks" type="textarea" label="Remarks" :value="$inv?->remarks" col="col-md-8" />
-    <x-ts.field name="is_opening" type="check" label="Opening invoice from before the start date" :value="$inv?->is_opening" col="col-md-4" />
+    <x-ts.field name="currency_code" id="invoiceCurrency" type="select" label="Currency" :options="$currencies" :value="$inv?->currency_code ?? $base" required col="col-6 col-md-3 col-lg-2" />
+    <x-ts.field name="exchange_rate" id="invoiceRate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$inv?->exchange_rate" col="col-6 col-md-4 col-lg-2" :help="$base.' for one unit; not printed.'" />
+    <x-ts.field name="invoice_date" type="date" label="Invoice date" :value="$inv?->invoice_date ?? $today" required col="col-6 col-md-3 col-lg-2" />
+    <x-ts.field name="due_date" type="date" label="Due date" :value="$inv?->due_date" col="col-6 col-md-3 col-lg-2" />
+    <x-ts.field name="bank_id" type="select" label="Bank printed on the invoice" :options="$banks->mapWithKeys(fn ($b) => [$b->id => trim($b->bank_name.' '.$b->account_number)])" empty="— None —" :value="$inv?->bank_id" col="col-md-6 col-lg-4" />
+    <x-ts.field name="remarks" type="textarea" label="Remarks" :value="$inv?->remarks" col="col-md-8 col-lg-5" rows="1" />
+    <x-ts.field name="is_opening" type="check" label="Opening invoice from before the start date" :value="$inv?->is_opening" col="col-md-4 col-lg-3" />
 </div></div></div>
 
 <div class="card">

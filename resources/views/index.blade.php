@@ -58,7 +58,7 @@
     <!--! ================================================================ !-->
     <!--! [Start] Main Content !-->
     <!--! ================================================================ !-->
-    <main class="nxl-container" id="main-content" tabindex="-1">
+    <main class="nxl-container ts-dense" id="main-content" tabindex="-1">
         @yield('content')
     </main>
     <!--! ================================================================ !-->

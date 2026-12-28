@@ -2,7 +2,7 @@
      no flexbox, grid or CSS variables. Colours mirror the web tokens in public/assets/css/brand.css.
      Include inside <style> … </style>, then @include the _brand-header and _brand-footer partials
      right after <body>, and opt in to page numbers with <meta name="pdf-page-numbers" content="1">. --}}
-@page { size: A4 portrait; margin: 27mm 15mm 22mm 15mm; }
+@page { margin: 27mm 15mm 22mm 15mm; } /* size: the controller's setPaper() */
 
 body {
     font-family: DejaVu Sans, sans-serif;
@@ -23,10 +23,10 @@ body {
 .bh-logo img { height: 7mm; width: auto; }
 .bh-company-name { font-size: 10pt; font-weight: bold; color: #171717; }
 .bh-doc { text-align: right; width: 60mm; }
-.bh-doc-title { font-size: 7.5pt; font-weight: bold; color: #00699A; text-transform: uppercase; letter-spacing: 0.4px; }
+.bh-doc-title { font-size: 7.5pt; font-weight: bold; color: #004E73; text-transform: uppercase; letter-spacing: 0.4px; }
 .bh-doc-number { font-size: 9.5pt; font-weight: bold; color: #171717; }
 .bh-company-details { font-size: 7pt; color: #5B6470; margin-top: 1.5mm; white-space: nowrap; overflow: hidden; }
-.bh-rule { border-bottom: 1.5pt solid #01AEEF; margin-top: 1.5mm; }
+.bh-rule { border-bottom: 1.5pt solid #004E73; margin-top: 1.5mm; }
 
 /* Running footer (every page). The right-hand 32mm stays empty: PdfPageNumberService draws
    "Page N of M" there (28pt above the bottom edge). */

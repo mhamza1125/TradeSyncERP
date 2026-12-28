@@ -3,354 +3,179 @@
 @section('title', 'Sample: ' . $sample->sample_code . ' - TradeSyncERP')
 
 @section('content')
-<div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Samples</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('samples.index') }}">Samples</a></li>
-                <li class="breadcrumb-item">{{ $sample->sample_code }}</li>
+<x-ts.page :title="$sample->sample_code" :status="$sample->computedStatus()" :crumbs="['Samples' => route('samples.index'), $sample->sample_code]">
+    <x-slot:actions>
+        @can('samples.edit')
+        <a href="{{ route('samples.edit', $sample) }}" class="btn btn-primary"><i class="feather-edit-3 me-2"></i>Edit</a>
+        @endcan
+        <div class="dropdown">
+            <button class="btn btn-light-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('samples.export-pdf', $sample) }}" target="_blank"><i class="feather-download me-2"></i>Export PDF</a></li>
+                @can('samples.delete')
+                <li><hr class="dropdown-divider"></li>
+                <li><form action="{{ route('samples.destroy', $sample) }}" method="POST" onsubmit="return confirm('Delete this sample?')">
+                    @csrf @method('DELETE')
+                    <button class="dropdown-item text-danger" type="submit"><i class="feather-trash-2 me-2"></i>Delete sample</button>
+                </form></li>
+                @endcan
             </ul>
         </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i><span>Back</span>
-                    </a>
-                </div>
-                <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
-                    <a href="{{ route('samples.index') }}" class="btn btn-light-brand">
-                        <i class="feather-arrow-left me-2"></i><span>Back</span>
-                    </a>
-                    <a href="{{ route('samples.export-pdf', $sample) }}" class="btn btn-light-brand" target="_blank">
-                        <i class="feather-download me-2"></i><span>Export PDF</span>
-                    </a>
-                    @can('samples.edit')
-                    <a href="{{ route('samples.edit', $sample) }}" class="btn btn-primary">
-                        <i class="feather-edit me-2"></i><span>Edit</span>
-                    </a>
-                    @endcan
-                </div>
-            </div>
+    </x-slot:actions>
+
+    @php
+        $galleryImages = $sample->attachments->where('attachment_type', 'gallery');
+        $documents     = $sample->attachments->where('attachment_type', 'document');
+        $totalQty      = $sample->variations->sum('quantity');
+    @endphp
+
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="card stretch stretch-full"><div class="card-body">
+                <x-ts.facts :wide="['Remarks']" :items="[
+                    'Product name' => $sample->product_name,
+                    'Article / style no' => $sample->article,
+                    'Customer' => $sample->customer?->display_name,
+                    'Brand' => $sample->customer?->brand,
+                    'Category' => $sample->category->category_name,
+                    'Total quantity' => $totalQty,
+                    'Receive date' => \Carbon\Carbon::parse($sample->receive_date)->format('d M Y'),
+                    'Sample reference' => $sample->sample_reference,
+                    'Company stripe no' => $sample->company_stripe_number,
+                    'Customer stripe no' => $sample->customer_stripe_number,
+                    'Alert days' => $sample->alert_days,
+                    'Remarks' => $sample->remarks,
+                ]" />
+            </div></div>
         </div>
-    </div>
-
-    <div class="main-content">
-        @include('partials.flash-messages')
-
-        @php
-            $computedStatus = $sample->computedStatus();
-            $statusColor    = $computedStatus === 'In Testing' ? 'warning' : 'primary';
-        @endphp
-
-        <div class="row">
-            {{-- Summary Card --}}
-            <div class="col-xxl-4 col-xl-5">
-                <div class="card stretch stretch-full">
-                    <div class="card-body">
-                        <div class="text-center mb-4">
-                            @if($sample->main_image)
-                            <img src="{{ Storage::url($sample->main_image) }}"
-                                 alt="{{ $sample->sample_code }}"
-                                 class="rounded-circle border mb-3"
-                                 style="width:80px;height:80px;object-fit:cover;">
-                            @else
-                            <div class="avatar-text avatar-lg bg-soft-primary text-primary fs-3 rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
-                                <i class="feather-package"></i>
-                            </div>
-                            @endif
-                            <div class="fs-16 fw-bold">{{ $sample->sample_code }}</div>
-                            <div class="text-muted">{{ $sample->product_name }}</div>
-                            <div class="mt-2">
-                                <span class="badge bg-soft-{{ $statusColor }} text-{{ $statusColor }}">
-                                    {{ $computedStatus }}
-                                </span>
-                            </div>
-                        </div>
-                        <ul class="list-unstyled mb-4">
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted hstack gap-3"><i class="feather-users"></i>Customer</span>
-                                <span class="fw-semibold">{{ $sample->customer?->display_name ?? '—' }}</span>
-                            </li>
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted hstack gap-3"><i class="feather-tag"></i>Brand</span>
-                                <span>{{ $sample->customer?->brand ?? '—' }}</span>
-                            </li>
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted hstack gap-3"><i class="feather-grid"></i>Category</span>
-                                <span>{{ $sample->category->category_name }}</span>
-                            </li>
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted hstack gap-3"><i class="feather-hash"></i>Quantity</span>
-                                <span class="fw-semibold">{{ $sample->variations->sum('quantity') }}</span>
-                            </li>
-                            <li class="hstack justify-content-between mb-3">
-                                <span class="text-muted hstack gap-3"><i class="feather-calendar"></i>Received</span>
-                                <span>{{ \Carbon\Carbon::parse($sample->receive_date)->format('d M Y') }}</span>
-                            </li>
-                            @if($sample->sample_reference)
-                            <li class="hstack justify-content-between mb-0">
-                                <span class="text-muted hstack gap-3"><i class="feather-anchor"></i>Sample Ref</span>
-                                <span>{{ $sample->sample_reference }}</span>
-                            </li>
-                            @endif
-                        </ul>
-                        <div class="d-flex gap-2 pt-4">
-                            @can('samples.delete')
-                            <form action="{{ route('samples.destroy', $sample) }}" method="POST"
-                                  class="w-50" onsubmit="return confirm('Delete this sample?')">
-                                @csrf @method('DELETE')
-                                <button class="w-100 btn btn-light-brand" type="submit">
-                                    <i class="feather-trash-2 me-2"></i>Delete
-                                </button>
-                            </form>
-                            @endcan
-                            @can('samples.edit')
-                            <a href="{{ route('samples.edit', $sample) }}" class="w-50 btn btn-primary">
-                                <i class="feather-edit me-2"></i>Edit
+        <div class="col-xl-4">
+            <div class="card stretch stretch-full">
+                <div class="card-header"><h5 class="card-title">Images and documents</h5></div>
+                <div class="card-body">
+                    @if($sample->main_image)
+                        <a href="{{ Storage::url($sample->main_image) }}" target="_blank">
+                            <img src="{{ Storage::url($sample->main_image) }}" alt="{{ $sample->sample_code }}" class="img-fluid rounded border mb-3" style="max-height:220px;object-fit:cover;width:100%;">
+                        </a>
+                    @endif
+                    @if($galleryImages->count())
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach($galleryImages as $img)
+                            <a href="{{ Storage::url($img->file_path) }}" target="_blank">
+                                <img src="{{ Storage::url($img->file_path) }}" alt="{{ $img->title }}" class="img-thumbnail" style="max-height:80px;">
                             </a>
-                            @endcan
+                            @endforeach
                         </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Detail Tabs --}}
-            <div class="col-xxl-8 col-xl-7">
-                <div class="card border-top-0">
-                    <div class="card-header p-0">
-                        <ul class="nav nav-tabs flex-wrap w-100 text-center customers-nav-tabs" role="tablist">
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link active" data-bs-toggle="tab" data-bs-target="#sampleOverview" role="tab">Details</a>
+                    @endif
+                    @if($documents->count())
+                        <ul class="list-unstyled mb-0">
+                            @foreach($documents as $doc)
+                            <li class="d-flex align-items-center gap-2 mb-2">
+                                <i class="feather-file text-muted"></i>
+                                <a href="{{ Storage::url($doc->file_path) }}" target="_blank">{{ $doc->title }}</a>
+                                <small class="text-muted">{{ $doc->humanFileSize() }}</small>
                             </li>
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#sampleMovements" role="tab">Movements</a>
-                            </li>
-                            <li class="nav-item flex-fill border-top" role="presentation">
-                                <a href="javascript:void(0);" class="nav-link" data-bs-toggle="tab" data-bs-target="#sampleInspections" role="tab">Inspections</a>
-                            </li>
+                            @endforeach
                         </ul>
-                    </div>
-                    <div class="tab-content">
-                        {{-- Details Tab --}}
-                        <div class="tab-pane fade show active p-4" id="sampleOverview" role="tabpanel">
-                            <div class="mb-4 d-flex align-items-center justify-content-between">
-                                <h5 class="fw-bold mb-0">Sample Details:</h5>
-                            </div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Sample Code:</div><div class="col-sm-7 fw-semibold">{{ $sample->sample_code }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Product Name:</div><div class="col-sm-7 fw-semibold">{{ $sample->product_name }}</div></div>
-                            @if($sample->article)
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Article / Style No:</div><div class="col-sm-7 fw-semibold">{{ $sample->article }}</div></div>
-                            @endif
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Customer:</div><div class="col-sm-7 fw-semibold">{{ $sample->customer?->display_name ?? '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Brand:</div><div class="col-sm-7 fw-semibold">{{ $sample->customer?->brand ?? '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Category:</div><div class="col-sm-7 fw-semibold">{{ $sample->category->category_name }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Total Quantity:</div><div class="col-sm-7 fw-semibold">{{ $sample->variations->sum('quantity') }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Receive Date:</div><div class="col-sm-7 fw-semibold">{{ \Carbon\Carbon::parse($sample->receive_date)->format('d M Y') }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Sample Reference:</div><div class="col-sm-7 fw-semibold">{{ $sample->sample_reference ?? '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Company Stripe Number:</div><div class="col-sm-7 fw-semibold">{{ $sample->company_stripe_number ?? '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Customer Stripe Number:</div><div class="col-sm-7 fw-semibold">{{ $sample->customer_stripe_number ?? '—' }}</div></div>
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Alert Days:</div><div class="col-sm-7 fw-semibold">{{ $sample->alert_days }}</div></div>
-                            @if($sample->remarks)
-                            <div class="row g-0 mb-3"><div class="col-sm-5 text-muted">Remarks:</div><div class="col-sm-7">{{ $sample->remarks }}</div></div>
-                            @endif
-
-                            {{-- Variations --}}
-                            @if($sample->variations->count())
-                            <hr class="my-4">
-                            <h6 class="fw-bold mb-3">Color / Size / Quantity Breakdown:</h6>
-                            <div class="table-responsive">
-                                <table class="table table-sm table-bordered mb-0">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Color</th>
-                                            <th>Size</th>
-                                            <th class="text-end">Qty</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($sample->variations as $i => $v)
-                                        <tr>
-                                            <td class="text-muted">{{ $i + 1 }}</td>
-                                            <td>{{ optional($v->color)->name ?? '—' }}</td>
-                                            <td>{{ optional($v->size)->name ?? '—' }}</td>
-                                            <td class="text-end fw-semibold">{{ $v->quantity }}</td>
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                    <tfoot>
-                                        <tr class="table-light">
-                                            <td colspan="3" class="fw-bold text-end">Total:</td>
-                                            <td class="fw-bold text-end">{{ $sample->variations->sum('quantity') }}</td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                            @endif
-
-                            {{-- Attachments --}}
-                            @php
-                                $galleryImages = $sample->attachments->where('attachment_type', 'gallery');
-                                $documents     = $sample->attachments->where('attachment_type', 'document');
-                            @endphp
-                            @if($galleryImages->count() || $documents->count())
-                            <hr class="my-4">
-                            <h6 class="fw-bold mb-3">Attachments:</h6>
-                            @if($galleryImages->count())
-                            <p class="text-muted small mb-2">Gallery Images</p>
-                            <div class="d-flex flex-wrap gap-2 mb-3">
-                                @foreach($galleryImages as $img)
-                                <a href="{{ Storage::url($img->file_path) }}" target="_blank">
-                                    <img src="{{ Storage::url($img->file_path) }}" alt="{{ $img->title }}"
-                                         class="img-thumbnail" style="max-height:80px;">
-                                </a>
-                                @endforeach
-                            </div>
-                            @endif
-                            @if($documents->count())
-                            <p class="text-muted small mb-2">Documents</p>
-                            <ul class="list-unstyled mb-0">
-                                @foreach($documents as $doc)
-                                <li class="d-flex align-items-center gap-2 mb-2">
-                                    <i class="feather-file text-muted"></i>
-                                    <a href="{{ Storage::url($doc->file_path) }}" target="_blank">{{ $doc->title }}</a>
-                                    <small class="text-muted">{{ $doc->humanFileSize() }}</small>
-                                </li>
-                                @endforeach
-                            </ul>
-                            @endif
-                            @endif
-                        </div>
-
-                        {{-- Movements Tab --}}
-                        <div class="tab-pane fade p-4" id="sampleMovements" role="tabpanel">
-                            <div class="mb-3 d-flex align-items-center justify-content-between">
-                                <h5 class="fw-bold mb-0">Movement History
-                                    <span class="badge bg-soft-secondary text-secondary ms-1">{{ $sample->movements->count() }}</span>
-                                </h5>
-                                @can('sample-movements.index')
-                                <a href="{{ route('samples.movements.index', $sample) }}" class="btn btn-sm btn-light-brand">
-                                    <i class="feather-list me-1"></i> View All
-                                </a>
-                                @endcan
-                            </div>
-                            @if($sample->movements->count())
-                            <div class="table-responsive">
-                                <table class="table table-sm table-hover mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Issue Date</th>
-                                            <th>Assigned To</th>
-                                            <th>Expected Return</th>
-                                            <th>Status</th>
-                                            <th>Remarks</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($sample->movements->take(5) as $m)
-                                        @php $mc = ['Issued'=>'primary','Returned'=>'success','Overdue'=>'danger']; @endphp
-                                        <tr>
-                                            <td>{{ $m->issue_date->format('d M Y') }}</td>
-                                            <td>
-                                                <span class="badge bg-soft-secondary text-secondary">{{ $m->assigned_to_type }}</span>
-                                            </td>
-                                            <td>{{ $m->expected_return_date?->format('d M Y') ?? '—' }}</td>
-                                            <td>
-                                                <span class="badge bg-soft-{{ $mc[$m->status] ?? 'secondary' }} text-{{ $mc[$m->status] ?? 'secondary' }}">
-                                                    {{ $m->status }}
-                                                </span>
-                                            </td>
-                                            <td class="text-muted">{{ Str::limit($m->remarks, 40) ?? '—' }}</td>
-                                            <td>
-                                                @can('sample-movements.index')
-                                                <a href="{{ route('movements.show', $m) }}" class="text-primary" title="View"><i class="feather-eye"></i></a>
-                                                @endcan
-                                            </td>
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            @if($sample->movements->count() > 5)
-                            <div class="text-center mt-2">
-                                <a href="{{ route('samples.movements.index', $sample) }}" class="small text-primary">View all {{ $sample->movements->count() }} movements &rarr;</a>
-                            </div>
-                            @endif
-                            @else
-                            <div class="text-center py-4 text-muted">
-                                <i class="feather-send fs-2 d-block mb-2"></i>
-                                <p class="mb-0">No movements recorded for this sample.</p>
-                            </div>
-                            @endif
-                        </div>
-
-                        {{-- Inspections Tab --}}
-                        <div class="tab-pane fade p-4" id="sampleInspections" role="tabpanel">
-                            <div class="mb-3 d-flex align-items-center justify-content-between">
-                                <h5 class="fw-bold mb-0">Inspection History
-                                    <span class="badge bg-soft-secondary text-secondary ms-1">{{ $sample->inspections->count() }}</span>
-                                </h5>
-                                @can('inspections.index')
-                                <a href="{{ route('inspections.index') }}" class="btn btn-sm btn-light-brand">
-                                    <i class="feather-list me-1"></i> View All
-                                </a>
-                                @endcan
-                            </div>
-                            @if($sample->inspections->count())
-                            <div class="table-responsive">
-                                <table class="table table-sm table-hover mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Report #</th>
-                                            <th>Date</th>
-                                            <th>Runs</th>
-                                            <th>Status</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($sample->inspections->take(5) as $ins)
-                                        @php $ic = ['Pass'=>'success','Fail'=>'danger','Pending'=>'warning','N/A'=>'secondary','Conditional'=>'warning','Re-Inspection'=>'danger']; @endphp
-                                        <tr>
-                                            <td class="fw-semibold">{{ $ins->report_number }}</td>
-                                            <td>{{ $ins->inspection_date->format('d M Y') }}</td>
-                                            <td>{{ $ins->runs->count() }} run(s)</td>
-                                            <td>
-                                                <span class="badge bg-soft-{{ $ic[$ins->overall_status] ?? 'secondary' }} text-{{ $ic[$ins->overall_status] ?? 'secondary' }}">
-                                                    {{ $ins->overall_status }}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                @can('inspections.index')
-                                                <a href="{{ route('inspections.show', $ins) }}" class="text-primary" title="View"><i class="feather-eye"></i></a>
-                                                @endcan
-                                            </td>
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            @if($sample->inspections->count() > 5)
-                            <div class="text-center mt-2">
-                                <a href="{{ route('inspections.index') }}" class="small text-primary">View all {{ $sample->inspections->count() }} inspections &rarr;</a>
-                            </div>
-                            @endif
-                            @else
-                            <div class="text-center py-4 text-muted">
-                                <i class="feather-clipboard fs-2 d-block mb-2"></i>
-                                <p class="mb-0">No inspections recorded for this sample.</p>
-                            </div>
-                            @endif
-                        </div>
-
-                    </div>
+                    @endif
+                    @if(! $sample->main_image && ! $galleryImages->count() && ! $documents->count())
+                        <p class="text-muted mb-0">No images or documents.</p>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
-</div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="card-title">Color / size breakdown</h5></div>
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th style="width:48px">#</th><th>Color</th><th>Size</th><th class="text-end" style="width:120px">Qty</th></tr></thead>
+                <tbody>
+                @forelse($sample->variations as $i => $v)
+                    <tr>
+                        <td class="text-muted">{{ $i + 1 }}</td>
+                        <td>{{ optional($v->color)->name ?? '—' }}</td>
+                        <td>{{ optional($v->size)->name ?? '—' }}</td>
+                        <td class="text-end fw-semibold">{{ $v->quantity }}</td>
+                    </tr>
+                @empty
+                    <x-ts.empty :cols="4" text="No variations." />
+                @endforelse
+                </tbody>
+                @if($sample->variations->count())
+                <tfoot><tr><td colspan="3" class="fw-bold text-end">Total</td><td class="fw-bold text-end">{{ $totalQty }}</td></tr></tfoot>
+                @endif
+            </table>
+        </div></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title">Movement history ({{ $sample->movements->count() }})</h5>
+            @can('sample-movements.index')
+            <a href="{{ route('samples.movements.index', $sample) }}" class="btn btn-sm btn-light-brand">View all</a>
+            @endcan
+        </div>
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>Issue date</th><th>Assigned to</th><th>Expected return</th><th>Status</th><th>Remarks</th><th class="text-end"></th></tr></thead>
+                <tbody>
+                @forelse($sample->movements->take(5) as $m)
+                    <tr>
+                        <td>{{ $m->issue_date->format('d M Y') }}</td>
+                        <td>{{ $m->assigned_to_type }}</td>
+                        <td>{{ $m->expected_return_date?->format('d M Y') ?? '—' }}</td>
+                        <td><x-status-chip :status="$m->status" /></td>
+                        <td class="text-muted">{{ Str::limit($m->remarks, 40) ?: '—' }}</td>
+                        <td class="text-end">
+                            @can('sample-movements.index')
+                            <a href="{{ route('movements.show', $m) }}" class="text-primary" title="View"><i class="feather-eye"></i></a>
+                            @endcan
+                        </td>
+                    </tr>
+                @empty
+                    <x-ts.empty :cols="6" text="No movements recorded for this sample." />
+                @endforelse
+                </tbody>
+            </table>
+        </div></div>
+        @if($sample->movements->count() > 5)
+        <div class="card-footer text-center"><a href="{{ route('samples.movements.index', $sample) }}" class="small">View all {{ $sample->movements->count() }} movements &rarr;</a></div>
+        @endif
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title">Inspection history ({{ $sample->inspections->count() }})</h5>
+            @can('inspections.index')
+            <a href="{{ route('inspections.index') }}" class="btn btn-sm btn-light-brand">View all</a>
+            @endcan
+        </div>
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>Report #</th><th>Date</th><th class="text-end">Runs</th><th>Status</th><th class="text-end"></th></tr></thead>
+                <tbody>
+                @forelse($sample->inspections->take(5) as $ins)
+                    <tr>
+                        <td class="fw-semibold">{{ $ins->report_number }}</td>
+                        <td>{{ $ins->inspection_date->format('d M Y') }}</td>
+                        <td class="text-end">{{ $ins->runs->count() }}</td>
+                        <td><x-status-chip :status="$ins->overall_status" /></td>
+                        <td class="text-end">
+                            @can('inspections.index')
+                            <a href="{{ route('inspections.show', $ins) }}" class="text-primary" title="View"><i class="feather-eye"></i></a>
+                            @endcan
+                        </td>
+                    </tr>
+                @empty
+                    <x-ts.empty :cols="5" text="No inspections recorded for this sample." />
+                @endforelse
+                </tbody>
+            </table>
+        </div></div>
+        @if($sample->inspections->count() > 5)
+        <div class="card-footer text-center"><a href="{{ route('inspections.index') }}" class="small">View all {{ $sample->inspections->count() }} inspections &rarr;</a></div>
+        @endif
+    </div>
+</x-ts.page>
 @endsection

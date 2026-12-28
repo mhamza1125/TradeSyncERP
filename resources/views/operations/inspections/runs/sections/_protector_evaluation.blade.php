@@ -9,7 +9,7 @@
 
 <div class="row g-3">
     <div class="col-lg-4">
-        <label class="form-label fw-semibold">Evaluation Result <span class="text-danger">*</span></label>
+        <label class="form-label fw-semibold">Evaluation Result <span class="text-danger">*</span> <x-ts.help text="Overall protective gear evaluation outcome." /></label>
         <div>
             @include('operations.inspections.runs.sections._result_toggle', [
                 'name'    => "sections[{$runSection->id}][data][evaluation_result]",
@@ -18,7 +18,6 @@
                 'labels'  => ['pass' => 'Pass', 'fail' => 'Fail', 'partial' => 'Partial'],
             ])
         </div>
-        <small class="text-muted d-block mt-1">Overall protective gear evaluation outcome.</small>
     </div>
 
     <div class="col-lg-4">

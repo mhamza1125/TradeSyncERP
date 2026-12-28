@@ -54,9 +54,11 @@ class SaveVoucherRequest extends PermissionRequest
             'amount' => $contra ? self::money() : ['prohibited'],
             'to_amount' => $contra ? self::money(false) : ['prohibited'],
             'paid_to' => ['nullable', 'string', 'max:255'],
-            'cheque_no' => ['nullable', 'string', 'max:100'],
+            // A bank payment is matched to the bank statement by its cheque or transfer reference.
+            'cheque_no' => [$type === 'BPV' ? 'required' : 'nullable', 'string', 'max:100'],
             'cheque_date' => ['nullable', 'date_format:Y-m-d'],
-            'narration' => [$journal ? 'required' : 'nullable', 'string', 'max:1000'],
+            // Every payment, receipt and journal says why the money moved; a contra between our own accounts may leave it out.
+            'narration' => [$contra ? 'nullable' : 'required', 'string', 'max:1000'],
             'lines' => $contra ? ['array', 'max:0'] : ['required', 'array', $journal && $type === 'JV' ? 'min:2' : 'min:1', 'max:200'],
             'lines.*.ledger_account_id' => ['required', 'integer', 'exists:ledger_accounts,id'],
             'lines.*.amount' => $journal || $contra ? ['prohibited'] : self::money(),
@@ -77,7 +79,8 @@ class SaveVoucherRequest extends PermissionRequest
 
     public function messages(): array
     {
-        return ['voucher_date.before_or_equal' => 'The date can\'t be in the future.', 'lines.required' => 'Enter at least one line.', 'lines.min' => 'Enter at least :min lines.'];
+        return ['voucher_date.before_or_equal' => 'The date can\'t be in the future.', 'lines.required' => 'Enter at least one line.', 'lines.min' => 'Enter at least :min lines.',
+            'narration.required' => 'Enter a description: what was this money for?', 'cheque_no.required' => 'Enter the cheque or transfer reference: a bank payment is matched to the bank statement by it.'];
     }
 
     public function after(): array
@@ -95,6 +98,9 @@ class SaveVoucherRequest extends PermissionRequest
             };
             if ($needed && $account->account_type !== $needed) {
                 $validator->errors()->add('account_id', "A {$type} needs a ".strtolower($needed).' account.');
+            }
+            if ($type === 'BPV' && $account && ($used = Voucher::chequeUsedOn($account->id, (string) $this->input('cheque_no'), $this->route('voucher')?->id))) {
+                $validator->errors()->add('cheque_no', "Cheque or reference {$this->input('cheque_no')} is already used on {$used->number} from {$account->account_name}.");
             }
             if ($account && $type !== 'CONTRA' && $account->currency !== $base && ! $this->filled('exchange_rate')) {
                 $validator->errors()->add('exchange_rate', "Enter the exchange rate: {$account->account_name} is in {$account->currency}.");

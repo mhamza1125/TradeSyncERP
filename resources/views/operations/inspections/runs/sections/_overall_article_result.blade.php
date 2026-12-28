@@ -59,13 +59,13 @@
 
     {{-- Required to finish when the assessment differs from the calculated decision --}}
     <div class="col-12" id="assessment-reason-row-{{ $secId }}" style="{{ ($differs || $reason !== '') ? '' : 'display:none' }}">
-        <label class="form-label fw-semibold fs-12" for="assessment-reason-{{ $secId }}">Reason the assessment differs <span class="text-danger">*</span></label>
+        <label class="form-label fw-semibold fs-12" for="assessment-reason-{{ $secId }}">Reason the assessment differs <span class="text-danger">*</span> <x-ts.help id="assessment-reason-{{ $secId }}_help" text="Needed to finish the run while your assessment differs from the calculated decision." /></label>
         <textarea name="sections[{{ $secId }}][data][assessment_reason]"
                   id="assessment-reason-{{ $secId }}"
+                  aria-describedby="assessment-reason-{{ $secId }}_help"
                   rows="2" maxlength="2000"
                   class="form-control form-control-sm"
                   placeholder="Why your assessment differs from the calculated decision (printed on the report)…">{{ $reason }}</textarea>
-        <div class="form-text fs-11">Needed to finish the run while your assessment differs from the calculated decision.</div>
     </div>
 
     <div class="col-12">

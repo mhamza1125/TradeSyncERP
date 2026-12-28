@@ -69,7 +69,6 @@
                             <h5 class="card-title mb-0">
                                 Samples <span class="text-danger">*</span>
                             </h5>
-                            <small class="text-muted">Search and add samples one by one.</small>
                         </div>
                         <div class="card-body">
                             @error('items')
@@ -112,28 +111,28 @@
                         </div>
                         <div class="card-body">
                             <div class="row">
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 col-lg-3 mb-3">
                                     <label class="form-label">Issue Date <span class="text-danger">*</span></label>
                                     <input type="date" name="issue_date"
                                            class="form-control @error('issue_date') is-invalid @enderror"
                                            value="{{ old('issue_date', now()->toDateString()) }}" required>
                                     @error('issue_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 col-lg-3 mb-3">
                                     <label class="form-label">Expected Return Date</label>
                                     <input type="date" name="expected_return_date"
                                            class="form-control @error('expected_return_date') is-invalid @enderror"
                                            value="{{ old('expected_return_date') }}">
                                     @error('expected_return_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 col-lg-3 mb-3">
                                     <label class="form-label">Order Number</label>
                                     <input type="text" name="order_number"
                                            class="form-control @error('order_number') is-invalid @enderror"
                                            placeholder="Optional" value="{{ old('order_number') }}">
                                     @error('order_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-lg-6 mb-4">
+                                <div class="col-md-6 col-lg-3 mb-3">
                                     <label class="form-label">Inspection Type</label>
                                     <select name="inspection_type_id" class="form-select @error('inspection_type_id') is-invalid @enderror">
                                         <option value="">— Not Specified —</option>
@@ -162,9 +161,8 @@
                     <div class="card mb-4">
                         <div class="card-header d-flex align-items-center justify-content-between">
                             <h5 class="card-title mb-0">
-                                Recipient <span class="text-danger">*</span>
+                                Recipient <span class="text-danger">*</span> <x-ts.help text="Who received the samples." />
                             </h5>
-                            <small class="text-muted">Who received the samples</small>
                         </div>
                         <div class="card-body">
                             <div class="mb-3">
@@ -239,8 +237,7 @@
                     @unless($preselectedRun)
                     <div class="card mb-4">
                         <div class="card-header d-flex align-items-center justify-content-between">
-                            <h5 class="card-title mb-0">Inspection Link</h5>
-                            <small class="text-muted">(optional)</small>
+                            <h5 class="card-title mb-0">Inspection Link <x-ts.help text="Selecting a run auto-fills the assigned employees." /></h5>
                         </div>
                         <div class="card-body">
                             <select name="inspection_run_id" id="inspectionRunSelect"
@@ -253,7 +250,6 @@
                                 </option>
                                 @endforeach
                             </select>
-                            <div class="form-text">Selecting a run auto-fills assigned employees.</div>
                             @error('inspection_run_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>
@@ -263,11 +259,10 @@
                     <div class="card mb-4">
                         <div class="card-header"><h5 class="card-title mb-0">Alert</h5></div>
                         <div class="card-body">
-                            <label class="form-label">Alert Days Before Return</label>
+                            <label class="form-label">Alert Days Before Return <x-ts.help text="Notify this many days before the expected return date." /></label>
                             <input type="number" name="alert_days" min="1"
                                    class="form-control @error('alert_days') is-invalid @enderror"
                                    placeholder="e.g. 3" value="{{ old('alert_days') }}">
-                            <div class="form-text">Notify this many days before the expected return date.</div>
                             @error('alert_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>

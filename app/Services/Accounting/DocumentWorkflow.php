@@ -79,7 +79,19 @@ class DocumentWorkflow
 
     public function canApprove(Model $doc, User $user): bool
     {
-        return ! $this->settings->secondApproverRequired() || ! in_array($user->id, [$doc->created_by, $doc->updated_by], false);
+        return ! $this->settings->secondApproverRequired(self::typeOf($doc)) || ! in_array($user->id, [$doc->created_by, $doc->updated_by], false);
+    }
+
+    /** The DOCUMENTS key of a document (also its approvals setting), or null for another model. */
+    public static function typeOf(Model $doc): ?string
+    {
+        foreach (self::DOCUMENTS as $type => $d) {
+            if ($doc instanceof $d['model']) {
+                return $type;
+            }
+        }
+
+        return null;
     }
 
     public static function poster(Model $doc): DocumentPoster

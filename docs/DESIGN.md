@@ -160,6 +160,8 @@ The theme's dark rules re-colour some utilities with higher-specificity `!import
 **Rules:**
 - Reset with `body, body *`, never `*`. A bare `*` also resets dompdf's page box: the old run PDF's fixed header and footer never printed because of it.
 - Light tints with dark text and a border, never white text on dark fills (print and grayscale safe).
+- **Print palette (2026-12-29), every PDF:** one accent, `#004E73` (primary-dark), for document titles, section headings and table rules; neutral greys for the rest (ink `#1F2328`, muted `#5B6470`, rule `#D0D7DE`, hairline `#E5E7EB`, fill `#F3F4F6`). Table headings: grey fill, dark uppercase text, accent rule under them. No cyan rules and no light-blue fills on paper. The title band (`.doc-banner`) is white with an accent rule, not a dark block. Defined in `_pdf-head`; templates do not set their own colours.
+- **Customer invoice** (`customer-invoice-pdf`) order: title and invoice facts → Bill to / From → items → notes beside the totals → Terms (Company Settings default terms) → payment details beside the signature and the closing line, pinned to the foot of the last page (`position:absolute; bottom:0`, with an in-flow spacer of the same height so long invoices push it to a new page instead of overlapping).
 - Body text 9 pt minimum; labels and chips 7–7.5 pt.
 - Table headers repeat on each page (`thead { display: table-header-group }`); rows and label/value rows don't split (`page-break-inside: avoid`); headings use `page-break-after: avoid`.
 - Photos sit in fixed 3-column tables (`table-layout: fixed`), with images capped at 150 px high and 100% of the cell. The caption is the row label plus a number, never the file name.

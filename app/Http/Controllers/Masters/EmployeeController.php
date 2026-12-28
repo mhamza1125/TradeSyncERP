@@ -65,7 +65,6 @@ class EmployeeController extends Controller
 
         // Salary figures only for those who may see them.
         $mayView = auth()->user()->can('salary-figures.view');
-        $salaryHistory = $mayView ? $employee->salaryRunLines()->with('salaryRun')->orderByDesc('id')->get() : collect();
         $salaries = $mayView ? $employee->salaries()->with('allowances.type', 'creator')->get() : collect();
         $employeeLoans = $mayView ? $employee->loans()->with('voucher')->latest('loan_date')->latest('id')->get() : collect();
         $loanBalances = $loans->balances($employeeLoans->pluck('id')->all());
@@ -73,7 +72,7 @@ class EmployeeController extends Controller
         $balances = $leaves->balances($employee, $settings->today());
         $allowanceTypes = AllowanceType::active()->orderBy('name')->pluck('name', 'id');
 
-        return view('masters.employees.show', compact('employee', 'mayView', 'salaryHistory', 'salaries', 'balances', 'allowanceTypes', 'employeeLoans', 'loanBalances', 'payrollLines'));
+        return view('masters.employees.show', compact('employee', 'mayView', 'salaries', 'balances', 'allowanceTypes', 'employeeLoans', 'loanBalances', 'payrollLines'));
     }
 
     public function edit(Employee $employee)

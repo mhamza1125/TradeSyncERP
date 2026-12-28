@@ -7,7 +7,7 @@
     .totals-box { width: 55%; margin-left: auto; border-collapse: collapse; margin-top: 12px; }
     .totals-box td { padding: 4px 8px; font-size: 9pt; border-bottom: 1px solid #e9ecef; }
     .totals-box td:last-child { text-align: right; font-weight: bold; }
-    .totals-box .grand-row td { font-size: 11pt; font-weight: bold; color: #1a3560; border-top: 2px solid #1a3560; border-bottom: none; background: #eef2ff; }
+    .totals-box .grand-row td { font-size: 11pt; font-weight: bold; color: #004E73; border-top: 2px solid #004E73; border-bottom: none; background: #F3F4F6; }
     .paid-row td { color: #155724; }
     .due-row td  { color: #721c24; }
 </style>
@@ -33,28 +33,15 @@
     </table>
 </div>
 
-{{-- Order Details --}}
-<div class="info-section" style="margin-bottom:16px;">
-    <h3>Order Details</h3>
-    <table class="info-grid" style="width:50%;">
-        <tr>
-            <td class="info-label">PO Number</td>
-            <td class="info-value">{{ $purchaseOrder->po_number }}</td>
-        </tr>
-        <tr>
-            <td class="info-label">PO Date</td>
-            <td class="info-value">{{ $purchaseOrder->po_date->format('d M Y') }}</td>
-        </tr>
-        <tr>
-            <td class="info-label">Supplier</td>
-            <td class="info-value">{{ $purchaseOrder->supplier?->name ?? '—' }}</td>
-        </tr>
-    </table>
-</div>
+@include('exports.partials._pdf-facts', ['cols' => 3, 'wide' => ['Remarks'], 'items' => [
+    'Supplier' => $purchaseOrder->supplier?->name ?? '—',
+    'PO date' => $purchaseOrder->po_date->format('d M Y'),
+    'Items' => $purchaseOrder->items->count().' line'.($purchaseOrder->items->count() !== 1 ? 's' : ''),
+    'Remarks' => $purchaseOrder->remarks,
+]])
 
 {{-- Line Items --}}
-<div class="info-section">
-    <h3>Items</h3>
+<div class="section-heading">Items</div>
     <table class="data-table data-table-fixed">
         <thead>
             <tr>
@@ -79,7 +66,6 @@
             @endforelse
         </tbody>
     </table>
-</div>
 
 {{-- Totals --}}
 <table class="totals-box">
@@ -88,13 +74,6 @@
         <td>{{ number_format($purchaseOrder->total_amount, 2) }}</td>
     </tr>
 </table>
-
-@if($purchaseOrder->remarks)
-<div class="info-section" style="margin-top:14px;">
-    <h3>Remarks</h3>
-    <p style="font-size:8.5pt; color:#424242;">{{ $purchaseOrder->remarks }}</p>
-</div>
-@endif
 
 </body>
 </html>

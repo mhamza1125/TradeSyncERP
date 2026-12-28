@@ -25,56 +25,24 @@
     </table>
 </div>
 
-<table class="two-col">
-    <tr>
-        <td>
-            <div class="info-section">
-                <h3>Sample Details</h3>
-                <table class="info-grid">
-                    <tr><td class="info-label">Sample Code</td><td class="info-value">{{ $sample->sample_code }}</td></tr>
-                    <tr><td class="info-label">Product Name</td><td class="info-value">{{ $sample->product_name ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Article</td><td class="info-value">{{ $sample->article ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Reference</td><td class="info-value">{{ $sample->sample_reference ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Category</td><td class="info-value">{{ $sample->category->category_name ?? '—' }}</td></tr>
-                    <tr>
-                        <td class="info-label">Status</td>
-                        <td class="info-value">
-                            @php
-                                $cs = $sample->computedStatus();
-                                $sc = $cs === 'In Testing' ? 'warning' : 'primary';
-                            @endphp
-                            <span class="badge badge-{{ $sc }}">{{ $cs }}</span>
-                        </td>
-                    </tr>
-                    <tr><td class="info-label">Receive Date</td><td class="info-value">{{ $sample->receive_date->format('d M Y') }}</td></tr>
-                    <tr><td class="info-label">Alert Days</td><td class="info-value">{{ $sample->alert_days ?? '—' }} days</td></tr>
-                </table>
-            </div>
-        </td>
-        <td>
-            <div class="info-section">
-                <h3>Parties</h3>
-                <table class="info-grid">
-                    <tr><td class="info-label">Customer</td><td class="info-value">{{ $sample->customer?->display_name ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Supplier</td><td class="info-value">{{ $sample->supplier?->name ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Source</td><td class="info-value">{{ $sample->source ?? '—' }}</td></tr>
-                </table>
-            </div>
-            <div class="info-section">
-                <h3>Storage</h3>
-                <table class="info-grid">
-                    <tr><td class="info-label">Location</td><td class="info-value">{{ $sample->physical_location ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Rack</td><td class="info-value">{{ $sample->rack ?? '—' }}</td></tr>
-                    <tr><td class="info-label">Position</td><td class="info-value">{{ $sample->position ?? '—' }}</td></tr>
-                </table>
-            </div>
-        </td>
-    </tr>
-</table>
+@include('exports.partials._pdf-facts', ['wide' => ['Remarks'], 'items' => [
+    'Article' => $sample->article,
+    'Reference' => $sample->sample_reference,
+    'Category' => $sample->category?->category_name,
+    'Status' => $sample->computedStatus(),
+    'Receive date' => $sample->receive_date->format('d M Y'),
+    'Alert days' => $sample->alert_days ? $sample->alert_days.' days' : null,
+    'Customer' => $sample->customer?->display_name,
+    'Supplier' => $sample->supplier?->name,
+    'Source' => $sample->source,
+    'Location' => $sample->physical_location,
+    'Rack' => $sample->rack,
+    'Position' => $sample->position,
+    'Remarks' => $sample->remarks,
+]])
 
 @if($sample->variations->count())
-<div class="info-section">
-    <h3>Variations</h3>
+<div class="section-heading">Variations</div>
     <table class="data-table data-table-fixed">
         <thead>
             <tr>
@@ -101,14 +69,6 @@
             </tr>
         </tfoot>
     </table>
-</div>
-@endif
-
-@if($sample->remarks)
-<div class="info-section">
-    <h3>Remarks</h3>
-    <p style="font-size:8.5pt; color:#424242;">{{ $sample->remarks }}</p>
-</div>
 @endif
 
 </body>

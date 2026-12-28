@@ -3,147 +3,58 @@
 @section('title', $supplier->name . ' - TradeSyncERP')
 
 @section('content')
-<div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">{{ $supplier->name }}</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('masters.suppliers.index') }}">Suppliers</a></li>
-                <li class="breadcrumb-item">{{ $supplier->name }}</li>
+<x-ts.page :title="$supplier->name" :status="$supplier->status ? 'Active' : 'Inactive'" :crumbs="['Suppliers' => route('masters.suppliers.index'), $supplier->name]">
+    <x-slot:actions>
+        @can('suppliers.edit')
+        <a href="{{ route('masters.suppliers.edit', $supplier) }}" class="btn btn-primary"><i class="feather-edit-3 me-2"></i>Edit</a>
+        @endcan
+        <div class="dropdown">
+            <button class="btn btn-light-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('masters.suppliers.export-single-pdf', $supplier) }}" target="_blank"><i class="feather-download me-2"></i>Export PDF</a></li>
             </ul>
         </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
-                    <a href="{{ route('masters.suppliers.index') }}" class="btn btn-light-brand">
-                        <i class="feather-arrow-left me-2"></i><span>Back</span>
-                    </a>
-                    <a href="{{ route('masters.suppliers.export-single-pdf', $supplier) }}" class="btn btn-light-brand" target="_blank">
-                        <i class="feather-download me-2"></i><span>Export PDF</span>
-                    </a>
-                    @can('suppliers.edit')
-                    <a href="{{ route('masters.suppliers.edit', $supplier) }}" class="btn btn-primary">
-                        <i class="feather-edit me-2"></i><span>Edit</span>
-                    </a>
-                    @endcan
-                </div>
-            </div>
-        </div>
+    </x-slot:actions>
+
+    @php
+        $linkedCustomers = $supplier->customers->map(fn ($c) => $c->display_name.($c->customer_name && $c->customer_name !== $c->display_name ? ' ('.$c->customer_name.')' : ''))->implode(', ');
+    @endphp
+    <div class="card"><div class="card-body">
+        <x-ts.facts :wide="['Address', 'Remarks', 'Linked customers']" :items="[
+            'Name' => $supplier->name,
+            'City' => $supplier->city,
+            'Country' => $supplier->country,
+            'Linked customers' => $linkedCustomers,
+            'Address' => $supplier->address,
+            'Remarks' => $supplier->remarks,
+        ]" />
+    </div></div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="card-title">Samples ({{ $supplier->samples->count() }})</h5></div>
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>Sample code</th><th>Product</th><th>Customer</th><th>Status</th></tr></thead>
+                <tbody>
+                @forelse($supplier->samples as $sample)
+                    <tr>
+                        <td><a href="{{ route('samples.show', $sample) }}" class="fw-semibold">{{ $sample->sample_code }}</a></td>
+                        <td>{{ $sample->product_name }}</td>
+                        <td>{{ $sample->customer?->display_name ?? '—' }}</td>
+                        <td><x-status-chip :status="$sample->status" /></td>
+                    </tr>
+                @empty
+                    <x-ts.empty :cols="4" text="No samples linked yet." />
+                @endforelse
+                </tbody>
+            </table>
+        </div></div>
     </div>
 
-    <div class="main-content">
-        @include('partials.flash-messages')
-        <div class="row">
-            <div class="col-xl-8">
-                <div class="card mb-4">
-                    <div class="card-header"><h5 class="card-title">Supplier Details</h5></div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <div class="text-muted fs-12">Name</div>
-                                <div class="fw-semibold">{{ $supplier->name }}</div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="text-muted fs-12">City</div>
-                                <div class="fw-semibold">{{ $supplier->city ?? '—' }}</div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="text-muted fs-12">Country</div>
-                                <div class="fw-semibold">{{ $supplier->country ?? '—' }}</div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="text-muted fs-12">Status</div>
-                                <div>
-                                    @if($supplier->status)
-                                        <span class="badge bg-soft-success text-success">Active</span>
-                                    @else
-                                        <span class="badge bg-soft-danger text-danger">Inactive</span>
-                                    @endif
-                                </div>
-                            </div>
-                            @if($supplier->address)
-                            <div class="col-12">
-                                <div class="text-muted fs-12">Address</div>
-                                <div>{{ $supplier->address }}</div>
-                            </div>
-                            @endif
-                            @if($supplier->remarks)
-                            <div class="col-12">
-                                <div class="text-muted fs-12">Remarks</div>
-                                <div>{{ $supplier->remarks }}</div>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Linked Samples --}}
-                <div class="card mb-4">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="card-title mb-0">Samples ({{ $supplier->samples->count() }})</h5>
-                    </div>
-                    <div class="card-body p-0">
-                        @if($supplier->samples->count())
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead>
-                                    <tr>
-                                        <th class="ps-3">Sample Code</th>
-                                        <th>Product</th>
-                                        <th>Customer</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($supplier->samples as $sample)
-                                    <tr>
-                                        <td class="ps-3">
-                                            <a href="{{ route('samples.show', $sample) }}">{{ $sample->sample_code }}</a>
-                                        </td>
-                                        <td>{{ $sample->product_name }}</td>
-                                        <td>{{ $sample->customer?->display_name ?? '—' }}</td>
-                                        <td><span class="badge bg-soft-secondary text-secondary">{{ $sample->status }}</span></td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        @else
-                        <div class="text-center py-4 text-muted">No samples linked yet.</div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-4">
-                <div class="card">
-                    <div class="card-header"><h5 class="card-title">Linked Customers ({{ $supplier->customers->count() }})</h5></div>
-                    <div class="card-body">
-                        @forelse($supplier->customers as $customer)
-                        <div class="d-flex align-items-center mb-3">
-                            <div class="avatar-text avatar-md bg-soft-primary text-primary me-3">
-                                {{ strtoupper(substr($customer->display_name, 0, 1)) }}
-                            </div>
-                            <div>
-                                <div class="fw-semibold">{{ $customer->display_name }}</div>
-                                <small class="text-muted">{{ $customer->customer_name }}</small>
-                            </div>
-                        </div>
-                        @empty
-                        <p class="text-muted mb-0">No customers linked.</p>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Attachment Panel --}}
-        @include('partials.attachment-panel', [
-            'attachEntity'     => $supplier,
-            'attachEntityType' => 'suppliers',
-            'attachLabel'      => 'Supplier Attachments',
-        ])
-    </div>
-</div>
+    @include('partials.attachment-panel', [
+        'attachEntity'     => $supplier,
+        'attachEntityType' => 'suppliers',
+        'attachLabel'      => 'Supplier Attachments',
+    ])
+</x-ts.page>
 @endsection

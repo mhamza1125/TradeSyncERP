@@ -20,20 +20,20 @@
         @csrf
         <input type="hidden" name="kind" value="{{ $kind }}"><input type="hidden" name="party_id" value="{{ $party->id }}"><input type="hidden" name="currency" value="{{ $currency }}">
         <div class="card"><div class="card-body"><div class="row">
-            <x-ts.field name="settle_date" type="date" label="Date" :value="$today" required col="col-6 col-md-3" />
+            <x-ts.field name="settle_date" type="date" label="Date" :value="$today" required col="col-6 col-md-3 col-lg-2" />
             @if($cash)
-            <x-ts.field name="account_id" type="select" :label="($kind === 'money') === $customer ? 'Received in' : 'Paid from'" :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" empty="— Choose —" required col="col-md-5" />
-            <x-ts.field name="amount" type="money" :label="($kind === 'money' && $customer ? 'Amount the customer sent' : 'Amount').' ('.$currency.')'" required col="col-6 col-md-4" data-in />
+            <x-ts.field name="account_id" type="select" :label="($kind === 'money') === $customer ? 'Received in' : 'Paid from'" :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" empty="— Choose —" required col="col-md-5 col-lg-4" />
+            <x-ts.field name="amount" type="money" :label="($kind === 'money' && $customer ? 'Amount the customer sent' : 'Amount').' ('.$currency.')'" required col="col-6 col-md-4 col-lg-3" data-in />
             @if($foreign)<x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" required col="col-6 col-md-3" :help="$base.' for one '.$currency.', before bank charges.'" />@endif
             @if($kind === 'money' && $customer)
-            <x-ts.field name="withholding_tax" type="money" :label="'Tax withheld by the customer ('.$currency.')'" col="col-6 col-md-4" data-in help="On top of the amount sent. It becomes tax we can claim back." />
-            <x-ts.field name="deduction" type="money" :label="'Other deduction by the customer ('.$currency.')'" col="col-6 col-md-4" data-in help="Only what the customer will not pay. Leave an unpaid rest empty." />
-            <x-ts.field name="deduction_account_id" type="select" label="Deduction goes to" :options="$deductionAccounts" :value="$defaultDeduction" col="col-md-4" />
+            <x-ts.field name="withholding_tax" type="money" :label="'Tax withheld by the customer ('.$currency.')'" col="col-6 col-md-4 col-lg-3" data-in help="On top of the amount sent; we claim it back." />
+            <x-ts.field name="deduction" type="money" :label="'Other deduction by the customer ('.$currency.')'" col="col-6 col-md-4 col-lg-3" data-in help="Only what the customer will never pay, not a rest still owed." />
+            <x-ts.field name="deduction_account_id" type="select" label="Deduction goes to" :options="$deductionAccounts" :value="$defaultDeduction" col="col-md-4 col-lg-3" />
             @endif
-            <x-ts.field name="bank_charges" type="money" label="Bank charges" col="col-6 col-md-4" help="In the currency of the bank account." />
-            @if($foreign)<x-ts.field name="bank_amount" type="money" :label="$base.' on the bank statement'" col="col-6 col-md-4" help="Optional check: must agree with amount × rate and charges." />@endif
-            <x-ts.field name="cheque_no" label="Cheque or reference no." col="col-6 col-md-4" />
-            <x-ts.field name="cheque_date" type="date" label="Cheque or reference date" col="col-6 col-md-4" />
+            <x-ts.field name="bank_charges" type="money" label="Bank charges" col="col-6 col-md-4 col-lg-3" help="In the currency of the bank account." />
+            @if($foreign)<x-ts.field name="bank_amount" type="money" :label="$base.' on the bank statement'" col="col-6 col-md-4 col-lg-3" help="Optional check against amount × rate and charges." />@endif
+            <x-ts.field name="cheque_no" label="Cheque or reference no." col="col-6 col-md-4 col-lg-3" />
+            <x-ts.field name="cheque_date" type="date" label="Cheque or reference date" col="col-6 col-md-4 col-lg-3" />
             @endif
             <x-ts.field name="remarks" label="Description" col="col-12" maxlength="1000" />
         </div></div></div>

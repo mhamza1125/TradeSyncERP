@@ -1,9 +1,15 @@
-{{-- Page frame: header (title, breadcrumb, actions), flash messages, content. Finance and HR screens use it. --}}
-@props(['title', 'crumbs' => []])
+{{-- Page frame: header (title, breadcrumb, actions), flash messages, content. Finance and HR screens use it.
+     <x-slot:filters> (lists): the filter form sits behind a Filter button in the header, like the
+     Masters/Operations lists. It opens by itself when a filter is in use, and the button shows how
+     many are. Reports keep their filters on the page instead: there they define the figures. --}}
+@props(['title', 'crumbs' => [], 'status' => null])
+@php
+    $activeFilters = isset($filters) ? collect(request()->query())->except(['page', 'per_page', 'sort', 'direction'])->filter(fn ($v) => $v !== null && $v !== '' && $v !== [])->count() : 0;
+@endphp
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">{{ $title }}</h5></div>
+            <div class="page-header-title"><h5 class="m-b-10">{{ $title }}@if($status) <x-status-chip :status="$status" class="ms-2 align-middle fs-12 fw-semibold" />@endif</h5></div>
             <ul class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 @foreach($crumbs as $label => $url)
@@ -11,14 +17,28 @@
                 @endforeach
             </ul>
         </div>
-        @isset($actions)
+        @if(isset($actions) || isset($filters))
         <div class="page-header-right ms-auto">
-            <div class="d-flex align-items-center flex-wrap gap-2">{{ $actions }}</div>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                @isset($filters)
+                <button type="button" class="btn btn-light-brand position-relative" data-bs-toggle="collapse" data-bs-target="#pageFilters" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}" aria-controls="pageFilters">
+                    <i class="feather-filter me-2" aria-hidden="true"></i>Filter
+                    @if($activeFilters)<span class="badge bg-primary ms-2" title="Filters in use">{{ $activeFilters }}</span>@endif
+                </button>
+                @endisset
+                {{ $actions ?? '' }}
+            </div>
         </div>
-        @endisset
+        @endif
     </div>
     <div class="main-content">
         @include('partials.flash-messages')
+        @isset($filters)
+        <div id="pageFilters" class="collapse {{ $activeFilters ? 'show' : '' }}">
+            {{ $filters }}
+            @if($activeFilters)<div class="text-end mt-n2 mb-3"><a href="{{ url()->current() }}" class="fs-12">Clear filters</a></div>@endif
+        </div>
+        @endisset
         {{ $slot }}
     </div>
 </div>

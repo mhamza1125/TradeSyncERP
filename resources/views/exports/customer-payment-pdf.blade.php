@@ -9,18 +9,18 @@
         border: 1px solid #c8d6f0;
         border-radius: 4px;
         padding: 14px 16px;
-        background: #f8faff;
+        background: #F3F4F6;
         margin-bottom: 14px;
     }
     .amount-highlight {
         font-size: 18pt;
         font-weight: bold;
-        color: #1a3560;
+        color: #004E73;
     }
     .gain { color: #155724; }
     .loss { color: #721c24; }
     .deduct { color: #721c24; }
-    .final-row td { font-size: 11pt; font-weight: bold; color: #1a3560; border-top: 2px solid #1a3560 !important; background: #eef2ff; }
+    .final-row td { font-size: 11pt; font-weight: bold; color: #004E73; border-top: 2px solid #004E73 !important; background: #F3F4F6; }
 </style>
 </head>
 <body>
@@ -50,40 +50,14 @@
     </table>
 </div>
 
-{{-- Received From + Receipt Meta --}}
-<table class="two-col" style="margin-bottom:16px;">
-    <tr>
-        <td>
-            <p style="font-size:7.5pt; text-transform:uppercase; color:#757575; margin-bottom:4px;">Received From:</p>
-            @if($payment->customer)
-            <div style="font-size:12pt; font-weight:bold; color:#1a3560;">{{ $payment->customer->display_name }}</div>
-            @if($payment->customer->contact_person)
-            <div style="font-size:8.5pt; color:#424242;">{{ $payment->customer->contact_person }}</div>
-            @endif
-            @else
-            <div style="font-size:12pt; font-weight:bold; color:#1a3560;">Deleted Customer</div>
-            @endif
-        </td>
-        <td>
-            <table class="info-grid">
-                @if($payment->invoice_reference)
-                <tr>
-                    <td class="info-label">Invoice Reference</td>
-                    <td class="info-value">{{ $payment->invoice_reference }}</td>
-                </tr>
-                @endif
-                <tr>
-                    <td class="info-label">Account</td>
-                    <td class="info-value">{{ $payment->account->account_name ?? '—' }}</td>
-                </tr>
-                <tr>
-                    <td class="info-label">Status</td>
-                    <td class="info-value"><span class="badge badge-success">Completed</span></td>
-                </tr>
-            </table>
-        </td>
-    </tr>
-</table>
+{{-- Received from (named in the banner) and the receipt's facts --}}
+@include('exports.partials._pdf-facts', ['wide' => ['Remarks'], 'items' => [
+    'Contact person' => $payment->customer?->contact_person,
+    'Account' => $payment->account?->account_name ?? '—',
+    'Currency' => $payment->foreign_currency,
+    'Status' => 'Completed',
+    'Remarks' => $payment->remarks,
+]])
 
 {{-- FC + PKR Details --}}
 <table class="two-col">
@@ -171,13 +145,6 @@
         </td>
     </tr>
 </table>
-
-@if($payment->remarks)
-<div class="info-section" style="margin-top:14px;">
-    <h3>Remarks</h3>
-    <p style="font-size:8.5pt; color:#424242;">{{ $payment->remarks }}</p>
-</div>
-@endif
 
 </body>
 </html>

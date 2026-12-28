@@ -7,28 +7,27 @@
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Customer Name <span class="text-danger">*</span></label>
                         <input type="text" name="customer_name" class="form-control @error('customer_name') is-invalid @enderror"
                                placeholder="Full business name" value="{{ old('customer_name', $customer->customer_name ?? '') }}">
                         @error('customer_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Brand <span class="text-danger">*</span></label>
                         <input type="text" name="brand" class="form-control @error('brand') is-invalid @enderror"
                                placeholder="Brand name" value="{{ old('brand', $customer->brand ?? '') }}">
-                        <small class="text-muted">The brand this customer represents.</small>
                         @error('brand')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Contact Person <span class="text-danger">*</span></label>
                         <input type="text" name="contact_person" class="form-control @error('contact_person') is-invalid @enderror"
                                placeholder="Primary contact name" value="{{ old('contact_person', $customer->contact_person ?? '') }}">
                         @error('contact_person')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-12 mb-4">
+                    <div class="col-12 mb-3">
                         <label class="form-label">Address</label>
-                        <textarea name="address" rows="3" class="form-control @error('address') is-invalid @enderror"
+                        <textarea name="address" rows="2" class="form-control @error('address') is-invalid @enderror"
                                   placeholder="Full postal address">{{ old('address', $customer->address ?? '') }}</textarea>
                         @error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
@@ -43,9 +42,9 @@
                 <h5 class="card-title">Financial Settings</h5>
             </div>
             <div class="card-body">
-                <div class="mb-4">
-                    <label class="form-label">Currency</label>
-                    <select name="currency_id" id="customerCurrencySelect" class="form-select @error('currency_id') is-invalid @enderror">
+                <div class="mb-3">
+                    <label class="form-label" for="customerCurrencySelect">Currency</label><x-ts.help id="customerCurrencySelect_help" text="The customer's ledger and opening balance use this currency." />
+                    <select name="currency_id" id="customerCurrencySelect" class="form-select @error('currency_id') is-invalid @enderror" aria-describedby="customerCurrencySelect_help">
                         <option value="">— Select Currency —</option>
                         @foreach($currencies as $currency)
                             <option value="{{ $currency->id }}"
@@ -55,10 +54,9 @@
                             </option>
                         @endforeach
                     </select>
-                    <small class="text-muted">The customer's ledger and opening balance will use this currency.</small>
                     @error('currency_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-                <div class="mb-4">
+                <div class="mb-3">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-select @error('status') is-invalid @enderror">
                         <option value="1" @selected(old('status', $customer->status ?? 1) == 1)>Active</option>

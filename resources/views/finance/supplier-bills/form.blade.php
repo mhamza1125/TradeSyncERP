@@ -11,14 +11,14 @@
         @csrf @if($bill->exists) @method('PUT') @endif
         <div class="card"><div class="card-body"><div class="row">
             @if($order)<input type="hidden" name="purchase_order_id" value="{{ $order->id }}"><p class="text-muted">From purchase order <a href="{{ route('purchase-orders.show', $order) }}">{{ $order->po_number }}</a>.</p>@endif
-            <x-ts.field name="supplier_id" type="select" label="Supplier" :options="$suppliers" empty="— Choose —" :value="$bill->supplier_id" required col="col-md-5" help="Only suppliers we buy from. Set this on the supplier." />
-            <x-ts.field name="supplier_reference" label="Supplier's bill number" :value="$bill->supplier_reference" col="col-md-3" />
+            <x-ts.field name="supplier_id" type="select" label="Supplier" :options="$suppliers" empty="— Choose —" :value="$bill->supplier_id" required col="col-md-5 col-lg-4" help="Only suppliers we buy from (set on the supplier)." />
+            <x-ts.field name="supplier_reference" label="Supplier's bill number" :value="$bill->supplier_reference" col="col-md-3 col-lg-2" />
             <x-ts.field name="currency_code" type="select" label="Currency" :options="$currencies" :value="$bill->currency_code" required col="col-6 col-md-2" />
             <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$bill->currency_code !== $base ? $bill->exchange_rate : null" col="col-6 col-md-2" :help="'Not needed for '.$base.'.'" />
-            <x-ts.field name="bill_date" type="date" label="Bill date" :value="$bill->bill_date" required col="col-6 col-md-3" />
-            <x-ts.field name="due_date" type="date" label="Due date" :value="$bill->due_date" col="col-6 col-md-3" />
+            <x-ts.field name="bill_date" type="date" label="Bill date" :value="$bill->bill_date" required col="col-6 col-md-3 col-lg-2" />
+            <x-ts.field name="due_date" type="date" label="Due date" :value="$bill->due_date" col="col-6 col-md-3 col-lg-2" />
             <x-ts.field name="remarks" label="Remarks" :value="$bill->remarks" col="col-md-6" />
-            <x-ts.field name="is_opening" type="check" label="Opening bill from before the start date" :value="$bill->is_opening" col="col-md-6" />
+            <x-ts.field name="is_opening" type="check" label="Opening bill from before the start date" :value="$bill->is_opening" col="col-md-6 col-lg-4" />
         </div></div></div>
         <div class="card"><div class="card-header"><h5 class="card-title">Lines</h5><button type="button" class="btn btn-sm btn-light-brand" data-add-row="#billLines"><i class="feather-plus me-1"></i>Add line</button></div>
         <div class="card-body p-0">

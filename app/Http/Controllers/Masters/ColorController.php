@@ -11,7 +11,7 @@ class ColorController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:colors.index')->only(['index', 'show', 'exportPdf']);
+        $this->middleware('permission:colors.index')->only(['index', 'exportPdf']);
         $this->middleware('permission:colors.create')->only(['create', 'store']);
         $this->middleware('permission:colors.edit')->only(['edit', 'update']);
         $this->middleware('permission:colors.delete')->only('destroy');
@@ -44,13 +44,6 @@ class ColorController extends Controller
 
         return redirect()->route('masters.colors.index')
             ->with('success', 'Color created successfully.');
-    }
-
-    public function show(SampleColor $color)
-    {
-        $color->loadCount('variations');
-
-        return view('masters.colors.show', compact('color'));
     }
 
     public function edit(SampleColor $color)

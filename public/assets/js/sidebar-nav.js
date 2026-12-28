@@ -3,7 +3,8 @@
  * docs/DESIGN.md §4. No server calls; preferences live in this browser only (localStorage).
  *
  *  - Group headers (.ts-nav-group-toggle) collapse/expand their links; the choice is remembered.
- *    The group holding the current page always starts expanded.
+ *    The group holding the current page always starts expanded. A group marked
+ *    data-nav-group-default-collapsed (Settings) starts collapsed until it is opened once.
  *  - Mobile off-canvas menu (#mobile-collapse, theme class .mob-navigation-active):
  *    Escape closes it, focus moves into it when it opens and back to the toggle when it closes,
  *    Tab stays inside it while it is open. Tapping outside is handled by the theme's overlay.
@@ -16,9 +17,11 @@
     if (!nav) return;
 
     // ── 1. Collapsible groups ─────────────────────────────────────────────
-    var KEY = 'ts.nav.collapsed';
-    var collapsed = [];
+    // Groups the user closed, and groups that start closed (data-nav-group-default-collapsed) but were opened.
+    var KEY = 'ts.nav.collapsed', OPENED = 'ts.nav.opened';
+    var collapsed = [], opened = [];
     try { collapsed = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { collapsed = []; }
+    try { opened = JSON.parse(localStorage.getItem(OPENED) || '[]'); } catch (e) { opened = []; }
 
     function setGroup(header, expanded, remember) {
         var key = header.getAttribute('data-nav-group-header');
@@ -29,15 +32,18 @@
         });
         if (remember) {
             collapsed = collapsed.filter(function (k) { return k !== key; });
-            if (!expanded) collapsed.push(key);
-            try { localStorage.setItem(KEY, JSON.stringify(collapsed)); } catch (e) { /* storage unavailable */ }
+            opened = opened.filter(function (k) { return k !== key; });
+            if (!expanded) collapsed.push(key); else opened.push(key);
+            try { localStorage.setItem(KEY, JSON.stringify(collapsed)); localStorage.setItem(OPENED, JSON.stringify(opened)); } catch (e) { /* storage unavailable */ }
         }
     }
 
     nav.querySelectorAll('[data-nav-group-header]').forEach(function (header) {
         var key = header.getAttribute('data-nav-group-header');
         var isActiveGroup = header.hasAttribute('data-nav-group-active');
-        setGroup(header, isActiveGroup || collapsed.indexOf(key) === -1, false);
+        var startsClosed = header.hasAttribute('data-nav-group-default-collapsed');
+        var open = startsClosed ? opened.indexOf(key) !== -1 : collapsed.indexOf(key) === -1;
+        setGroup(header, isActiveGroup || open, false);
 
         var button = header.querySelector('.ts-nav-group-toggle');
         if (button) {

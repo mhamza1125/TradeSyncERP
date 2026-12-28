@@ -11,7 +11,7 @@ class SizeController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:sizes.index')->only(['index', 'show', 'exportPdf']);
+        $this->middleware('permission:sizes.index')->only(['index', 'exportPdf']);
         $this->middleware('permission:sizes.create')->only(['create', 'store']);
         $this->middleware('permission:sizes.edit')->only(['edit', 'update']);
         $this->middleware('permission:sizes.delete')->only('destroy');
@@ -44,13 +44,6 @@ class SizeController extends Controller
 
         return redirect()->route('masters.sizes.index')
             ->with('success', 'Size created successfully.');
-    }
-
-    public function show(SampleSize $size)
-    {
-        $size->loadCount('variations');
-
-        return view('masters.sizes.show', compact('size'));
     }
 
     public function edit(SampleSize $size)

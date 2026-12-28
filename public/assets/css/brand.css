@@ -273,15 +273,67 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
 .invalid-feedback { color: var(--ts-danger-text); font-weight: 600; }
 .form-control.is-invalid, .form-select.is-invalid { border-color: var(--ts-danger); }
 
-/* Dense forms (opt in with .ts-dense on a wrapper). The theme pads every control 12px 15px,
-   which overrides Bootstrap's -sm sizes; inside .ts-dense the -sm sizes take effect. */
-.ts-dense .form-label { font-size: var(--ts-fs-xs); margin-bottom: var(--ts-space-1); }
-.ts-dense .form-control-sm, .ts-dense .form-select-sm,
-.ts-dense .ts-wrapper.form-select-sm .ts-control {
-    padding: .32rem .55rem; font-size: var(--ts-fs-sm); min-height: 0; line-height: 1.4;
+/* Compact forms. The layout puts .ts-dense on <main>, so every screen gets them; the theme
+   pads every control 12px 15px and sets fields 1rem apart. Here controls are ~31px tall,
+   labels smaller and fields closer, so more fit on a row. Plain .form-control / .form-select
+   are enough: no -sm classes needed. Card, spacing and table rules apply inside forms only,
+   so detail pages and lists keep their look. */
+.ts-dense .form-label { font-size: var(--ts-fs-xs); margin-bottom: 3px; }
+.ts-dense .form-control, .ts-dense .form-select, .ts-dense .input-group-text {
+    padding: .34rem .6rem; font-size: var(--ts-fs-sm); min-height: 0; line-height: 1.4;
 }
-.ts-dense .form-select-sm { padding-right: 1.75rem; }
-.ts-dense .form-text { font-size: var(--ts-fs-xs); margin-top: 2px; }
+.ts-dense .form-select { padding-right: 1.75rem; background-position: right .55rem center; }
+.ts-dense textarea.form-control { min-height: 0; }
+.ts-dense .form-control-color { height: calc(1.4em + .68rem + 2px); padding: .2rem; }
+.ts-dense .ts-wrapper.form-select, .ts-dense .ts-wrapper.form-control { padding: 0; min-height: 0; }
+.ts-dense .ts-wrapper .ts-control,
+.ts-dense .ts-wrapper.form-select.single .ts-control { padding: .34rem 1.75rem .34rem .6rem; font-size: var(--ts-fs-sm); min-height: 0; line-height: 1.4; }
+.ts-dense .ts-wrapper.multi .ts-control { padding: .22rem 1.75rem .1rem .45rem; }
+.ts-dense .ts-wrapper .ts-control > input { font-size: var(--ts-fs-sm); }
+.ts-dense .form-text { font-size: var(--ts-fs-xs); margin-top: 2px; line-height: 1.35; }
+.ts-dense form .card-body { padding: var(--ts-space-3) var(--ts-space-4) var(--ts-space-1); }
+.ts-dense form .card-body.p-0 { padding: 0; }
+.ts-dense form .card-header { padding-top: .6rem; padding-bottom: .6rem; }
+.ts-dense form .row { --bs-gutter-x: .75rem; }
+.ts-dense form .row > .mb-3 { margin-bottom: .65rem !important; }
+.ts-dense form .row > .mb-4 { margin-bottom: .85rem !important; }
+/* Cards everywhere: Bootstrap pads headers and bodies 25px; a card header is a label, not a banner. */
+.ts-dense .card { --bs-card-spacer-y: 1rem; --bs-card-spacer-x: 1.15rem; --bs-card-cap-padding-y: .7rem; --bs-card-cap-padding-x: 1.15rem; margin-bottom: 1rem; }
+.ts-dense .card-header { min-height: 0; }
+.ts-dense .card-title { font-size: var(--ts-fs-md); margin-bottom: 0; }
+.ts-dense .main-content { padding-top: 1.25rem; }
+
+/* Record facts (<x-ts.facts>): label over value in a tight grid, as many columns as fit.
+   Replaces rows of separate "label / value" blocks spread across a card. */
+.ts-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .65rem 1.25rem; margin: 0; }
+.ts-facts > div { min-width: 0; }
+.ts-facts dt { font-size: var(--ts-fs-xs); font-weight: 600; color: var(--ts-muted); margin: 0 0 1px; }
+.ts-facts dd { font-size: var(--ts-fs-sm); color: var(--ts-ink); margin: 0; overflow-wrap: anywhere; }
+.ts-facts .ts-facts-wide { grid-column: 1 / -1; }
+.ts-facts dd.text-muted { color: var(--ts-muted); }
+
+/* A button in a row of fields (filter bars: "Show", "Apply") is as tall as the fields. */
+.ts-dense form .row .btn:not(.btn-sm):not(.btn-xs):not(.btn-icon) { padding-top: .5rem; padding-bottom: .5rem; }
+.ts-dense .input-group > .btn { padding-top: .34rem; padding-bottom: .34rem; }
+/* A checkbox next to labelled inputs sits level with them. */
+@media (min-width: 768px) { .ts-dense .ts-check-align { margin-top: 1.75rem; } }
+/* Lists: the theme pads every cell 15px; 10px top and bottom keeps rows readable but shows more of them. */
+.ts-dense .table-responsive .table tr td { padding-top: 10px; padding-bottom: 10px; }
+.ts-dense .table-responsive .table > thead > tr > th { padding-top: 10px; padding-bottom: 10px; }
+/* Entry tables inside a form: tight cells, no number spinners. */
+.ts-dense form .table-responsive .table tr > :is(td, th) { padding: .35rem .4rem; }
+.ts-dense form .table-responsive .table tr > :is(td, th):first-child { padding-left: var(--ts-space-4); }
+.ts-dense form .table-responsive .table tr > :is(td, th):last-child { padding-right: var(--ts-space-4); }
+.ts-dense form .table > thead > tr > th { font-size: 10.5px; }
+.ts-dense form .table input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.ts-dense form .table input[type="number"]::-webkit-inner-spin-button,
+.ts-dense form .table input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Field help: an (i) beside the label (<x-ts.help>), shown on hover, focus or tap, instead of
+   a line under the input that makes one field taller than its neighbours. */
+.ts-help { display: inline-flex; align-items: center; margin-left: 4px; padding: 0; border: 0; background: none;
+    color: var(--ts-muted); font-size: 12px; line-height: 1; vertical-align: -1px; cursor: help; }
+.ts-help:hover, .ts-help:focus-visible { color: var(--ts-primary-text); }
 
 /* Spreadsheet-style entry table (e.g. salary lines): tight cells, inputs without spinners,
    the first column pinned while scrolling sideways. */
@@ -380,6 +432,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
 .nxl-navigation { border-right: 1px solid var(--ts-border); }
 .nxl-navigation .m-header { border-bottom: 1px solid var(--ts-border); }
 .nxl-navigation .navbar-content .nxl-link { color: var(--ts-nav-link); min-height: var(--ts-touch); display: flex; align-items: center; }
+/* Compact sidebar with a mouse: 34px rows instead of 44px, tighter group headers, and a 248px
+   (not 280px) sidebar on wide screens so the page gets the room. Touch screens keep 44px rows. */
+@media (pointer: fine) {
+    .nxl-navigation .navbar-content .nxl-link { min-height: 34px; padding: 7px 14px; margin: 1px 12px; font-size: 13px; }
+    .nxl-navigation .navbar-content .nxl-submenu .nxl-link { min-height: 30px; padding: 5px 14px; margin-left: 30px !important; font-size: 12.5px; }
+    .nxl-navigation .navbar-content .nxl-micon { margin-right: 10px; }
+    .nxl-navigation .navbar-content .nxl-micon i { font-size: 15px; }
+    .nxl-navigation .nxl-caption.ts-nav-group { margin-top: 2px; }
+    .ts-nav-group-toggle { min-height: 28px; padding: 8px var(--ts-space-4) 3px 1.6rem; font-size: 10.5px; }
+}
+@media (min-width: 1200px) {
+    html:not(.minimenu) .nxl-navigation { width: 248px; }
+    html:not(.minimenu) .nxl-header, html:not(.minimenu) .page-header { left: 248px; }
+    html:not(.minimenu) .nxl-container { margin-left: 248px; }
+    html:not(.minimenu) .nxl-navigation .m-header { padding: 15px 22px; }
+}
 .nxl-navigation .navbar-content .nxl-navbar > .nxl-item.active > .nxl-link,
 .nxl-navigation .navbar-content .nxl-item.active > .nxl-link {
     color: var(--ts-on-primary-subtle); background-color: var(--ts-primary-subtle);

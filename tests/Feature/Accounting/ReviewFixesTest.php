@@ -90,7 +90,7 @@ class ReviewFixesTest extends TestCase
     public function test_an_account_on_a_draft_is_not_deleted_and_gives_a_message(): void
     {
         $account = LedgerAccount::create(['code' => '5350', 'name' => 'Courier new', 'type' => 'Expense', 'parent_id' => $this->ledger('5304')->parent_id, 'is_active' => true]);
-        $this->post(route('vouchers.store'), $this->asForm(['type' => 'CPV', 'voucher_date' => '2026-11-10', 'account_id' => $this->cash->id, 'lines' => [['ledger_account_id' => $account->id, 'amount' => '100']]]))->assertSessionHasNoErrors();
+        $this->post(route('vouchers.store'), $this->asForm(['type' => 'CPV', 'narration' => 'Courier', 'voucher_date' => '2026-11-10', 'account_id' => $this->cash->id, 'lines' => [['ledger_account_id' => $account->id, 'amount' => '100']]]))->assertSessionHasNoErrors();
         $this->delete(route('ledger-accounts.destroy', $account))->assertSessionHas('error');
         $this->assertModelExists($account);
     }
@@ -161,7 +161,7 @@ class ReviewFixesTest extends TestCase
 
         // A draft fixes the account's currency, not only a posted entry.
         $new = $this->moneyAccount('New bank', 'Bank', currency: 'USD');
-        $this->post(route('vouchers.store'), $this->asForm(['type' => 'BPV', 'voucher_date' => '2026-11-10', 'account_id' => $new->id, 'exchange_rate' => '280', 'lines' => [['ledger_account_id' => $this->ledger('5304')->id, 'amount' => '100']]]))->assertSessionHasNoErrors();
+        $this->post(route('vouchers.store'), $this->asForm(['type' => 'BPV', 'narration' => 'Travel', 'cheque_no' => 'CHQ-1', 'voucher_date' => '2026-11-10', 'account_id' => $new->id, 'exchange_rate' => '280', 'lines' => [['ledger_account_id' => $this->ledger('5304')->id, 'amount' => '100']]]))->assertSessionHasNoErrors();
         $this->expectExceptionMessage("can't change");
         $new->refresh()->update(['currency' => 'PKR']);
     }

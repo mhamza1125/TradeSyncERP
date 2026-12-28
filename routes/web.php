@@ -50,6 +50,7 @@ use App\Http\Controllers\Payroll\PayrollController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Reports\FinancialReportController;
 use App\Http\Controllers\Reports\PayrollReportController;
+use App\Http\Controllers\Reports\ReportIndexController;
 use App\Http\Controllers\Tools\AqlCalculatorController;
 use App\Http\Controllers\Tools\QcTestController;
 use Illuminate\Http\Request;
@@ -100,8 +101,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('expense-heads/{any?}', fn () => redirect()->route('ledger-accounts.index'))->where('any', '.*')->name('expense-heads.index');
         Route::resource('currencies', CurrencyController::class);
         Route::resource('banks', BankController::class);
-        Route::resource('colors', ColorController::class);
-        Route::resource('sizes', SizeController::class);
+        Route::resource('colors', ColorController::class)->except('show');
+        Route::resource('sizes', SizeController::class)->except('show');
         Route::resource('defects', DefectController::class);
     });
 
@@ -246,6 +247,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('{run}/employees', [PayrollController::class, 'addEmployees'])->name('payroll.employees.add');
         Route::post('{run}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
         Route::get('{run}/payslips', [PayrollController::class, 'payslips'])->name('payroll.payslips');
+        Route::get('{run}/sheet', [PayrollController::class, 'sheet'])->name('payroll.sheet');
     });
     Route::get('employee-loans', [EmployeeLoanController::class, 'index'])->name('employee-loans.index');
     Route::get('employee-loans/create', [EmployeeLoanController::class, 'create'])->name('employee-loans.create');
@@ -280,7 +282,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // ─── Admin ───────────────────────────────────────────────────────────────────
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::resource('users', AdminUserController::class);
+        Route::resource('users', AdminUserController::class)->except('show');
         Route::resource('roles', RoleController::class)->except(['show']);
         Route::get('company-settings', [CompanySettingController::class, 'edit'])->name('company-settings.edit');
         Route::put('company-settings', [CompanySettingController::class, 'update'])->name('company-settings.update');
@@ -300,6 +302,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // ─── Ledgers & Reports ───────────────────────────────────────────────────────
+    Route::get('reports', ReportIndexController::class)->name('reports.index');
     foreach (array_keys(FinancialReportController::REPORTS) as $report) {
         Route::get("reports/{$report}", FinancialReportController::class)->name("reports.{$report}");
     }

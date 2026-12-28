@@ -47,7 +47,7 @@
 
                 {{-- ── EDIT: editable return fields ───────────────────────── --}}
                 <div class="row">
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Status <span class="text-danger">*</span></label>
                         <select name="status" class="form-select @error('status') is-invalid @enderror" required>
                             @foreach(['Issued', 'Returned', 'Overdue'] as $s)
@@ -56,15 +56,14 @@
                         </select>
                         @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Actual Return Date</label>
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <label class="form-label">Actual Return Date <x-ts.help text="Fill this when the sample has been physically returned." /></label>
                         <input type="date" name="actual_return_date"
                                class="form-control @error('actual_return_date') is-invalid @enderror"
                                value="{{ old('actual_return_date', $movement->actual_return_date?->toDateString()) }}">
-                        <div class="form-text">Fill this when the sample has been physically returned.</div>
                         @error('actual_return_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-12 mb-4">
+                    <div class="col-lg-12 mb-3">
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" rows="3"
                                   class="form-control @error('remarks') is-invalid @enderror"
@@ -86,7 +85,7 @@
                 {{-- ── CREATE: full issue form ─────────────────────────────── --}}
                 <div class="row">
                     {{-- Moved By type + dynamic selector --}}
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Moved By (Type) <span class="text-danger">*</span></label>
                         <select name="moved_by_type" id="movedByType"
                                 class="form-select @error('moved_by_type') is-invalid @enderror" required>
@@ -95,7 +94,7 @@
                         </select>
                         @error('moved_by_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Moved By <span class="text-danger">*</span></label>
                         <div id="movedByEmployee">
                             <select name="moved_by_id" id="movedByIdEmployee"
@@ -112,13 +111,12 @@
                             <input type="hidden" name="moved_by_id" id="movedByIdUser" value="{{ auth()->id() }}">
                             <input type="text" class="form-control"
                                    value="{{ auth()->user()->name ?? 'Current User' }}" disabled>
-                            <small class="text-muted">Logged-in user will be recorded.</small>
                         </div>
                         @error('moved_by_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
 
                     {{-- Assigned To type + dynamic selector --}}
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Assign To (Type) <span class="text-danger">*</span></label>
                         <select name="assigned_to_type" id="assignedToType"
                                 class="form-select @error('assigned_to_type') is-invalid @enderror" required>
@@ -130,7 +128,7 @@
                         </select>
                         @error('assigned_to_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Assigned To <span class="text-danger">*</span></label>
                         <div id="atEmployee" class="at-panel" style="display:none">
                             <select id="atEmployeeSelect" name="assigned_to_id" class="form-select at-select">
@@ -160,7 +158,6 @@
                             <input type="number" name="assigned_to_id" class="form-control at-select"
                                    min="1" placeholder="Storage location ID (e.g. 1, 2, 3…)"
                                    value="{{ old('assigned_to_id') }}">
-                            <small class="text-muted">Enter your storage bay / shelf number.</small>
                         </div>
                         <div id="atPlaceholder">
                             <input type="text" class="form-control" disabled placeholder="Select a type first">
@@ -169,14 +166,14 @@
                     </div>
 
                     {{-- Dates --}}
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Issue Date <span class="text-danger">*</span></label>
                         <input type="date" name="issue_date"
                                class="form-control @error('issue_date') is-invalid @enderror"
                                value="{{ old('issue_date', now()->toDateString()) }}" required>
                         @error('issue_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Expected Return Date</label>
                         <input type="date" name="expected_return_date"
                                class="form-control @error('expected_return_date') is-invalid @enderror"
@@ -184,7 +181,7 @@
                         @error('expected_return_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
-                    <div class="col-lg-12 mb-4">
+                    <div class="col-lg-12 mb-3">
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" rows="3"
                                   class="form-control @error('remarks') is-invalid @enderror"
@@ -217,12 +214,11 @@
             {{-- CREATE sidebar: alert days + assignment guide --}}
             <div class="card-header"><h5 class="card-title">Alert</h5></div>
             <div class="card-body">
-                <div class="mb-4">
-                    <label class="form-label">Alert Days Before Return</label>
+                <div class="mb-3">
+                    <label class="form-label">Alert Days Before Return <x-ts.help text="Get alerted this many days before the expected return date." /></label>
                     <input type="number" name="alert_days" min="1"
                            class="form-control @error('alert_days') is-invalid @enderror"
                            placeholder="e.g. 3" value="{{ old('alert_days') }}">
-                    <div class="form-text">Get alerted this many days before the expected return date.</div>
                     @error('alert_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="alert alert-light border">

@@ -10,6 +10,7 @@
         <a class="btn btn-light-brand" href="{{ route("$prefix.create", ['kind' => 'refund']) }}">Refund an advance</a>
         @endcan
     </x-slot:actions>
+    <x-slot:filters>
     <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
         <x-ts.field name="party_id" type="select" :options="$parties" :empty="$customer ? 'All customers' : 'All suppliers'" :value="request('party_id')" col="col-md-4" aria-label="Name" />
         <x-ts.field name="status" type="select" :options="array_combine($s = ['Draft', 'Approved', 'Posted', 'Cancelled', 'Reversed'], $s)" empty="All statuses" :value="request('status')" col="col-md-2" aria-label="Status" />
@@ -17,6 +18,7 @@
         <x-ts.field name="to_date" type="date" :value="request('to_date')" col="col-6 col-md-2" aria-label="To" />
         <div class="col-md-2 mb-3"><button class="btn btn-primary w-100">Filter</button></div>
     </div></div></form>
+    </x-slot:filters>
     <div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">
         <thead><tr><th>Date</th><th>Voucher</th><th>{{ $customer ? 'Customer' : 'Supplier' }}</th><th>What</th><th>Account</th><th>Status</th><th class="text-end">Amount</th><th class="text-end">Advance</th></tr></thead>
         <tbody>
@@ -27,6 +29,5 @@
         @endforelse
         </tbody>
     </table></div></div>@if($settlements->hasPages())<div class="card-footer">{{ $settlements->links() }}</div>@endif</div>
-    @if($customer)<p class="text-muted fs-12">Payments recorded before double-entry: <a href="{{ route('customer-payments.index') }}">old payments</a>.</p>@endif
 </x-ts.page>
 @endsection

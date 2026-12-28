@@ -55,7 +55,7 @@
 
                 {{-- Inspection Level --}}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold fs-12">Inspection Level</label>
+                    <label class="form-label fw-semibold fs-12">Inspection Level</label><x-ts.help text="General: I · II · III | Special: S1 – S4" />
                     <input type="hidden" name="inspection_level" id="calc-level-input" value="{{ old('inspection_level', $aqlCalculation->inspection_level ?? 'II') }}">
                     <div class="d-flex flex-wrap gap-2" id="calc-level-btns">
                         @foreach(['I','II','III','S1','S2','S3','S4'] as $lvl)
@@ -64,9 +64,6 @@
                                 data-level="{{ $lvl }}"
                                 onclick="calcSetLevel('{{ $lvl }}')">{{ $lvl }}</button>
                         @endforeach
-                    </div>
-                    <div class="form-text fs-11 mt-1">
-                        General: I · II · III &nbsp;|&nbsp; Special: S1 – S4
                     </div>
                     @error('inspection_level')<div class="text-danger fs-11 mt-1">{{ $message }}</div>@enderror
                 </div>

@@ -6,10 +6,17 @@
     <form method="POST" action="{{ route('accounting-settings.update') }}" data-once>
         @csrf @method('PUT')
         <div class="card"><div class="card-header"><h5 class="card-title">Rules</h5></div><div class="card-body"><div class="row">
-            <x-ts.field name="require_second_approver" type="check" label="A second person must approve documents" :value="$settings->secondApproverRequired()" col="col-md-5" help="The person who entered or last changed a document can't approve it." />
-            <x-ts.field name="year_start_month" type="select" label="Financial year starts in" :value="$settings->get('year_start_month')" :options="collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => date('F', mktime(0, 0, 0, $m, 1))])" col="col-md-3" />
+            <x-ts.field name="year_start_month" type="select" label="Financial year starts in" :value="$settings->get('year_start_month')" :options="collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => date('F', mktime(0, 0, 0, $m, 1))])" col="col-md-4" />
             <x-ts.field name="timezone" label="Time zone" :value="$settings->get('timezone')" col="col-md-4" help="Decides which day is today for posting dates." />
         </div></div></div>
+        <div class="card">
+            <div class="card-header"><h5 class="card-title">Approvals</h5><span class="text-muted fs-12">Ticked: a second person must approve it. Not ticked: whoever enters it can approve and post it themselves.</span></div>
+            <div class="card-body"><div class="row">
+                @foreach(AccountingSettings::APPROVALS as $kind => $label)
+                <x-ts.field name="approval[{{ $kind }}]" type="check" :label="$label" :value="$settings->secondApproverRequired($kind)" col="col-md-6 col-xl-4" />
+                @endforeach
+            </div></div>
+        </div>
         <div class="card"><div class="card-header"><h5 class="card-title">Accounts used by automatic postings</h5></div><div class="card-body"><div class="row">
             @foreach(AccountingSettings::ACCOUNT_MAP as $purpose => $label)
                 @php $now = $accounts->firstWhere('id', $chosen[$purpose]); @endphp

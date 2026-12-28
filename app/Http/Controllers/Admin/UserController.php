@@ -33,25 +33,26 @@ class UserController extends Controller
     public function create()
     {
         $roles = Role::orderBy('name')->get();
+
         return view('admin.users.create', compact('roles'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'status'   => ['nullable', 'boolean'],
-            'roles'    => ['required', 'array', 'min:1'],
-            'roles.*'  => ['exists:roles,name'],
+            'status' => ['nullable', 'boolean'],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => ['exists:roles,name'],
         ]);
 
         $user = User::create([
-            'name'     => $data['name'],
-            'email'    => $data['email'],
+            'name' => $data['name'],
+            'email' => $data['email'],
             'password' => $data['password'],
-            'status'   => $request->boolean('status', true),
+            'status' => $request->boolean('status', true),
         ]);
 
         $user->syncRoles($data['roles']);
@@ -60,37 +61,32 @@ class UserController extends Controller
             ->with('success', "User {$user->name} created successfully.");
     }
 
-    public function show(User $user)
-    {
-        $user->load('roles.permissions');
-        return view('admin.users.show', compact('user'));
-    }
-
     public function edit(User $user)
     {
-        $roles     = Role::orderBy('name')->get();
+        $roles = Role::orderBy('name')->get();
         $userRoles = $user->getRoleNames()->toArray();
+
         return view('admin.users.edit', compact('user', 'roles', 'userRoles'));
     }
 
     public function update(Request $request, User $user)
     {
         $data = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
-            'status'   => ['nullable', 'boolean'],
-            'roles'    => ['required', 'array', 'min:1'],
-            'roles.*'  => ['exists:roles,name'],
+            'status' => ['nullable', 'boolean'],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => ['exists:roles,name'],
         ]);
 
         $user->update([
-            'name'   => $data['name'],
-            'email'  => $data['email'],
+            'name' => $data['name'],
+            'email' => $data['email'],
             'status' => $request->boolean('status'),
         ]);
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $user->update(['password' => $data['password']]);
         }
 

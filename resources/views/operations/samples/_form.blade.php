@@ -7,7 +7,7 @@
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Customer <span class="text-danger">*</span></label>
                         <select name="customer_id" id="customerSelect" class="form-select @error('customer_id') is-invalid @enderror">
                             <option value="">— Select Customer —</option>
@@ -19,7 +19,7 @@
                         </select>
                         @error('customer_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Supplier / Factory</label>
                         <select name="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror">
                             <option value="">— Select Supplier —</option>
@@ -31,7 +31,7 @@
                         </select>
                         @error('supplier_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-4 mb-3">
                         <label class="form-label">Product Category <span class="text-danger">*</span></label>
                         <select name="category_id" class="form-select @error('category_id') is-invalid @enderror">
                             <option value="">— Select Category —</option>
@@ -43,19 +43,25 @@
                         </select>
                         @error('category_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-6 mb-3">
                         <label class="form-label">Product Name <span class="text-danger">*</span></label>
                         <input type="text" name="product_name" class="form-control @error('product_name') is-invalid @enderror"
                                placeholder="Product name" value="{{ old('product_name', $sample->product_name ?? '') }}">
                         @error('product_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Article</label>
                         <input type="text" name="article" class="form-control @error('article') is-invalid @enderror"
                                placeholder="Article / style no." value="{{ old('article', $sample->article ?? '') }}">
                         @error('article')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <label class="form-label">Receive Date <span class="text-danger">*</span></label>
+                        <input type="date" name="receive_date" class="form-control @error('receive_date') is-invalid @enderror"
+                               value="{{ old('receive_date', isset($sample) ? $sample->receive_date?->toDateString() : '') }}">
+                        @error('receive_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Sample Reference</label>
                         <select name="sample_reference" class="form-select @error('sample_reference') is-invalid @enderror">
                             <option value="">— Not Specified —</option>
@@ -65,31 +71,25 @@
                         </select>
                         @error('sample_reference')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Company Stripe Number</label>
                         <input type="text" name="company_stripe_number" class="form-control @error('company_stripe_number') is-invalid @enderror"
                                placeholder="Optional" value="{{ old('company_stripe_number', $sample->company_stripe_number ?? '') }}">
                         @error('company_stripe_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Customer Stripe Number</label>
                         <input type="text" name="customer_stripe_number" class="form-control @error('customer_stripe_number') is-invalid @enderror"
                                placeholder="Optional" value="{{ old('customer_stripe_number', $sample->customer_stripe_number ?? '') }}">
                         @error('customer_stripe_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Physical Location</label>
                         <input type="text" name="physical_location" class="form-control @error('physical_location') is-invalid @enderror"
                                placeholder="e.g. Rack A-3, Lab Shelf 2" value="{{ old('physical_location', $sample->physical_location ?? '') }}">
                         @error('physical_location')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Receive Date <span class="text-danger">*</span></label>
-                        <input type="date" name="receive_date" class="form-control @error('receive_date') is-invalid @enderror"
-                               value="{{ old('receive_date', isset($sample) ? $sample->receive_date?->toDateString() : '') }}">
-                        @error('receive_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
-                    <div class="col-12 mb-4">
+                    <div class="col-12 mb-3">
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" rows="3" class="form-control @error('remarks') is-invalid @enderror"
                                   placeholder="Additional notes...">{{ old('remarks', $sample->remarks ?? '') }}</textarea>
@@ -187,8 +187,8 @@
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Main / Cover Image</label>
+                    <div class="col-lg-6 mb-3">
+                        <label class="form-label">Main / Cover Image <x-ts.help text="Featured image for this sample (JPEG, PNG or WebP)." /></label>
                         @if(isset($sample) && $sample->main_image)
                             <div class="mb-2">
                                 <img src="{{ Storage::url($sample->main_image) }}" alt="Main Image"
@@ -197,14 +197,12 @@
                         @endif
                         <input type="file" name="main_image_file" class="form-control @error('main_image_file') is-invalid @enderror"
                                accept="image/*">
-                        <small class="text-muted">Featured image for this sample (JPEG, PNG, WebP).</small>
                         @error('main_image_file')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-6 mb-4">
-                        <label class="form-label">Gallery Images</label>
+                    <div class="col-lg-6 mb-3">
+                        <label class="form-label">Gallery Images <x-ts.help text="You can select several images at once." /></label>
                         <input type="file" name="gallery_images[]" class="form-control @error('gallery_images') is-invalid @enderror"
                                accept="image/*" multiple>
-                        <small class="text-muted">Select multiple images for the product gallery.</small>
                         @error('gallery_images')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         @if(isset($sample))
                             @php $gallery = $sample->attachments->where('attachment_type','gallery'); @endphp
@@ -278,11 +276,10 @@
                 <h5 class="card-title">Settings</h5>
             </div>
             <div class="card-body">
-                <div class="mb-4">
-                    <label class="form-label">Alert Days</label>
+                <div class="mb-3">
+                    <label class="form-label">Alert Days <x-ts.help text="Alert when the sample is due in this many days." /></label>
                     <input type="number" min="1" name="alert_days" class="form-control @error('alert_days') is-invalid @enderror"
                            placeholder="7" value="{{ old('alert_days', $sample->alert_days ?? 7) }}">
-                    <small class="text-muted">Alert when due in this many days.</small>
                     @error('alert_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 @isset($sample->id)

@@ -7,7 +7,7 @@
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-md-6 mb-3">
                         <label class="form-label">Customer <span class="text-danger">*</span></label>
                         <select name="customer_id" class="form-select @error('customer_id') is-invalid @enderror" required>
                             <option value="">— Select Customer —</option>
@@ -19,7 +19,7 @@
                         </select>
                         @error('customer_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-md-6 mb-3">
                         <label class="form-label">Supplier</label>
                         <select name="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror">
                             <option value="">— Select Supplier —</option>
@@ -31,21 +31,21 @@
                         </select>
                         @error('supplier_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Order Number</label>
                         <input type="text" name="order_number"
                                class="form-control @error('order_number') is-invalid @enderror"
                                placeholder="e.g. customer PO number" value="{{ old('order_number', $customerOrder->order_number ?? '') }}">
                         @error('order_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Order Date <span class="text-danger">*</span></label>
                         <input type="date" name="order_date"
                                class="form-control @error('order_date') is-invalid @enderror"
                                value="{{ old('order_date', isset($customerOrder) ? $customerOrder->order_date?->toDateString() : now()->toDateString()) }}">
                         @error('order_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">Status <span class="text-danger">*</span></label>
                         <select name="status" class="form-select @error('status') is-invalid @enderror">
                             @foreach(\App\Models\CustomerOrder::STATUSES as $s)
@@ -54,14 +54,14 @@
                         </select>
                         @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-md-6 col-lg-3 mb-3">
                         <label class="form-label">ETD (Estimated Time of Departure)</label>
                         <input type="date" name="required_by"
                                class="form-control @error('required_by') is-invalid @enderror"
                                value="{{ old('required_by', isset($customerOrder) ? $customerOrder->required_by?->toDateString() : '') }}">
                         @error('required_by')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-lg-8 mb-4">
+                    <div class="col-12 mb-3">
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" rows="2" class="form-control @error('remarks') is-invalid @enderror"
                                   placeholder="Optional notes about this order...">{{ old('remarks', $customerOrder->remarks ?? '') }}</textarea>

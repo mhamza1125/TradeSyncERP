@@ -31,88 +31,32 @@
     </table>
 </div>
 
-{{-- Headline figures --}}
-<table class="stat-row">
-    <tr>
-        <td style="width:33.33%;">
-            <div class="stat-tile">
-                <span class="stat-label">Employee Type</span>
-                <span class="stat-value stat-value-sm">{{ $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : '—' }}</span>
-            </div>
-        </td>
-        <td style="width:33.33%;">
-            <div class="stat-tile">
-                <span class="stat-label">Department</span>
-                <span class="stat-value stat-value-sm">{{ $employee->department ?? '—' }}</span>
-            </div>
-        </td>
-        <td style="width:33.34%;">
-            <div class="stat-tile">
-                <span class="stat-label">Basic Salary</span>
-                <span class="stat-value stat-value-sm">{{ $employee->visibleBasic() === null ? '—' : number_format($employee->visibleBasic(), 0).' PKR' }}</span>
-            </div>
-        </td>
-    </tr>
-</table>
+<div class="section-heading">Employment</div>
+@include('exports.partials._pdf-facts', ['wide' => ['Remarks'], 'items' => [
+    'Full name' => $employee->employee_name,
+    'Department' => $employee->department,
+    'Designation' => $employee->designation,
+    'Employee type' => $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : null,
+    'Joining date' => $employee->joining_date?->format('d M Y'),
+    'Status' => $employee->status ? 'Active' : 'Inactive',
+    'Basic salary' => $employee->visibleBasic() === null ? null : number_format($employee->visibleBasic(), 2).' PKR',
+    'Remarks' => $employee->remarks,
+]])
 
-{{-- Personal + Employment details, side by side --}}
-<table style="width:100%; border-collapse:collapse;">
-    <tr>
-        <td style="width:50%; vertical-align:top; padding-right:8px;">
-            <div class="info-panel">
-                <div class="info-panel-header">Personal Information</div>
-                <div class="info-panel-body">
-                    <table class="info-grid">
-                        <tr><td class="info-label">Full Name</td><td class="info-value">{{ $employee->employee_name }}</td></tr>
-                        @if($employee->father_name)
-                        <tr><td class="info-label">Father's Name</td><td class="info-value">{{ $employee->father_name }}</td></tr>
-                        @endif
-                        <tr><td class="info-label">Gender</td><td class="info-value">{{ $employee->gender ?? '—' }}</td></tr>
-                        <tr><td class="info-label">Marital Status</td><td class="info-value">{{ $employee->marital_status ?? '—' }}</td></tr>
-                        @if($employee->dob)
-                        <tr><td class="info-label">Date of Birth</td><td class="info-value">{{ $employee->dob->format('d M Y') }}</td></tr>
-                        @endif
-                        <tr><td class="info-label">NIC</td><td class="info-value">{{ $employee->nic ?? '—' }}</td></tr>
-                        <tr><td class="info-label">Phone</td><td class="info-value">{{ $employee->phone ?? '—' }}</td></tr>
-                        @if($employee->emergency_contact)
-                        <tr><td class="info-label">Emergency Contact</td><td class="info-value">{{ $employee->emergency_contact }}</td></tr>
-                        @endif
-                        <tr><td class="info-label">Address</td><td class="info-value">{{ $employee->address ?? '—' }}{{ $employee->city ? ', '.$employee->city : '' }}{{ $employee->country ? ', '.$employee->country : '' }}</td></tr>
-                    </table>
-                </div>
-            </div>
-        </td>
-        <td style="width:50%; vertical-align:top; padding-left:8px;">
-            <div class="info-panel">
-                <div class="info-panel-header">Employment Details</div>
-                <div class="info-panel-body">
-                    <table class="info-grid">
-                        <tr><td class="info-label">Department</td><td class="info-value">{{ $employee->department ?? '—' }}</td></tr>
-                        <tr><td class="info-label">Designation</td><td class="info-value">{{ $employee->designation ?? '—' }}</td></tr>
-                        <tr><td class="info-label">Employee Type</td><td class="info-value">{{ $employee->employee_type ? ucfirst(strtolower($employee->employee_type)) : '—' }}</td></tr>
-                        @if($employee->joining_date)
-                        <tr><td class="info-label">Joining Date</td><td class="info-value">{{ $employee->joining_date->format('d M Y') }}</td></tr>
-                        @endif
-                        <tr><td class="info-label">Basic Salary</td><td class="info-value" style="font-size:11pt; color:#1a3560;">{{ $employee->visibleBasic() === null ? '—' : number_format($employee->visibleBasic(), 2).' PKR' }}</td></tr>
-                    </table>
-                </div>
-            </div>
-            @if($employee->remarks)
-            <div class="info-panel">
-                <div class="info-panel-header">Remarks</div>
-                <div class="info-panel-body">
-                    <p>{{ $employee->remarks }}</p>
-                </div>
-            </div>
-            @endif
-        </td>
-    </tr>
-</table>
+<div class="section-heading">Personal</div>
+@include('exports.partials._pdf-facts', ['wide' => ['Address'], 'items' => [
+    "Father's name" => $employee->father_name,
+    'Gender' => $employee->gender,
+    'Marital status' => $employee->marital_status,
+    'Date of birth' => $employee->dob?->format('d M Y'),
+    'NIC' => $employee->nic,
+    'Phone' => $employee->phone,
+    'Emergency contact' => $employee->emergency_contact,
+    'Address' => collect([$employee->address, $employee->city, $employee->country])->filter()->implode(', '),
+]])
 
 @if($salaryHistory->count())
-<div class="info-panel">
-    <div class="info-panel-header">Recent Salary History</div>
-    <div class="info-panel-body" style="padding:0;">
+<div class="section-heading">Recent Salary History</div>
         <table class="data-table data-table-fixed">
             <thead>
                 <tr>
@@ -137,8 +81,6 @@
                 @endforeach
             </tbody>
         </table>
-    </div>
-</div>
 @endif
 
 </body>

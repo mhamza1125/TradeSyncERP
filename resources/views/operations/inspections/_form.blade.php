@@ -34,8 +34,8 @@
     </div>
     <div class="card-body">
         <div class="row g-3">
-            <div class="col-lg-6">
-                <label class="form-label">Inspection Type <span class="text-danger">*</span></label>
+            <div class="col-md-6">
+                <label class="form-label">Inspection Type <span class="text-danger">*</span> <x-ts.help text="Defines which sections are applied to each run." /></label>
                 <select name="inspection_type_id"
                         class="form-select @error('inspection_type_id') is-invalid @enderror"
                         required>
@@ -50,9 +50,8 @@
                 @error('inspection_type_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
-                <small class="text-muted">Defines which sections are applied to each run.</small>
             </div>
-            <div class="col-lg-3">
+            <div class="col-sm-6 col-md-3">
                 <label class="form-label">Inspection Date <span class="text-danger">*</span></label>
                 <input type="date" name="inspection_date"
                        class="form-control @error('inspection_date') is-invalid @enderror"
@@ -60,11 +59,10 @@
                        required>
                 @error('inspection_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="col-lg-3">
-                <label class="form-label">Overall Status</label>
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label">Overall Status <x-ts.help text="Calculated from the runs when they are finished." /></label>
                 {{-- Derived from the runs (docs/QC_RULES.md); not editable. --}}
                 <div class="form-control-plaintext fw-semibold">{{ $inspection->overall_status ?? 'Pending' }}</div>
-                <div class="form-text">Calculated from the runs when they are finished.</div>
             </div>
             <div class="col-12">
                 <label class="form-label">Remarks</label>
@@ -79,7 +77,6 @@
 <div class="card mb-4">
     <div class="card-header">
         <h5 class="card-title mb-0">Linked Customer Orders</h5>
-        <small class="text-muted">Search and select customer orders related to this inspection.</small>
     </div>
     <div class="card-body">
         <select id="orderSelect" name="customer_order_ids[]" multiple placeholder="Search orders…"
@@ -98,7 +95,6 @@
 <div class="card mb-4">
     <div class="card-header d-flex align-items-center justify-content-between">
         <h5 class="card-title mb-0">Assigned Inspectors</h5>
-        <small class="text-muted">Search and add inspectors one by one.</small>
     </div>
     <div class="card-body">
         @error('inspector_ids')<div class="alert alert-danger py-2 mb-3">{{ $message }}</div>@enderror

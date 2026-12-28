@@ -5,7 +5,7 @@
 @endphp
 
 <div class="mb-3">
-    <label class="form-label fw-semibold">Barcode Status <span class="text-danger">*</span></label>
+    <label class="form-label fw-semibold">Barcode Status <span class="text-danger">*</span> <x-ts.help text="Scan test result for all barcodes in the lot." /></label>
     <div>
         @include('operations.inspections.runs.sections._result_toggle', [
             'name'    => "sections[{$runSection->id}][data][barcode_status]",
@@ -14,7 +14,6 @@
             'labels'  => ['functional' => 'Functional', 'partial' => 'Partial', 'non-functional' => 'Non-Functional'],
         ])
     </div>
-    <small class="text-muted d-block mt-1">Scan test result for all barcodes in the lot.</small>
 </div>
 
 <div class="mt-4">

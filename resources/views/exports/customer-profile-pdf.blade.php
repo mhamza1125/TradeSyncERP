@@ -29,64 +29,20 @@
     </table>
 </div>
 
-{{-- Headline figures --}}
-<table class="stat-row">
-    <tr>
-        <td style="width:33%;">
-            <div class="stat-tile">
-                <span class="stat-label">Currency</span>
-                <span class="stat-value">{{ $customer->currency?->currency_code ?? 'PKR' }}</span>
-            </div>
-        </td>
-        <td style="width:33%;">
-            <div class="stat-tile">
-                <span class="stat-label">Payments Recorded</span>
-                <span class="stat-value">{{ $customer->payments->count() }}</span>
-            </div>
-        </td>
-        <td style="width:33%;">
-            <div class="stat-tile">
-                <span class="stat-label">Total PKR Received</span>
-                <span class="stat-value stat-value-sm" style="color:#155724;">{{ number_format($customer->payments->sum('actual_pkr_received'), 2) }}</span>
-            </div>
-        </td>
-    </tr>
-</table>
-
-{{-- Company details + address, side by side --}}
-<table style="width:100%; border-collapse:collapse;">
-    <tr>
-        <td style="width:50%; vertical-align:top; padding-right:8px;">
-            <div class="info-panel">
-                <div class="info-panel-header">Company Details</div>
-                <div class="info-panel-body">
-                    <table class="info-grid">
-                        <tr><td class="info-label">Brand / Trading Name</td><td class="info-value">{{ $customer->brand ?? '—' }}</td></tr>
-                        <tr><td class="info-label">Legal Customer Name</td><td class="info-value">{{ $customer->customer_name }}</td></tr>
-                        <tr><td class="info-label">Contact Person</td><td class="info-value">{{ $customer->contact_person ?? '—' }}</td></tr>
-                    </table>
-                </div>
-            </div>
-        </td>
-        <td style="width:50%; vertical-align:top; padding-left:8px;">
-            <div class="info-panel">
-                <div class="info-panel-header">Address &amp; Account</div>
-                <div class="info-panel-body">
-                    <table class="info-grid">
-                        <tr><td class="info-label">Address</td><td class="info-value">{{ $customer->address ?? '—' }}</td></tr>
-                        <tr><td class="info-label">Account Status</td><td class="info-value">{{ $customer->status ? 'Active' : 'Inactive' }}</td></tr>
-                        <tr><td class="info-label">Customer Since</td><td class="info-value">{{ $customer->created_at->format('d M Y') }}</td></tr>
-                    </table>
-                </div>
-            </div>
-        </td>
-    </tr>
-</table>
+@include('exports.partials._pdf-facts', ['wide' => ['Address'], 'items' => [
+    'Brand / trading name' => $customer->brand,
+    'Legal customer name' => $customer->customer_name,
+    'Contact person' => $customer->contact_person,
+    'Currency' => $customer->currency?->currency_code ?? 'PKR',
+    'Account status' => $customer->status ? 'Active' : 'Inactive',
+    'Customer since' => $customer->created_at->format('d M Y'),
+    'Payments recorded' => $customer->payments->count(),
+    'Total PKR received' => number_format($customer->payments->sum('actual_pkr_received'), 2),
+    'Address' => $customer->address,
+]])
 
 @if($customer->payments->count())
-<div class="info-panel">
-    <div class="info-panel-header">Recent Payments</div>
-    <div class="info-panel-body" style="padding:0;">
+<div class="section-heading">Recent Payments</div>
         <table class="data-table data-table-fixed">
             <thead>
                 <tr>
@@ -118,8 +74,6 @@
                 </tr>
             </tfoot>
         </table>
-    </div>
-</div>
 @endif
 
 </body>

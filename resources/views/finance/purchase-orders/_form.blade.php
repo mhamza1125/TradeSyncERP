@@ -7,20 +7,20 @@
             </div>
             <div class="card-body">
                 <div class="row mb-4">
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-6 col-lg-3 mb-3">
                         <label class="form-label">PO Date <span class="text-danger">*</span></label>
                         <input type="date" name="po_date" class="form-control @error('po_date') is-invalid @enderror"
                                value="{{ old('po_date', isset($purchaseOrder) ? $purchaseOrder->po_date?->toDateString() : now()->toDateString()) }}">
                         @error('po_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <x-ts.field name="supplier_id" type="select" label="Supplier" :options="$suppliers" empty="— Choose —" :value="$purchaseOrder->supplier_id ?? null" required col="col-lg-4 mb-4" help="Only suppliers we buy from. Set this on the supplier." />
+                    <x-ts.field name="supplier_id" type="select" label="Supplier" :options="$suppliers" empty="— Choose —" :value="$purchaseOrder->supplier_id ?? null" required col="col-md-6 col-lg-5" help="Only suppliers we buy from (set on the supplier)." />
                     @if(isset($purchaseOrder))
-                    <div class="col-lg-4 mb-4">
+                    <div class="col-6 col-lg-4 mb-3">
                         <label class="form-label text-muted fs-12">PO Number</label>
                         <div class="fw-bold fs-14">{{ $purchaseOrder->po_number }}</div>
                     </div>
                     @endif
-                    <div class="col-12 mb-4">
+                    <div class="col-12 mb-3">
                         <label class="form-label">Remarks / Notes</label>
                         <textarea name="remarks" rows="2" class="form-control @error('remarks') is-invalid @enderror"
                                   placeholder="Optional notes...">{{ old('remarks', $purchaseOrder->remarks ?? '') }}</textarea>

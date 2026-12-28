@@ -5,6 +5,7 @@
  *   form[data-confirm]    asks before submitting
  *   [data-lines]          table with repeating rows from its <template data-row> ("__i__" = row index)
  *   [data-sum]            shows the total of the inputs matching the selector (exact, in whole paisa)
+ *   [data-paid-to]        filled from the first select[data-party] of its form until the user types in it
  */
 (function () {
     'use strict';
@@ -32,8 +33,26 @@
     }
     window.tsFinance = { paisa: paisa, show: show, updateSums: updateSums };
 
-    document.addEventListener('input', updateSums);
-    document.addEventListener('change', updateSums);
+    // Voucher "Paid to / Received from": filled from the first line's related party until someone types in it.
+    function fillPaidTo(form) {
+        var paidTo = form && form.querySelector('[data-paid-to]');
+        if (!paidTo || (paidTo.value.trim() !== '' && !paidTo.dataset.auto)) return;
+        var name = '';
+        form.querySelectorAll('select[data-party]').forEach(function (s) {
+            if (!name && s.value) name = s.options[s.selectedIndex].text.trim();
+        });
+        paidTo.value = name;
+        if (name) paidTo.dataset.auto = '1'; else delete paidTo.dataset.auto;
+    }
+
+    document.addEventListener('input', function (e) {
+        if (e.target.matches && e.target.matches('[data-paid-to]')) delete e.target.dataset.auto;
+        updateSums();
+    });
+    document.addEventListener('change', function (e) {
+        if (e.target.matches && e.target.matches('select[data-party]')) fillPaidTo(e.target.form);
+        updateSums();
+    });
 
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-reason-action]');
@@ -65,7 +84,9 @@
         var remove = e.target.closest('[data-remove-row]');
         if (remove) {
             var body = remove.closest('tbody');
+            var form = remove.closest('form');
             if (body.children.length > 1) remove.closest('tr').remove();
+            fillPaidTo(form);
             updateSums();
         }
     });

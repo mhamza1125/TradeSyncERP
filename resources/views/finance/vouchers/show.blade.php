@@ -24,7 +24,7 @@
         </div>
         @if($voucher->lines->isNotEmpty())
         <div class="table-responsive"><table class="table table-sm mb-0">
-            <thead><tr><th>Account</th><th>Party</th><th>Description</th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
+            <thead><tr><th>Account</th><th>Related party</th><th>Description</th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
             <tbody>
             @foreach($voucher->lines as $line)
                 <tr><td>{{ $line->ledgerAccount->label }}</td><td>{{ $line->party_type ? ($names["{$line->party_type}:{$line->party_id}"] ?? '—') : '—' }}</td><td>{{ $line->description ?? '—' }}</td>

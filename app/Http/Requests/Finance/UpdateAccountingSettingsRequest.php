@@ -19,7 +19,9 @@ class UpdateAccountingSettingsRequest extends PermissionRequest
     public function rules(): array
     {
         return [
-            'require_second_approver' => ['required', 'boolean'],
+            'require_second_approver' => ['sometimes', 'boolean'],
+            'approval' => ['sometimes', 'array:'.implode(',', array_keys(AccountingSettings::APPROVALS))],
+            'approval.*' => ['boolean'],
             'year_start_month' => ['required', 'integer', 'between:1,12'],
             'timezone' => ['required', 'timezone'],
             'map' => ['required', 'array:'.implode(',', array_keys(AccountingSettings::ACCOUNT_MAP))],
