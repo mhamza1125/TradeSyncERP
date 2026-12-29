@@ -78,16 +78,23 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::firstOrCreate(['name' => $perm]);
         }
 
-        // givePermissionTo (not syncPermissions) is additive, so permissions
-        // customised through the Roles screen are never stripped on re-seed.
+        // The built-in roles get their starting permissions only when they are first created.
+        // After that the Roles screen owns them: a re-seed never adds back what an administrator
+        // took away, nor strips what they added. (New permissions reach existing roles through
+        // UpgradeRolePermissionsSeeder, run by name.)
+        $seedRole = function (string $name, array $permissions): void {
+            $role = Role::firstOrCreate(['name' => $name]);
+            if ($role->wasRecentlyCreated) {
+                $role->givePermissionTo($permissions);
+            }
+        };
 
         // Admin — full access to everything
         $admin = Role::firstOrCreate(['name' => 'Admin']);
         $admin->givePermissionTo(Permission::all());
 
         // Lab Manager — full operations, read-only finance
-        $labManager = Role::firstOrCreate(['name' => 'Lab Manager']);
-        $labManager->givePermissionTo([
+        $seedRole('Lab Manager', [
             'customers.index', 'customers.create', 'customers.edit', 'customers.view',
             'brands.index', 'brands.create', 'brands.edit', 'brands.view',
             'categories.index', 'categories.create', 'categories.edit', 'categories.view',
@@ -113,28 +120,18 @@ class RolesAndPermissionsSeeder extends Seeder
             'reports.view',
         ]);
 
-        // Accountant — full finance, read-only operations
-        $accountant = Role::firstOrCreate(['name' => 'Accountant']);
-        $accountant->givePermissionTo([
-            'customers.index', 'customers.create', 'customers.edit', 'customers.view',
+        // Accountant — finance, purchases and HR; no sales documents or lab screens (the business's choice)
+        $seedRole('Accountant', [
             'suppliers.index', 'suppliers.create', 'suppliers.edit', 'suppliers.view',
             'accounts.index', 'accounts.create', 'accounts.edit', 'accounts.view',
             'currencies.index', 'currencies.create', 'currencies.edit', 'currencies.view',
             'banks.index', 'banks.create', 'banks.edit', 'banks.view',
-            'defects.index', 'defects.view',
-            'customer-orders.index', 'customer-orders.view',
-            'samples.index', 'samples.view',
-            'inspections.index', 'inspections.view',
-            'inspection-sections.index',
             'expenses.index', 'expenses.view',
             'purchase-orders.index', 'purchase-orders.create', 'purchase-orders.edit', 'purchase-orders.delete', 'purchase-orders.view',
             'salary.index', 'salary.view',
-            'customer-payments.index', 'customer-payments.create', 'customer-payments.view',
-            'customer-invoices.index', 'customer-invoices.create', 'customer-invoices.edit', 'customer-invoices.view',
             'allowance-types.index', 'allowance-types.create', 'allowance-types.edit',
             'ledger-accounts.index', 'ledger-accounts.create', 'ledger-accounts.edit',
             'journals.index', 'fiscal-periods.index', 'fiscal-periods.lock', 'fiscal-years.close',
-            'customer-invoices.approve', 'customer-invoices.post', 'customer-invoices.reverse',
             'credit-notes.index', 'credit-notes.create', 'credit-notes.edit', 'credit-notes.approve', 'credit-notes.post', 'credit-notes.reverse',
             'supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post', 'supplier-bills.reverse',
             'supplier-payments.index', 'supplier-payments.create', 'finance-reports.index',
@@ -147,8 +144,7 @@ class RolesAndPermissionsSeeder extends Seeder
         ]);
 
         // Employee — read-only on assigned samples and own movements
-        $employee = Role::firstOrCreate(['name' => 'Employee']);
-        $employee->givePermissionTo([
+        $seedRole('Employee', [
             'samples.index', 'samples.view',
             'sample-movements.index', 'sample-movements.view',
             'inspections.index', 'inspections.view',

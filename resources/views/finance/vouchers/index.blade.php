@@ -5,11 +5,25 @@
 <x-ts.page title="Vouchers" :crumbs="['Accounting', 'Vouchers']">
     <x-slot:actions>
         @can('vouchers.create')
-        <a href="{{ route('vouchers.create', ['type' => 'EXPENSE']) }}" class="btn btn-primary"><i class="feather-plus me-2"></i>Record expense</a>
+        @php
+            // Short name, what it is for. "Expense" is a shortcut that saves a cash or bank payment voucher.
+            $newVoucher = [
+                'EXPENSE' => ['Expense (CPV / BPV)', 'Pay an expense from cash or bank'],
+                'CPV' => ['Cash payment (CPV)', 'Money paid out of a cash account'],
+                'BPV' => ['Bank payment (BPV)', 'Money paid from a bank account'],
+                'CRV' => ['Cash receipt (CRV)', 'Money received in cash'],
+                'BRV' => ['Bank receipt (BRV)', 'Money received into a bank account'],
+                'CONTRA' => ['Contra', 'Move money between your own cash and bank accounts'],
+                'JV' => ['Journal (JV)', 'Adjustments that move no cash or bank money'],
+                'OB' => ['Opening balances (OB)', 'Balances brought in when starting the books'],
+            ];
+        @endphp
         <div class="dropdown">
-            <button class="btn btn-light-brand dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">New voucher</button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                @foreach(Voucher::TYPES as $t => $label)<li><a class="dropdown-item" href="{{ route('vouchers.create', ['type' => $t]) }}">{{ $label }}</a></li>@endforeach
+            <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="feather-plus me-2"></i>New voucher</button>
+            <ul class="dropdown-menu dropdown-menu-end py-1" style="min-width:300px">
+                @foreach($newVoucher as $t => [$label, $hint])
+                <li><a class="dropdown-item py-2 text-wrap" href="{{ route('vouchers.create', ['type' => $t]) }}"><span class="d-block fw-semibold">{{ $label }}</span><span class="d-block fs-12 text-muted">{{ $hint }}</span></a></li>
+                @endforeach
             </ul>
         </div>
         @endcan

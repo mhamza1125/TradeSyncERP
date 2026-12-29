@@ -2,7 +2,7 @@
 @section('title', 'Voucher - TradeSyncERP')
 @section('content')
 @php
-    $title = $type === 'EXPENSE' ? 'Record expense' : \App\Models\Voucher::TYPES[$type];
+    $title = $type === 'EXPENSE' ? 'Expense' : \App\Models\Voucher::TYPES[$type];
     $journal = in_array($type, ['JV', 'OB'], true);
     $receipt = in_array($type, ['CRV', 'BRV'], true);
     $cheque = ! $journal && ! in_array($type, ['CPV', 'CRV'], true);
