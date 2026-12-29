@@ -8,7 +8,7 @@
 @section('title', $title.' - TradeSyncERP')
 @section('content')
 <x-ts.page :title="$title" :crumbs="[($customer ? 'Customer receipts' : 'Supplier payments') => route($prefix.'.index'), $title]">
-    <form method="GET" class="card" id="partyForm"><div class="card-body pb-0"><div class="row align-items-end">
+    <form method="GET" class="card" id="partyForm"><div class="card-body"><div class="row align-items-end">
         <input type="hidden" name="kind" value="{{ $kind }}">
         <x-ts.field name="party_id" type="select" :label="$customer ? 'Customer' : 'Supplier'" :options="$parties" empty="— Choose —" :value="$party?->id" required col="col-md-5" />
         <x-ts.field name="currency" type="select" label="Currency" :options="$currencies" :value="$currency" col="col-6 col-md-3" />

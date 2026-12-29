@@ -6,11 +6,9 @@
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Employee Record</h5></div>
+            <div class="page-header-title"><h5 class="m-b-10">New employee</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('masters.employees.index') }}">Employee Record</a></li>
-                <li class="breadcrumb-item">Add New</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

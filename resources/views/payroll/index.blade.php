@@ -7,7 +7,7 @@
         @can('salary.index')<a class="btn btn-light-brand" href="{{ route('salary.index') }}">Old salary sheets</a>@endcan
     </x-slot:actions>
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="month" type="month" :value="request('month')" col="col-md-3" aria-label="Month" />
         <x-ts.field name="status" type="select" :options="array_combine($s = ['Draft', 'Approved', 'Posted', 'Cancelled', 'Reversed'], $s)" empty="All statuses" :value="request('status')" col="col-md-3" aria-label="Status" />
         <div class="col-md-2 mb-3"><button class="btn btn-light-brand w-100">Filter</button></div>

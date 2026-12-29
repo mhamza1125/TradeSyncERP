@@ -8,9 +8,7 @@
         <div class="page-header-left d-flex align-items-center">
             <div class="page-header-title"><h5 class="m-b-10">Customer Payments</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('customer-payments.index') }}">Payments</a></li>
-                <li class="breadcrumb-item">Receipt #{{ $customerPayment->id }}</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

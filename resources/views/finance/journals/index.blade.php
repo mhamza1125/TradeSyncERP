@@ -3,7 +3,7 @@
 @section('content')
 <x-ts.page title="Journals" :crumbs="['Accounting', 'Journals']">
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="search" :value="request('search')" placeholder="Number, reference or text" col="col-md-4" aria-label="Search" />
         <x-ts.field name="type" type="select" :options="$types" empty="All types" :value="request('type')" col="col-md-2" aria-label="Type" />
         <x-ts.field name="from_date" type="date" :value="request('from_date')" col="col-md-2" aria-label="From" />

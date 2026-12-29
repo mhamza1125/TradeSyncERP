@@ -11,7 +11,7 @@
         @endcan
     </x-slot:actions>
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="party_id" type="select" :options="$parties" :empty="$customer ? 'All customers' : 'All suppliers'" :value="request('party_id')" col="col-md-4" aria-label="Name" />
         <x-ts.field name="status" type="select" :options="array_combine($s = ['Draft', 'Approved', 'Posted', 'Cancelled', 'Reversed'], $s)" empty="All statuses" :value="request('status')" col="col-md-2" aria-label="Status" />
         <x-ts.field name="from_date" type="date" :value="request('from_date')" col="col-6 col-md-2" aria-label="From" />

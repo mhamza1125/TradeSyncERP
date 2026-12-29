@@ -3,20 +3,10 @@
 @section('title', 'Sizes - TradeSyncERP')
 
 @section('content')
-<div class="nxl-content apps-container">
-    <div class="nxl-content without-header nxl-full-content">
-        <div class="main-content d-flex">
-        <div class="content-area" data-scrollbar-target="#psScrollbarInit">
-            <div class="content-area-header bg-white sticky-top">
+<div class="nxl-content">
+            <div class="page-header">
                 <div class="page-header-left d-flex align-items-center">
-                    <a href="javascript:void(0);" class="app-sidebar-open-trigger me-2">
-                        <i class="feather-align-left fs-24"></i>
-                    </a>
-                    <div class="page-header-title"><h5 class="m-b-10 mb-0">Sizes</h5></div>
-                    <ul class="breadcrumb ms-3 mb-0">
-                        <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-                        <li class="breadcrumb-item">Sizes</li>
-                    </ul>
+                    <div class="page-header-title"><h5 class="m-b-10">Sizes</h5></div>
                 </div>
                 <div class="page-header-right ms-auto">
                     <div class="d-flex align-items-center gap-2">
@@ -55,7 +45,7 @@
                 </div>
             </div>
 
-            <div class="content-area-body">
+            <div class="main-content">
                 @include('partials.flash-messages')
 
                 <div class="card stretch stretch-full mb-0">
@@ -118,7 +108,4 @@
                 </div>
             </div>
         </div>
-        </div>
-    </div>
-</div>
 @endsection

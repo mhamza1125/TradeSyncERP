@@ -6,11 +6,9 @@
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">AQL Calculator</h5></div>
+            <div class="page-header-title"><h5 class="m-b-10">New AQL calculation</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('tools.aql-calculator.index') }}">AQL Calculator</a></li>
-                <li class="breadcrumb-item">New Calculation</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

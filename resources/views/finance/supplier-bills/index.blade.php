@@ -4,7 +4,7 @@
 <x-ts.page title="Supplier bills" :crumbs="['Purchases', 'Supplier bills']">
     <x-slot:actions>@can('supplier-bills.create')<a class="btn btn-primary" href="{{ route('supplier-bills.create') }}"><i class="feather-plus me-2"></i>New bill</a>@endcan</x-slot:actions>
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="search" :value="request('search')" placeholder="Our number or the supplier's" col="col-md-3" aria-label="Search" />
         <x-ts.field name="supplier_id" type="select" :options="$suppliers" empty="All suppliers" :value="request('supplier_id')" col="col-md-3" aria-label="Supplier" />
         <x-ts.field name="status" type="select" :options="array_combine($s = ['Draft', 'Unpaid', 'Partial', 'Paid', 'Cancelled'], $s)" empty="All statuses" :value="request('status')" col="col-md-2" aria-label="Status" />

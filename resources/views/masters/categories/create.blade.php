@@ -11,9 +11,7 @@
                 <h5 class="m-b-10">Product Categories</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('masters.categories.index') }}">Categories</a></li>
-                <li class="breadcrumb-item">Add Category</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

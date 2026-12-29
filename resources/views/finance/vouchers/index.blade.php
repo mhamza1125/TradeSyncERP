@@ -15,7 +15,7 @@
         @endcan
     </x-slot:actions>
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="search" :value="request('search')" placeholder="Number, payee, cheque or text" col="col-md-4" aria-label="Search" />
         <x-ts.field name="type" type="select" :options="Voucher::TYPES" empty="All types" :value="request('type')" col="col-md-4" aria-label="Type" />
         <x-ts.field name="status" type="select" :options="array_combine($s = ['Draft', 'Approved', 'Posted', 'Cancelled', 'Reversed'], $s)" empty="All statuses" :value="request('status')" col="col-md-4" aria-label="Status" />

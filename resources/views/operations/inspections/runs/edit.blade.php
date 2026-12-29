@@ -391,10 +391,8 @@ foreach ($visibleRunSections as $rs) {
                 </h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('inspections.index') }}">Inspections</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('inspections.edit', $inspection) }}">{{ $inspection->report_number }}</a></li>
-                <li class="breadcrumb-item">Run #{{ $run->run_number }}</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

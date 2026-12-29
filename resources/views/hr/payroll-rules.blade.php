@@ -8,7 +8,7 @@
 @endphp
 <x-ts.page title="Payroll rules" :crumbs="['HR', 'HR setup', 'Payroll rules']">
     <p class="text-muted">Rules are set for the whole company. A department can have its own, and an employee can have their own. The most specific one applies.</p>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="scope" label="Rules of" type="select" :options="['company' => 'The whole company', 'department' => 'A department', 'employee' => 'An employee']" :value="$scope" data-native onchange="this.form.querySelectorAll('[data-for]').forEach(d => { d.hidden = d.dataset.for !== this.value; d.querySelector('select').disabled = d.hidden; })" />
         @foreach(['department' => $departments, 'employee' => $employees] as $kind => $options)
         <div class="col-md-4 mb-3" data-for="{{ $kind }}" @if($scope !== $kind) hidden @endif><label class="form-label" for="s_{{ $kind }}">{{ ucfirst($kind) }}</label>
@@ -20,7 +20,7 @@
         @csrf @method('PUT')
         <input type="hidden" name="scope" value="{{ $scope }}"><input type="hidden" name="scope_id" value="{{ $target?->id }}">
         <div class="card-header"><h5 class="card-title">{{ $name }}</h5></div>
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
         @foreach($rulesClass::RULES as $rule => [$label, $default, $spec, $help])
             @php
                 $value = $own[$rule] ?? '';

@@ -11,7 +11,7 @@
     </ul>
     <form method="POST" action="{{ route('hr-lists.store', $list) }}" class="card" data-once>
         @csrf
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
             @foreach($fields as $name => [$label, $type])
                 @if($type === 'check')<x-ts.field :name="$name" :label="$label" type="check" value="1" col="col-md-2" id="new_{{ $name }}" />
                 @else<x-ts.field :name="$name" :label="$label" :type="$type" required col="col-md-3" id="new_{{ $name }}" :step="$type === 'number' ? '0.5' : null" :min="$type === 'number' ? 0 : null" />@endif

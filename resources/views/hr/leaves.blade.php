@@ -4,7 +4,7 @@
 <x-ts.page title="Leave requests" :crumbs="['HR', 'Leave requests']">
     <x-slot:actions><a href="{{ route('leaves.balances') }}" class="btn btn-light-brand">Leave balances</a></x-slot:actions>
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="employee_id" id="f_emp" type="select" :options="$employees" empty="All employees" :value="request('employee_id')" aria-label="Employee" />
         <x-ts.field name="status" type="select" :options="['Pending' => 'Pending', 'Approved' => 'Approved', 'Rejected' => 'Rejected', 'Cancelled' => 'Cancelled']" empty="All statuses" :value="request('status')" col="col-md-3" aria-label="Status" />
         <div class="col-md-2 mb-3"><button class="btn btn-light-brand w-100">Filter</button></div>
@@ -14,7 +14,7 @@
     <form method="POST" action="{{ route('leaves.store') }}" class="card" data-once>
         @csrf
         <div class="card-header"><h5 class="card-title">New request</h5></div>
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
             <x-ts.field name="employee_id" id="new_employee" label="Employee" type="select" :options="$employees" empty="— Choose —" required />
             <x-ts.field name="leave_type_id" label="Leave type" type="select" :options="$types" empty="— Choose —" required col="col-md-3" />
             <x-ts.field name="from_date" label="From" type="date" required col="col-6 col-md-2" />

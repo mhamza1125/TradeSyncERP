@@ -8,9 +8,7 @@
         <div class="page-header-left d-flex align-items-center">
             <div class="page-header-title"><h5 class="m-b-10">New Inspection</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('inspections.index') }}">Inspections</a></li>
-                <li class="breadcrumb-item">New</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

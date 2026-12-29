@@ -8,12 +8,10 @@
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
             <div class="page-header-title">
-                <h5 class="m-b-10">Customers</h5>
+                <h5 class="m-b-10">New customer</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('masters.customers.index') }}">Customers</a></li>
-                <li class="breadcrumb-item">Add New</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

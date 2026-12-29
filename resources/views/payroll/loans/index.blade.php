@@ -4,7 +4,7 @@
 <x-ts.page title="Loans and advances" :crumbs="['HR & payroll', 'Loans and advances']">
     <x-slot:actions>@can('employee-loans.create')<a class="btn btn-primary" href="{{ route('employee-loans.create') }}"><i class="feather-plus me-2"></i>New loan</a><a class="btn btn-light-brand" href="{{ route('employee-loans.create', ['kind' => 'advance']) }}">New salary advance</a>@endcan</x-slot:actions>
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="employee_id" type="select" :options="$employees" empty="All employees" :value="request('employee_id')" aria-label="Employee" />
         <x-ts.field name="kind" type="select" :options="['loan' => 'Loans', 'advance' => 'Salary advances']" empty="Loans and advances" :value="request('kind')" col="col-md-3" aria-label="Kind" />
         <x-ts.field name="open" type="check" label="Only with a balance" :value="request('open')" col="col-md-2" />

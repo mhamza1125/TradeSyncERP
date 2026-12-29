@@ -21,7 +21,7 @@
     @endif
     <div class="card"><div class="card-body"><x-ts.facts :items="array_filter(['Payroll date' => $run->run_date->format('d M Y'), 'Employees' => $run->lines->count(), 'Earnings' => Money::format($run->earnings), 'Deductions' => Money::format($run->deductions), 'Net pay' => Money::format($run->net), 'Note' => $run->note], fn ($v) => filled($v))" :wide="['Note']" /></div></div>
     @if($departments->count() > 1)
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="department_id" type="select" :options="$departments" empty="All departments" :value="request('department_id')" col="col-md-4" aria-label="Department" />
         <div class="col-md-2 mb-3"><button class="btn btn-light-brand w-100">Show</button></div>
     </div></div></form>
@@ -70,7 +70,7 @@
     <form method="POST" action="{{ route('payroll.pay', $run) }}" class="card" data-once>
         @csrf
         <div class="card-header"><h5 class="card-title">Pay salaries</h5><span class="text-muted fs-12">Makes one payment voucher{{ request('department_id') ? ' for this department' : '' }}. Set an amount to 0 to leave someone out.</span></div>
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
             <x-ts.field name="account_id" label="Pay from" type="select" :options="$accounts" empty="— Choose —" required col="col-md-5" />
             <x-ts.field name="pay_date" label="Date" type="date" :value="$today" :max="$today" :min="$run->run_date->toDateString()" required col="col-md-2" />
             <x-ts.field name="cheque_no" label="Cheque or reference" maxlength="100" col="col-md-3" />
@@ -96,7 +96,7 @@
     <form method="POST" action="{{ route('payroll.employees.add', $run) }}" class="card" data-once>
         @csrf
         <div class="card-header"><h5 class="card-title">Add an employee</h5></div>
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
             <x-ts.field name="employee_ids[]" id="add_employee" type="select" :options="$ready->mapWithKeys(fn ($c) => [$c['employee']->id => $c['employee']->employee_name])" empty="— Choose —" required aria-label="Employee" />
             <div class="col-md-2 mb-3"><button class="btn btn-light-brand w-100">Add</button></div>
         </div></div>

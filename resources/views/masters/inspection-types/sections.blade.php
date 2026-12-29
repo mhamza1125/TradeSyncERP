@@ -12,10 +12,8 @@
                 <h5 class="m-b-10">Section Assignments</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('masters.inspection-types.index') }}">Inspection Types</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('masters.inspection-types.show', $inspectionType) }}">{{ $inspectionType->name }}</a></li>
-                <li class="breadcrumb-item">Sections</li>
             </ul>
         </div>
         <div class="page-header-right ms-auto">

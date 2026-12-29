@@ -17,7 +17,7 @@
     <form method="POST" action="{{ route('leaves.adjust') }}" class="card" data-once>
         @csrf
         <div class="card-header"><h5 class="card-title">Adjust an entitlement for this year</h5></div>
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
             <x-ts.field name="employee_id" label="Employee" type="select" :options="$all" empty="— Choose —" required />
             <x-ts.field name="leave_type_id" label="Leave type" type="select" :options="$types" empty="— Choose —" required col="col-md-3" />
             <x-ts.field name="days" label="Days (+ or −)" type="number" step="0.5" required col="col-md-2" />

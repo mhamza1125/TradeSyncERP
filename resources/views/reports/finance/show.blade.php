@@ -8,7 +8,7 @@
         <a class="btn btn-light-brand" href="{{ request()->fullUrlWithQuery(['format' => 'csv']) }}"><i class="feather-file-text me-2"></i>Excel (CSV)</a>
         @endif
     </x-slot:actions>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row align-items-end">
+    <form method="GET" class="card"><div class="card-body"><div class="row align-items-end">
         @if(in_array('party', $filters))<x-ts.field name="party_id" type="select" label="Name" :options="$options" empty="— Choose —" :value="request('party_id')" required col="col-md-4" />@endif
         @if(in_array('ledger', $filters))<x-ts.field name="ledger_account_id" type="select" label="Account" :options="$options" empty="— Choose —" :value="request('ledger_account_id')" required col="col-md-4" />@endif
         @if(in_array('cash', $filters))<x-ts.field name="account_id" type="select" label="Cash or bank account" :options="$options" empty="— Choose —" :value="request('account_id')" required col="col-md-4" />@endif

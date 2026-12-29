@@ -291,7 +291,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
 .ts-dense .ts-wrapper.multi .ts-control { padding: .22rem 1.75rem .1rem .45rem; }
 .ts-dense .ts-wrapper .ts-control > input { font-size: var(--ts-fs-sm); }
 .ts-dense .form-text { font-size: var(--ts-fs-xs); margin-top: 2px; line-height: 1.35; }
-.ts-dense form .card-body { padding: var(--ts-space-3) var(--ts-space-4) var(--ts-space-1); }
+/* Form cards: the same space above the first field and below the last. A field's own bottom
+   margin is cancelled on the card's last row, so the bottom edge doesn't depend on what sits there. */
+.ts-dense form .card-body { padding: var(--ts-space-4) var(--ts-space-4) 1.25rem; }
+.ts-dense .card-body > :last-child { margin-bottom: 0 !important; }
+.ts-dense .card-body > .row:last-child:has(> .mb-3) { margin-bottom: -.65rem !important; }
+.ts-dense .card-body > .row:last-child:has(> .mb-4) { margin-bottom: -.85rem !important; }
+/* Fields above a table in the same card (e.g. New payroll): a rule between them, so the table doesn't butt onto the inputs. */
+.ts-dense .card > .card-body:not(.p-0) + .card-body.p-0 { border-top: 1px solid var(--ts-border); }
+/* A table that ends a card: a little room under the last row, so it doesn't sit on the card's edge. */
+.ts-dense .card > .card-body.p-0:last-child > .table-responsive:last-child { padding-bottom: var(--ts-space-2); }
 .ts-dense form .card-body.p-0 { padding: 0; }
 .ts-dense form .card-header { padding-top: .6rem; padding-bottom: .6rem; }
 .ts-dense form .row { --bs-gutter-x: .75rem; }
@@ -424,6 +433,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
 /* Page header: title + breadcrumb + primary action; wraps on narrow screens */
 .page-header { background: var(--ts-surface); border-bottom: 1px solid var(--ts-border); }
 .page-header .page-header-title h5 { color: var(--ts-ink); font-size: var(--ts-fs-xl); font-weight: 700; }
+/* The theme draws a divider after the title for the breadcrumb; a page with no parent pages has none to divide. */
+.page-header .page-header-title:last-child h5 { border-right: 0; margin-right: 0; padding-right: 0; }
 .page-header .breadcrumb .breadcrumb-item, .page-header .breadcrumb .breadcrumb-item a { color: var(--ts-muted); }
 .page-header .breadcrumb .breadcrumb-item a:hover { color: var(--ts-primary-text); }
 .page-header .breadcrumb .breadcrumb-item:last-child { color: var(--ts-body); font-weight: 600; }

@@ -98,48 +98,23 @@
 
                 @endcan
 
-                {{-- User profile dropdown --}}
+                {{-- User menu: name and role(s) always shown; the menu holds only the email, account and sign out --}}
+                @php $me = auth()->user(); $myRoles = $me->getRoleNames()->join(' + ') ?: 'User'; @endphp
                 <div class="dropdown nxl-h-item">
-                    <a href="javascript:void(0);" data-bs-toggle="dropdown" class="d-flex align-items-center gap-2 text-dark text-decoration-none ts-user-menu-toggle" role="button" aria-label="User menu for {{ auth()->user()->name }}" aria-haspopup="true" aria-expanded="false">
-                        <div class="avatar-text avatar-md bg-soft-primary text-primary rounded-circle fw-bold">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                        </div>
-                        <div class="d-none d-md-block lh-sm">
-                            <div class="fw-semibold fs-13 text-dark">{{ auth()->user()->name }}</div>
-                            <div class="fs-11 text-muted">{{ auth()->user()->getRoleNames()->first() ?? 'User' }}</div>
-                        </div>
-                        <i class="feather-chevron-down fs-12 text-muted d-none d-md-block"></i>
+                    <a href="javascript:void(0);" data-bs-toggle="dropdown" class="d-flex align-items-center gap-1 text-decoration-none ts-user-menu-toggle" role="button" aria-label="Account menu for {{ $me->name }}" aria-haspopup="true" aria-expanded="false">
+                        <span class="lh-sm text-end">
+                            <span class="d-block fw-semibold fs-13 text-dark text-truncate" style="max-width:180px">{{ $me->name }}</span>
+                            <span class="d-none d-sm-block fs-11 text-muted text-truncate" style="max-width:180px">{{ $myRoles }}</span>
+                        </span>
+                        <i class="feather-chevron-down fs-12 text-muted" aria-hidden="true"></i>
                     </a>
-
-                    <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown" style="min-width:220px">
-                        <div class="dropdown-header border-bottom pb-3 mb-1">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="avatar-text avatar-lg bg-soft-primary text-primary rounded-circle fw-bold fs-20">
-                                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                                </div>
-                                <div class="overflow-hidden">
-                                    <h6 class="fw-bold text-dark mb-0 text-truncate">{{ auth()->user()->name }}</h6>
-                                    <div class="fs-12 text-muted text-truncate">{{ auth()->user()->email }}</div>
-                                    <span class="badge bg-soft-success text-success fs-10">
-                                        {{ auth()->user()->getRoleNames()->first() ?? 'User' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <a href="{{ route('profile.edit') }}" class="dropdown-item">
-                            <i class="feather-user me-2"></i>
-                            <span>My Profile</span>
-                        </a>
-
-                        <div class="dropdown-divider"></div>
-
+                    <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown py-1">
+                        <div class="px-3 py-1 fs-11 text-muted text-truncate" style="max-width:240px" title="{{ $me->email }}">{{ $me->email }}</div>
+                        <div class="dropdown-divider my-1"></div>
+                        <a href="{{ route('profile.edit') }}" class="dropdown-item py-2"><i class="feather-user me-2" aria-hidden="true"></i>My account</a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit" class="dropdown-item text-danger">
-                                <i class="feather-log-out me-2"></i>
-                                <span>Logout</span>
-                            </button>
+                            <button type="submit" class="dropdown-item py-2 text-danger"><i class="feather-log-out me-2" aria-hidden="true"></i>Sign out</button>
                         </form>
                     </div>
                 </div>

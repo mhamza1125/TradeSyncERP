@@ -3,7 +3,7 @@
 @section('content')
 <x-ts.page title="Credit notes" :crumbs="['Sales', 'Credit notes']">
     <x-slot:filters>
-    <form method="GET" class="card"><div class="card-body pb-0"><div class="row">
+    <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="search" :value="request('search')" placeholder="Credit note or invoice number" col="col-md-6" aria-label="Search" />
         <x-ts.field name="status" type="select" :options="array_combine($s = ['Draft', 'Approved', 'Posted', 'Cancelled', 'Reversed'], $s)" empty="All statuses" :value="request('status')" col="col-md-4" aria-label="Status" />
         <div class="col-md-2 mb-3"><button class="btn btn-primary w-100">Filter</button></div>

@@ -5,7 +5,7 @@
 <x-ts.page :title="$title" :crumbs="['Loans and advances' => route('employee-loans.index'), 'New']">
     <form method="POST" action="{{ route('employee-loans.store') }}" class="card" data-once>
         @csrf<input type="hidden" name="kind" value="{{ $loan ? 'loan' : 'advance' }}">
-        <div class="card-body pb-0"><div class="row">
+        <div class="card-body"><div class="row">
             <x-ts.field name="employee_id" label="Employee" type="select" :options="$employees" empty="— Choose —" required col="col-md-4 col-lg-3" />
             <x-ts.field name="loan_date" label="Date paid" type="date" :value="$today" :max="$today" required col="col-6 col-md-3 col-lg-2" />
             <x-ts.field name="account_id" label="Pay from" type="select" :options="$accounts" empty="— Choose —" col="col-md-5 col-lg-3" />
