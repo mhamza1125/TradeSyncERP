@@ -20,9 +20,9 @@
         @endphp
         <div class="dropdown">
             <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="feather-plus me-2"></i>New voucher</button>
-            <ul class="dropdown-menu dropdown-menu-end py-1" style="min-width:300px">
+            <ul class="dropdown-menu dropdown-menu-end py-1" style="width:290px">
                 @foreach($newVoucher as $t => [$label, $hint])
-                <li><a class="dropdown-item py-2 text-wrap" href="{{ route('vouchers.create', ['type' => $t]) }}"><span class="d-block fw-semibold">{{ $label }}</span><span class="d-block fs-12 text-muted">{{ $hint }}</span></a></li>
+                <li><a class="dropdown-item d-block py-2 text-wrap" href="{{ route('vouchers.create', ['type' => $t]) }}"><span class="d-block fw-semibold">{{ $label }}</span><span class="d-block fs-12 text-muted">{{ $hint }}</span></a></li>
                 @endforeach
             </ul>
         </div>
