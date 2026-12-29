@@ -22,90 +22,70 @@ class DashboardController extends Controller
         $today = $settings->today();
         $month = substr($today, 0, 8).'01';
 
-        // ── Customers ──────────────────────────────────────────────────────────
-        $totalCustomers = Customer::where('status', true)->count();
-
-        // ── Samples ────────────────────────────────────────────────────────────
-        $activeSamples = Sample::whereNotIn('status', ['Completed', 'Returned'])->count();
-        $overdueSamples = Sample::whereNotIn('status', ['Completed', 'Returned'])
-            ->whereRaw('DATE_ADD(receive_date, INTERVAL alert_days DAY) < CURDATE()')
-            ->count();
-
-        // ── Customer Orders ────────────────────────────────────────────────────
-        $pendingOrders = CustomerOrder::whereIn('status', ['Draft', 'Confirmed', 'Processing'])->count();
-
-        // ── Inspections ────────────────────────────────────────────────────────
-        $pendingInspections = Inspection::where('overall_status', 'Pending')->count();
-
-        // ── Movements ─────────────────────────────────────────────────────────
-        // Both systems: legacy sample_movements and the grouped movements in use today (audit F-16).
-        $overdue = fn ($q) => $q->whereIn('status', ['Issued', 'Overdue'])
-            ->whereNotNull('expected_return_date')
-            ->whereNull('actual_return_date')
-            ->where('expected_return_date', '<', now()->toDateString())
-            ->count();
-        $overdueMovements = $overdue(SampleMovement::query()) + $overdue(Movement::query());
-
-        // ── Finance (only computed for users allowed to see it) ───────────────
+        // Each figure is worked out only for someone allowed to open the screen it comes from;
+        // the view shows a block only when its figure is there (null = not allowed).
         $user = auth()->user();
-        $totalInvoiced = $totalReceivable = $overdueInvoices = $invoicesThisMonth = null;
-        $paymentsThisMonth = $expensesThisMonth = null;
+        $can = fn (string $permission) => $user->can($permission);
 
-        if ($user->can('customer-invoices.index')) {
+        $totalCustomers = $can('customers.index') ? Customer::where('status', true)->count() : null;
+
+        $activeSamples = $overdueSamples = $samplesByStatus = null;
+        if ($can('samples.index')) {
+            $activeSamples = Sample::whereNotIn('status', ['Completed', 'Returned'])->count();
+            $overdueSamples = Sample::whereNotIn('status', ['Completed', 'Returned'])
+                ->whereRaw('DATE_ADD(receive_date, INTERVAL alert_days DAY) < CURDATE()')
+                ->count();
+            $samplesByStatus = Sample::select('status', DB::raw('count(*) as total'))->groupBy('status')->pluck('total', 'status');
+        }
+
+        $pendingOrders = $can('customer-orders.index') ? CustomerOrder::whereIn('status', ['Draft', 'Confirmed', 'Processing'])->count() : null;
+        $recentOrders = $can('customer-orders.index') ? CustomerOrder::with('customer')->latest('order_date')->limit(5)->get() : null;
+
+        $pendingInspections = $can('inspections.index') ? Inspection::where('overall_status', 'Pending')->count() : null;
+
+        // Both systems: legacy sample_movements and the grouped movements in use today (audit F-16).
+        $overdueMovements = null;
+        if ($can('sample-movements.index')) {
+            $overdue = fn ($q) => $q->whereIn('status', ['Issued', 'Overdue'])
+                ->whereNotNull('expected_return_date')
+                ->whereNull('actual_return_date')
+                ->where('expected_return_date', '<', now()->toDateString())
+                ->count();
+            $overdueMovements = $overdue(SampleMovement::query()) + $overdue(Movement::query());
+        }
+
+        $totalInvoiced = $totalReceivable = $overdueInvoices = $invoicesThisMonth = null;
+        if ($can('customer-invoices.index')) {
             // From the journals, per currency: different currencies are never added together (F-16).
             $totalInvoiced = $figures->invoiced();
             $totalReceivable = $figures->receivable();
             $overdueInvoices = CustomerInvoice::overdue()->count();
             $invoicesThisMonth = CustomerInvoice::where('doc_status', 'Posted')->whereBetween('invoice_date', [$month, $today])->count();
         }
+        $paymentsThisMonth = $can('customer-payments.index') ? $figures->received($month, $today) : null;
+        // Spending comes from the journals (every expense account), so it follows the reports permission.
+        $expensesThisMonth = $can('finance-reports.index') ? $figures->expenses($month, $today) : null;
 
-        if ($user->can('customer-payments.index')) {
-            $paymentsThisMonth = $figures->received($month, $today);
+        $recentActivity = $can('activities.view') ? Activity::with('causer')->latest()->limit(5)->get() : null;
+
+        // Who else is signed in: only for administrators (it shows other people's names and emails).
+        $loggedInUsers = null;
+        if ($user->hasRole('Admin')) {
+            $activeSessions = DB::table('sessions')
+                ->whereNotNull('user_id')
+                ->where('last_activity', '>=', now()->subMinutes(30)->timestamp)
+                ->get()
+                ->groupBy('user_id');
+            $loggedInUsers = User::whereIn('id', $activeSessions->keys())->get()
+                ->map(function ($u) use ($activeSessions) {
+                    $sessions = $activeSessions->get($u->id, collect());
+                    $u->last_activity_ts = $sessions->max('last_activity');
+                    $u->session_count = $sessions->count();
+
+                    return $u;
+                })
+                ->sortByDesc('last_activity_ts');
         }
-
-        if ($user->can('expenses.index')) {
-            $expensesThisMonth = $figures->expenses($month, $today);
-        }
-
-        // ── Samples by status (for mini chart) ────────────────────────────────
-        $samplesByStatus = Sample::select('status', DB::raw('count(*) as total'))
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        // ── Recent customer orders ─────────────────────────────────────────────
-        $recentOrders = CustomerOrder::with('customer')
-            ->latest('order_date')
-            ->limit(5)
-            ->get();
-
-        // ── Recent activity ────────────────────────────────────────────────────
-        $recentActivity = $user->can('activities.view')
-            ? Activity::with('causer')->latest()->limit(5)->get()
-            : null;
-
-        // ── Currently active users (session active within last 30 minutes) ────
-        $activeCutoff = now()->subMinutes(30)->timestamp;
-        $activeUserIds = DB::table('sessions')
-            ->whereNotNull('user_id')
-            ->where('last_activity', '>=', $activeCutoff)
-            ->distinct()
-            ->pluck('user_id');
-
-        $activeSessions = DB::table('sessions')
-            ->whereNotNull('user_id')
-            ->where('last_activity', '>=', $activeCutoff)
-            ->get()
-            ->groupBy('user_id');
-
-        $loggedInUsers = User::whereIn('id', $activeUserIds)->get()
-            ->map(function ($user) use ($activeSessions) {
-                $sessions = $activeSessions->get($user->id, collect());
-                $user->last_activity_ts = $sessions->max('last_activity');
-                $user->session_count = $sessions->count();
-
-                return $user;
-            })
-            ->sortByDesc('last_activity_ts');
 
         return view('dashboard', compact(
             'totalCustomers',

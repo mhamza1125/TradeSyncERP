@@ -86,11 +86,13 @@ class SampleController extends Controller
 
             // Save color/size/qty variations
             foreach ($variations as $variation) {
-                if (! empty($variation['quantity'])) {
+                // A row with a colour or size but no quantity counts as one piece.
+                $quantity = ($variation['quantity'] ?? null) ?: ((($variation['color_id'] ?? null) || ($variation['size_id'] ?? null)) ? 1 : null);
+                if ($quantity) {
                     $sample->variations()->create([
                         'color_id' => $variation['color_id'] ?? null,
                         'size_id' => $variation['size_id'] ?? null,
-                        'quantity' => $variation['quantity'],
+                        'quantity' => $quantity,
                     ]);
                 }
             }
@@ -189,11 +191,13 @@ class SampleController extends Controller
             // Replace variations
             $sample->variations()->delete();
             foreach ($variations as $variation) {
-                if (! empty($variation['quantity'])) {
+                // A row with a colour or size but no quantity counts as one piece.
+                $quantity = ($variation['quantity'] ?? null) ?: ((($variation['color_id'] ?? null) || ($variation['size_id'] ?? null)) ? 1 : null);
+                if ($quantity) {
                     $sample->variations()->create([
                         'color_id' => $variation['color_id'] ?? null,
                         'size_id' => $variation['size_id'] ?? null,
-                        'quantity' => $variation['quantity'],
+                        'quantity' => $quantity,
                     ]);
                 }
             }

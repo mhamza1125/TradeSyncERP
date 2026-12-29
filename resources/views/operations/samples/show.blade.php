@@ -37,7 +37,7 @@
                     'Article / style no' => $sample->article,
                     'Customer' => $sample->customer?->display_name,
                     'Brand' => $sample->customer?->brand,
-                    'Category' => $sample->category->category_name,
+                    'Category' => $sample->category?->category_name,
                     'Total quantity' => $totalQty,
                     'Receive date' => \Carbon\Carbon::parse($sample->receive_date)->format('d M Y'),
                     'Sample reference' => $sample->sample_reference,

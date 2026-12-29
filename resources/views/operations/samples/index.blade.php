@@ -107,7 +107,7 @@
                                         </td>
                                         <td>{{ $sample->product_name }}</td>
                                         <td>{{ $sample->customer?->display_name ?? '—' }}</td>
-                                        <td>{{ $sample->category->category_name }}</td>
+                                        <td>{{ $sample->category?->category_name ?? '—' }}</td>
                                         <td>{{ \Carbon\Carbon::parse($sample->receive_date)->format('d M Y') }}</td>
                                         <td>
                                             <span class="badge bg-soft-{{ $statusColor }} text-{{ $statusColor }}">

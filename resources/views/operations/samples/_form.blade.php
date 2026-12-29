@@ -8,7 +8,7 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 col-lg-4 mb-3">
-                        <label class="form-label">Customer <span class="text-danger">*</span></label>
+                        <label class="form-label">Customer</label>
                         <select name="customer_id" id="customerSelect" class="form-select @error('customer_id') is-invalid @enderror">
                             <option value="">— Select Customer —</option>
                             @foreach($customers as $customer)
@@ -32,7 +32,7 @@
                         @error('supplier_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6 col-lg-4 mb-3">
-                        <label class="form-label">Product Category <span class="text-danger">*</span></label>
+                        <label class="form-label">Product Category</label>
                         <select name="category_id" class="form-select @error('category_id') is-invalid @enderror">
                             <option value="">— Select Category —</option>
                             @foreach($categories as $category)
@@ -44,9 +44,9 @@
                         @error('category_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6 col-lg-6 mb-3">
-                        <label class="form-label">Product Name <span class="text-danger">*</span></label>
+                        <label class="form-label">Product Name</label>
                         <input type="text" name="product_name" class="form-control @error('product_name') is-invalid @enderror"
-                               placeholder="Product name" value="{{ old('product_name', $sample->product_name ?? '') }}">
+                               placeholder="Blank = the article, or 'Unnamed sample'" value="{{ old('product_name', $sample->product_name ?? '') }}">
                         @error('product_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6 col-lg-3 mb-3">
@@ -56,9 +56,9 @@
                         @error('article')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6 col-lg-3 mb-3">
-                        <label class="form-label">Receive Date <span class="text-danger">*</span></label>
+                        <label class="form-label">Receive Date</label>
                         <input type="date" name="receive_date" class="form-control @error('receive_date') is-invalid @enderror"
-                               value="{{ old('receive_date', isset($sample) ? $sample->receive_date?->toDateString() : '') }}">
+                               value="{{ old('receive_date', isset($sample) ? $sample->receive_date?->toDateString() : now()->toDateString()) }}">
                         @error('receive_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6 col-lg-3 mb-3">
@@ -118,7 +118,7 @@
                                 <th>#</th>
                                 <th>Color</th>
                                 <th>Size</th>
-                                <th class="wd-120">Quantity <span class="text-danger">*</span></th>
+                                <th class="wd-120">Quantity</th>
                                 <th class="wd-50"></th>
                             </tr>
                         </thead>
@@ -147,7 +147,7 @@
                                             @endforeach
                                         </select>
                                     </td>
-                                    <td><input type="number" name="variations[{{ $vi }}][quantity]" class="form-control form-control-sm" min="1" value="{{ old("variations.{$vi}.quantity", $v->quantity) }}" required></td>
+                                    <td><input type="number" name="variations[{{ $vi }}][quantity]" class="form-control form-control-sm" min="1" value="{{ old("variations.{$vi}.quantity", $v->quantity) }}"></td>
                                     <td><button type="button" class="btn btn-sm btn-light-brand remove-variation"><i class="feather-trash-2"></i></button></td>
                                 </tr>
                                 @endforeach
@@ -170,7 +170,7 @@
                                         @endforeach
                                     </select>
                                 </td>
-                                <td><input type="number" name="variations[0][quantity]" class="form-control form-control-sm" min="1" value="1" required></td>
+                                <td><input type="number" name="variations[0][quantity]" class="form-control form-control-sm" min="1" value="1"></td>
                                 <td></td>
                             </tr>
                             @endif
@@ -327,7 +327,7 @@
             <td class="var-num">${tbody.querySelectorAll('.variation-row').length + 1}</td>
             <td>${buildColorSelect('variations[' + varIdx + '][color_id]')}</td>
             <td>${buildSizeSelect('variations[' + varIdx + '][size_id]')}</td>
-            <td><input type="number" name="variations[${varIdx}][quantity]" class="form-control form-control-sm" min="1" value="1" required></td>
+            <td><input type="number" name="variations[${varIdx}][quantity]" class="form-control form-control-sm" min="1" value="1"></td>
             <td><button type="button" class="btn btn-sm btn-light-brand remove-variation"><i class="feather-trash-2"></i></button></td>
         `;
         tbody.appendChild(tr);

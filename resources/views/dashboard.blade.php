@@ -21,10 +21,15 @@
 
     <div class="main-content">
 
+        @if(collect([$totalCustomers, $activeSamples, $expensesThisMonth, $totalReceivable, $paymentsThisMonth, $pendingInspections, $overdueMovements, $pendingOrders, $recentActivity])->filter(fn ($v) => ! is_null($v))->isEmpty())
+            <div class="card"><div class="card-body text-center text-muted py-5">Nothing to show here for your role yet. Use the menu on the left to open your screens.</div></div>
+        @endif
+
         {{-- ── Row 1: Key KPI cards ─────────────────────────────────────────── --}}
         <div class="row">
 
             {{-- Customers --}}
+            @if(! is_null($totalCustomers))
             <div class="col-xxl-3 col-md-6">
                 <div class="card stretch stretch-full">
                     <div class="card-body">
@@ -48,6 +53,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- Receivables --}}
             @can('customer-invoices.index')
@@ -81,6 +87,7 @@
             @endcan
 
             {{-- Active Samples --}}
+            @if(! is_null($activeSamples))
             <div class="col-xxl-3 col-md-6">
                 <div class="card stretch stretch-full">
                     <div class="card-body">
@@ -109,9 +116,10 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- Expenses this month --}}
-            @can('expenses.index')
+            @if(! is_null($expensesThisMonth))
             <div class="col-xxl-3 col-md-6">
                 <div class="card stretch stretch-full">
                     <div class="card-body">
@@ -128,21 +136,19 @@
                         </div>
                         <div class="pt-4">
                             <h2 class="fs-4 fw-bold text-dark mb-1">PKR {{ number_format($expensesThisMonth, 0) }}</h2>
-                            @can('finance-reports.index')
                             <a href="{{ route('reports.expenses') }}" class="fs-12 text-primary">View expenses →</a>
-                            @endcan
                         </div>
                     </div>
                 </div>
             </div>
-            @endcan
+            @endif
         </div>
 
         {{-- ── Row 2: Finance + Operations summary ─────────────────────────── --}}
         <div class="row mt-2">
 
             {{-- Finance summary panel --}}
-            @canany(['customer-invoices.index', 'customer-payments.index', 'expenses.index'])
+            @canany(['customer-invoices.index', 'customer-payments.index', 'finance-reports.index'])
             <div class="col-xl-4">
                 <div class="card stretch stretch-full">
                     <div class="card-header">
@@ -192,7 +198,7 @@
                             <div class="text-end">@forelse($totalReceivable as $code => $amount)<div class="fw-bold text-warning">{{ $code }} {{ number_format($amount, 0) }}</div>@empty<div class="fw-bold text-warning">—</div>@endforelse</div>
                         </div>
                         @endcan
-                        @can('expenses.index')
+                        @can('finance-reports.index')
                         <div class="d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="avatar-text rounded bg-soft-danger text-danger">
@@ -211,15 +217,17 @@
             </div>
             @endcanany
 
-            {{-- Operations alerts panel --}}
+            {{-- Operations alerts panel: one line per screen the user can open --}}
+            @if(! is_null($overdueSamples) || ! is_null($pendingInspections) || ! is_null($overdueMovements) || ! is_null($pendingOrders))
             <div class="col-xl-4">
                 <div class="card stretch stretch-full">
                     <div class="card-header">
                         <h5 class="card-title">Operations Alerts</h5>
                         <span class="text-muted fs-12">Requires attention</span>
                     </div>
-                    <div class="card-body">
-                        <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div class="card-body d-flex flex-column gap-4">
+                        @if(! is_null($overdueSamples))
+                        <div class="d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="avatar-text rounded bg-soft-danger text-danger">
                                     <i class="feather-alert-triangle"></i>
@@ -233,7 +241,9 @@
                                 {{ $overdueSamples }}
                             </div>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between mb-4">
+                        @endif
+                        @if(! is_null($pendingInspections))
+                        <div class="d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="avatar-text rounded bg-soft-warning text-warning">
                                     <i class="feather-search"></i>
@@ -247,7 +257,9 @@
                                 {{ $pendingInspections }}
                             </div>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between mb-4">
+                        @endif
+                        @if(! is_null($overdueMovements))
+                        <div class="d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="avatar-text rounded bg-soft-warning text-warning">
                                     <i class="feather-repeat"></i>
@@ -261,6 +273,8 @@
                                 {{ $overdueMovements }}
                             </div>
                         </div>
+                        @endif
+                        @if(! is_null($pendingOrders))
                         <div class="d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="avatar-text rounded bg-soft-primary text-primary">
@@ -273,11 +287,14 @@
                             </div>
                             <div class="fs-4 fw-bold text-primary">{{ $pendingOrders }}</div>
                         </div>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- Sample status breakdown --}}
+            @if(! is_null($samplesByStatus))
             <div class="col-xl-4">
                 <div class="card stretch stretch-full">
                     <div class="card-header">
@@ -311,40 +328,11 @@
                     </div>
                 </div>
             </div>
+            @endif
         </div>
 
-        {{-- ── Logged-in User Banner ────────────────────────────────────────── --}}
-        @php
-            $authUser  = auth()->user();
-            $authRoles = $authUser->getRoleNames();
-        @endphp
-        <div class="row mt-2">
-            <div class="col-12">
-                <div class="card mb-0">
-                    <div class="card-body py-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="avatar-text avatar-md bg-soft-primary text-primary border-soft-primary rounded-circle fw-bold fs-15">
-                                {{ strtoupper(substr($authUser->name, 0, 1)) }}
-                            </div>
-                            <div>
-                                <div class="fw-semibold text-dark">{{ $authUser->name }}</div>
-                                <div class="fs-12 text-muted">
-                                    @foreach($authRoles as $role)
-                                        <span class="badge bg-soft-primary text-primary me-1">{{ $role }}</span>
-                                    @endforeach
-                                    <span class="text-muted">{{ $authUser->email }}</span>
-                                </div>
-                            </div>
-                            <div class="ms-auto text-muted fs-12 d-none d-md-block">
-                                <i class="feather-clock me-1"></i>{{ now()->format('l, d M Y · H:i') }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── Row 3: Currently Logged-in Users ────────────────────────────── --}}
+        {{-- ── Row 3: Currently Logged-in Users (administrators only) ──────── --}}
+        @if(! is_null($loggedInUsers))
         <div class="row mt-2">
             <div class="col-12">
                 <div class="card stretch stretch-full">
@@ -409,6 +397,8 @@
                 </div>
             </div>
         </div>
+
+        @endif
 
         {{-- ── Row 4: Recent orders + recent activity ───────────────────────── --}}
         <div class="row mt-2">
