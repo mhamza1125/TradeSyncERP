@@ -13,11 +13,12 @@ class UploadAttendanceRequest extends PermissionRequest
 
     public function rules(): array
     {
-        return ['file' => ['required', 'file', 'max:5120', 'extensions:dat,txt,csv']];
+        return ['file' => ['required', 'file', 'max:51200', 'extensions:mdb,dat,txt,csv']];
     }
 
     public function messages(): array
     {
-        return ['file.extensions' => 'Choose the machine\'s .dat or .txt file, or a .csv file. Save an Excel file as CSV first.'];
+        return ['file.extensions' => 'Choose att2000.mdb, the machine\'s .dat or .txt file, or a .csv file. Save an Excel file as CSV first.',
+            'file.uploaded' => 'The file is larger than this server accepts ('.ini_get('upload_max_filesize').'). Ask for upload_max_filesize and post_max_size to be raised in the hosting panel.'];
     }
 }

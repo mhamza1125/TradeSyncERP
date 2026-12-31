@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\AccessFile;
 use Tests\Support\BuildsAccounting;
 use Tests\Support\BuildsHr;
 use Tests\Support\BuildsPayroll;
@@ -154,10 +155,10 @@ class DeductionsAndImportTest extends TestCase
         $this->post(route('attendance.day.save'), ['date' => '2026-10-06', 'rows' => [$ali->id => ['status' => 'Absent']]])->assertSessionHas('success'); // by hand
         $this->upload("      001\t2026-10-05 09:40:11\t1\t0\t1\t0\r\n1\t2026-10-05 13:00:00\t1\t0\t1\t0\r\n1\t2026-10-05 17:05:59\t1\t1\t1\t0\r\n1\t2026-10-06 09:00:00\t1\t0\r\n2\t2026-10-05 08:55:00\t1\t0\r\n7\t2026-10-05 08:55:00\t1\t0\r\ngarbage\r\n")
             ->assertRedirect(route('attendance.import.review'));
-        $this->get(route('attendance.import.review'))->assertOk()->assertSee('1 lines could not be read')->assertSee('05 Oct 2026, 09:40')->assertSee('06 Oct 2026, 09:00');
+        $this->get(route('attendance.import.review'))->assertOk()->assertSee('1 lines could not be read')->assertSee('Mon 05 Oct 2026');
         $this->assertSame(1, AttendanceRecord::count()); // nothing saved yet
 
-        $this->import(['1' => $ali, '2' => $bilal, '7' => null], ['mark_absent' => 1])->assertSessionHas('success', '2 days at work and 5 absences saved. Left as they were: 1 entered by hand.');
+        $this->import(['1' => $ali, '2' => $bilal, '7' => null], ['mark_absent' => 1])->assertSessionHas('success', '2 days at work and 1 absences saved. 1 days have only one punch: check them on the daily sheet. Left as they were: 1 entered by hand.');
         $day = AttendanceRecord::query()->where(['employee_id' => $ali->id, 'work_date' => '2026-10-05'])->sole();
         $this->assertSame(['Present', '09:40', '17:05', 40, 'device'], [$day->status, substr($day->time_in, 0, 5), substr($day->time_out, 0, 5), $day->late_minutes, $day->source]);
         $this->assertSame('Absent', AttendanceRecord::query()->where(['employee_id' => $ali->id, 'work_date' => '2026-10-06'])->sole()->status);
@@ -204,6 +205,51 @@ class DeductionsAndImportTest extends TestCase
         $this->import(['5' => $e])->assertSessionHas('success');
         $day = AttendanceRecord::query()->sole();
         $this->assertSame(['2026-10-05', '19:58', '06:02', 0], [$day->work_date->toDateString(), substr($day->time_in, 0, 5), substr($day->time_out, 0, 5), $day->late_minutes]);
+    }
+
+    public function test_one_punch_in_the_evening_is_leaving_not_hours_of_lateness(): void
+    {
+        $e = $this->employee('Ali');
+        $this->rule('shift_id', (string) Shift::create(['name' => 'Day', 'start_time' => '08:00', 'end_time' => '16:30', 'is_active' => true])->id);
+        $this->upload("1\t2026-10-05 16:35:00\n1\t2026-10-06 07:58:00\n1\t2026-10-06 07:58:30\n1\t2026-10-07 08:00:00\n1\t2026-10-07 16:40:00\n");
+        $this->import(['1' => $e])->assertSessionHas('success', '3 days at work and 0 absences saved. 2 days have only one punch: check them on the daily sheet.');
+        $days = AttendanceRecord::query()->orderBy('work_date')->get()->map(fn ($r) => [$r->time_in ? substr($r->time_in, 0, 5) : null, $r->time_out ? substr($r->time_out, 0, 5) : null, $r->late_minutes, $r->note])->all();
+        $this->assertSame([[null, '16:35', 0, 'Only one punch: no time in'], ['07:58', null, 0, 'Only one punch: no time out'], ['08:00', '16:40', 0, null]], $days);
+    }
+
+    public function test_nobody_is_absent_on_a_day_without_any_punch(): void
+    {
+        [$ali, $bilal] = [$this->employee('Ali'), $this->employee('Bilal')];
+        // 5 and 7 October were worked, on the 6th the company was closed.
+        $this->upload("1\t2026-10-05 09:00:00\n1\t2026-10-05 17:00:00\n1\t2026-10-07 09:00:00\n1\t2026-10-07 17:00:00\n2\t2026-10-05 09:00:00\n2\t2026-10-05 17:00:00\n");
+        $this->get(route('attendance.import.review', ['from' => '2026-10-05', 'to' => '2026-10-07']))->assertOk()->assertSee('Nobody punched on these working days: Tue 06 Oct 2026');
+        $this->import(['1' => $ali, '2' => $bilal], ['mark_absent' => 1])->assertSessionHas('success', '3 days at work and 1 absences saved.');
+        $this->assertSame([[$bilal->id, '2026-10-07']], AttendanceRecord::query()->where('status', 'Absent')->get()->map(fn ($r) => [$r->employee_id, $r->work_date->toDateString()])->all());
+    }
+
+    public function test_the_attendance_softwares_own_database_is_read(): void
+    {
+        $e = $this->employee('Ali Raza');
+        $file = AccessFile::make([
+            'USERINFO' => [['USERID' => 4, 'Badgenumber' => 10, 'Name' => 10], [[41, '7', 'ALI RAZA'], [42, '008', 'Someone else']]],
+            'CHECKINOUT' => [['USERID' => 4, 'CHECKTIME' => 8, 'SENSORID' => 10], [[41, '2026-10-05 08:01:13', '1'], [41, '2026-10-05 16:44:59', null], [42, '2026-10-05 09:00:00', '1'], [99, '2026-10-05 09:00:00', '1']]],
+        ]);
+        $this->upload($file, 'att2000.mdb')->assertRedirect(route('attendance.import.review'));
+        // The number in the software (7) is what counts, not its internal id, and the same name is matched by itself.
+        $this->get(route('attendance.import.review'))->assertOk()->assertSee('Someone else')->assertSee('1 lines could not be read')->assertSee('selected>Ali Raza', false);
+        $kept = json_decode(Storage::disk('local')->get("attendance-imports/{$this->admin->id}.json"), true);
+        $this->assertSame([7 => ['2026-10-05 08:01', '2026-10-05 16:44'], 8 => ['2026-10-05 09:00']], $kept['punches']);
+        $this->import(['7' => $e, '8' => null])->assertSessionHas('success');
+        $this->assertSame('08:01', substr(AttendanceRecord::query()->sole()->time_in, 0, 5));
+
+        $this->upload(AccessFile::make(['Other' => [['Id' => 4], [[1]]]]), 'other.mdb')->assertSessionHas('error');
+    }
+
+    public function test_damaged_access_files_are_refused(): void
+    {
+        $this->upload("\0\1\0\0Standard Jet DB\0\1".str_repeat("\0", 5000), 'att2000.mdb')->assertSessionHas('error');
+        $this->upload("\0\1\0\0Standard Jet DB\0\1".random_bytes(40000), 'att2000.mdb')->assertSessionHas('error');
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_bad_files_and_missing_permission_are_refused(): void

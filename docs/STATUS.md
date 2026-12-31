@@ -10,10 +10,10 @@
 | Vouchers missing in the ledger, trial balance and day book | They were drafts. Only posted documents are in the reports. Unposted documents and the reports now say so, and many drafts can be posted at once. |
 | See the effect before posting | "Preview posting" on every draft, and "Include drafts" on the reports. |
 | Journal voucher with one line | Done, with an opposite account. |
-| HR, attendance, payroll | Added: attendance import (ZKTeco file or CSV) and deductions for broken rules. **The SOP was not supplied: its rules and amounts must be entered.** |
+| HR, attendance, payroll | Added: attendance import (att2000.mdb, the device's attlog.dat, or CSV; checked with a real file of 8,949 punches) and deductions for broken rules. **The SOP was not supplied: its rules and amounts must be entered.** |
 | Speed | A general ledger of 20,000 lines is built in 0.5 s instead of 4.6 s. |
 
-Tests: 575 tests, 5,517 assertions, all pass (MySQL `trade_test`).
+Tests: 579 tests, 5,535 assertions, all pass (MySQL `trade_test`).
 
 To update an installation, back it up and then run:
 

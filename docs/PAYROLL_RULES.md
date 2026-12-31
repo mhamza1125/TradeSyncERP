@@ -4,7 +4,7 @@ How a salary is calculated. The code is `App\Services\Payroll\PayrollCalculator`
 
 ## Steps each month
 
-1. Enter attendance, or import the machine's file (**Attendance → Import from machine**), approve leave requests, and record deductions for the month.
+1. Enter attendance, or import the machine's file, att2000.mdb or attlog.dat (**Attendance → Import from machine**), approve leave requests, and record deductions for the month.
 2. **Payroll → New payroll**: choose the month and the employees. Each line can be opened to see every amount, to type another value with a reason, or to add a deduction.
 3. If attendance, salaries or loans change, press **Recalculate**. Typed values are kept.
 4. Post it. If approval is switched on for payroll, a second person approves it first. This books the salaries as owed. If anything changed since the calculation, approving and posting are refused until it is recalculated.

@@ -87,6 +87,8 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | H11 | Late time of days already entered is recalculated when the shift or grace time is corrected, until the payroll is approved. Days outside employment don't count. | A wrong setting should not leave wrong deductions behind. | |
 | H12 | Leave can't be approved for a month that already has a monthly attendance summary. Clear the summary first. | The summary may already count those days as absent, and they would be deducted twice. | |
 | H13 | A machine file never changes days entered by hand, monthly summaries, approved leave or approved payrolls. Working days without a punch are marked absent only if the user ticks that box. | An absence reduces the salary, and a machine can fail. | Yes |
+| H14 | A day with only one punch counts as worked. The half of the shift it falls in says whether the time in or the time out is missing, and it is noted on the day. Nobody is marked absent on a working day without any punch at all. | In the first real file 6% of the days had one punch, and on some days the company was closed. | |
+| H15 | Of att2000.mdb only numbers, names and punches are read and kept. | It also holds fingerprints and passwords. | |
 
 ## Payroll, loans and advances
 

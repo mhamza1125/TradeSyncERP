@@ -10,24 +10,63 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Services\Accounting\AccountingSettings;
 use App\Services\Payroll\PayrollLock;
+use App\Support\AccessReader;
 use Carbon\CarbonImmutable;
 
 /**
- * Attendance from a time machine's file: the "attlog.dat" of a ZKTeco device (number, date and time, tab-separated),
- * or a CSV with a number column and either one date-and-time column or a date and a time column.
- * The first punch of a day is the time in, the last one the time out. Days entered by hand always win.
+ * Attendance from a time machine: the att2000.mdb of the ZKTeco attendance software, the "attlog.dat" of the device
+ * itself (number, date and time, tab-separated), or a CSV with a number column and either one date-and-time column or a
+ * date and a time column. The first punch of a day is the time in, the last one the time out. Days entered by hand always win.
  */
 class AttendanceImport
 {
     private const MAX_DAYS = 62;
+
+    /** Punches closer together than this are one person pressing twice, not coming and going. */
+    private const SAME_PUNCH_MINUTES = 60;
 
     public function __construct(
         private readonly AttendanceService $attendance, private readonly LeaveService $leaves, private readonly PayrollRules $rules,
         private readonly WorkCalendar $calendar, private readonly PayrollLock $lock, private readonly AccountingSettings $settings,
     ) {}
 
-    /** @return array{punches: array<string, list<string>>, from: string, to: string, unread: int} "Y-m-d H:i" by machine number */
+    /** @return array{punches: array<string, list<string>>, names: array<string, string>, from: string, to: string, unread: int} "Y-m-d H:i" and the name on the machine, by machine number */
     public function read(string $path): array
+    {
+        [$punches, $names, $unread] = AccessReader::accepts($path) ? $this->fromAccess($path) : $this->fromText($path);
+        if ($punches === []) {
+            throw new AccountingException('No attendance was found in this file. It needs one line per punch, with the employee\'s number on the machine, the date and the time. Save an Excel file as CSV first.');
+        }
+        $all = array_merge(...array_values($punches));
+        ksort($punches, SORT_NATURAL);
+
+        return ['punches' => $punches, 'names' => $names, 'from' => substr(min($all), 0, 10), 'to' => substr(max($all), 0, 10), 'unread' => $unread];
+    }
+
+    /** Only numbers, names and punches are read: the same file also holds fingerprints and passwords. */
+    private function fromAccess(string $path): array
+    {
+        $reader = new AccessReader($path);
+        [$codes, $names, $punches] = [[], [], []];
+        foreach ($reader->rows('USERINFO', ['USERID', 'Badgenumber', 'Name']) as $user) {
+            $code = ltrim(trim((string) $user['Badgenumber']), '0');
+            $codes[$user['USERID']] = $code;
+            $names[$code] = trim((string) $user['Name']);
+        }
+        $unread = 0;
+        foreach ($reader->rows('CHECKINOUT', ['USERID', 'CHECKTIME']) as $punch) {
+            $code = $codes[$punch['USERID']] ?? '';
+            if ($code === '' || $punch['CHECKTIME'] === null) {
+                $unread++;
+            } else {
+                $punches[$code][] = substr($punch['CHECKTIME'], 0, 16);
+            }
+        }
+
+        return [$punches, $names, $unread];
+    }
+
+    private function fromText(string $path): array
     {
         [$punches, $unread, $codeColumn] = [[], 0, 0];
         $file = fopen($path, 'r') ?: throw new AccountingException('The file can\'t be read.');
@@ -59,13 +98,8 @@ class AttendanceImport
             $punches[$code][] = $at;
         }
         fclose($file);
-        if ($punches === []) {
-            throw new AccountingException('No attendance was found in this file. It needs one line per punch, with the employee\'s number on the machine, the date and the time. Save an Excel file as CSV first.');
-        }
-        $all = array_merge(...array_values($punches));
-        ksort($punches, SORT_NATURAL);
 
-        return ['punches' => $punches, 'from' => substr(min($all), 0, 10), 'to' => substr(max($all), 0, 10), 'unread' => $unread];
+        return [$punches, [], $unread];
     }
 
     /** Year first, or day first as written in Pakistan. */
@@ -85,16 +119,101 @@ class AttendanceImport
     }
 
     /**
+     * What saving would do in a period, to check before it is saved.
+     *
+     * @param  array<string, list<string>>  $punches
+     * @param  array<string, int>  $people  employee id by machine number, where known
+     * @return array{people: array<string, array{days: int, single: int, missing: int}>, closed: list<string>}
+     */
+    public function summary(array $punches, array $people, string $from, string $to): array
+    {
+        $dates = WorkCalendar::dates($from, min($to, $this->settings->today()));
+        $employees = Employee::query()->findMany($people)->keyBy('id');
+        $open = $this->openDates($punches);
+        [$result, $closed] = [[], []];
+        foreach ($punches as $code => $times) {
+            $employee = $employees[$people[$code] ?? 0] ?? null;
+            $rules = $employee ? $this->rules->for($employee) : $this->rules->merged();
+            $days = array_intersect_key($this->byDay($times, $shift = $this->shift($rules)), array_flip($dates));
+            $missing = array_filter($dates, fn ($d) => ! isset($days[$d]) && $this->shouldWork($d, $rules, $open) && (! $employee || $employee->employedOn($d)));
+            $result[$code] = ['days' => count($days), 'single' => count(array_filter($days, fn ($t) => in_array(null, $this->inAndOut($t, $shift), true))), 'missing' => count($missing)];
+        }
+        foreach ($dates as $date) {
+            if (! isset($open[$date]) && $date < $this->settings->today() && $this->calendar->dayOff($this->rules->merged(), $date) === null) {
+                $closed[] = $date;
+            }
+        }
+
+        return ['people' => $result, 'closed' => $closed];
+    }
+
+    /** Days on which anybody punched. On the others the company was closed or the machine was off, so nobody was absent. */
+    private function openDates(array $punches): array
+    {
+        $open = [];
+        foreach ($punches as $times) {
+            foreach ($times as $at) {
+                $open[substr($at, 0, 10)] = true;
+            }
+        }
+
+        return $open;
+    }
+
+    private function shouldWork(string $date, array $rules, array $open): bool
+    {
+        return isset($open[$date]) && $date < $this->settings->today() && $this->calendar->dayOff($rules, $date) === null;
+    }
+
+    private function shift(array $rules): ?Shift
+    {
+        return (int) $rules['shift_id'] ? Shift::query()->find((int) $rules['shift_id']) : null;
+    }
+
+    /** @return array<string, list<string>> punches by working day; leaving a night shift in the morning belongs to the day before */
+    private function byDay(array $times, ?Shift $shift): array
+    {
+        $night = $shift && $shift->end_time <= $shift->start_time;
+        $days = [];
+        foreach ($times as $at) {
+            $days[$night ? CarbonImmutable::parse($at)->subHours(12)->toDateString() : substr($at, 0, 10)][] = $at;
+        }
+
+        return $days;
+    }
+
+    /**
+     * Time in and time out of a day. With only one punch, the half of the shift it falls in says which one is missing:
+     * someone who only punched on leaving was not late by the whole day.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function inAndOut(array $times, ?Shift $shift): array
+    {
+        [$first, $last] = [CarbonImmutable::parse(min($times)), CarbonImmutable::parse(max($times))];
+        if ($first->diffInMinutes($last) >= self::SAME_PUNCH_MINUTES) {
+            return [$first->format('H:i'), $last->format('H:i')];
+        }
+        $start = CarbonImmutable::parse($first->toDateString().' '.($shift->start_time ?? '09:00'));
+        $end = CarbonImmutable::parse($first->toDateString().' '.($shift->end_time ?? '17:00'));
+        if ($end <= $start) { // a night shift: the punch may be from the evening it started or the morning after
+            $first->hour < 12 ? $start = $start->subDay() : $end = $end->addDay();
+        }
+
+        return $first < $start->addMinutes(intdiv((int) $start->diffInMinutes($end), 2)) ? [$first->format('H:i'), null] : [null, $last->format('H:i')];
+    }
+
+    /**
      * @param  array<string, list<string>>  $punches  by machine number
      * @param  array<string, int|null>  $people  employee id by machine number; null leaves them out
-     * @return array{saved: int, absent: int, skipped: array<string, int>}
+     * @return array{saved: int, single: int, absent: int, skipped: array<string, int>}
      */
     public function save(array $punches, array $people, string $from, string $to, bool $markAbsent, User $by): array
     {
         $today = $this->settings->today();
         $to = min($to, $today);
         if ($from > $to || count($dates = WorkCalendar::dates($from, $to)) > self::MAX_DAYS) {
-            throw new AccountingException('Choose at most '.self::MAX_DAYS.' days, up to today.');
+            throw new AccountingException('Choose a period of at most '.self::MAX_DAYS.' days, not in the future.');
         }
         $people = array_filter($people);
         if (count($people) !== count(array_unique($people))) {
@@ -118,30 +237,22 @@ class AttendanceImport
         $summaries = AttendanceSummary::query()->whereIn('employee_id', $ids)->whereIn('month', $months)->get()->mapWithKeys(fn ($s) => ["{$s->employee_id}:{$s->month}" => true]);
         $locked = collect($months)->mapWithKeys(fn ($m) => [$m => $this->lock->locked($ids, $m)]);
 
-        $days = [];
-        $dayOff = [];
+        $open = $this->openDates($punches);
+        [$days, $rules, $shifts] = [[], [], []];
         foreach ($people as $code => $id) {
-            if (! $employees->has($id)) {
-                continue;
-            }
-            $rules = $this->rules->for($employees[$id]);
-            $shift = (int) $rules['shift_id'] ? Shift::query()->find((int) $rules['shift_id']) : null;
-            $night = $shift && $shift->end_time <= $shift->start_time; // leaving in the morning belongs to the day before
-            foreach ($punches[$code] ?? [] as $at) {
-                $time = CarbonImmutable::parse($at);
-                $days[$id][$night ? $time->subHours(12)->toDateString() : $time->toDateString()][] = $at;
-            }
-            foreach ($dates as $date) {
-                $dayOff[$id][$date] = $this->calendar->dayOff($rules, $date) !== null;
+            if ($employees->has($id)) {
+                $rules[$id] = $this->rules->for($employees[$id]);
+                $shifts[$id] = $this->shift($rules[$id]);
+                $days[$id] = $this->byDay($punches[$code] ?? [], $shifts[$id]);
             }
         }
 
-        $result = ['saved' => 0, 'absent' => 0, 'skipped' => []];
+        $result = ['saved' => 0, 'single' => 0, 'absent' => 0, 'skipped' => []];
         foreach ($dates as $date) {
             $rows = [];
             foreach ($employees as $id => $employee) {
                 $times = $days[$id][$date] ?? [];
-                $absent = $times === [] && $markAbsent && $date < $today && ! $dayOff[$id][$date];
+                $absent = $times === [] && $markAbsent && $this->shouldWork($date, $rules[$id], $open);
                 if (($times === [] && ! $absent) || ! $employee->employedOn($date)) {
                     continue;
                 }
@@ -160,8 +271,14 @@ class AttendanceImport
 
                     continue;
                 }
-                sort($times);
-                $rows[$id] = $absent ? ['status' => 'Absent'] : ['status' => $onLeave ? 'Half day' : 'Present', 'time_in' => substr($times[0], 11), 'time_out' => count($times) > 1 ? substr(end($times), 11) : null];
+                if ($absent) {
+                    $rows[$id] = ['status' => 'Absent'];
+                } else {
+                    [$in, $out] = $this->inAndOut($times, $shifts[$id]);
+                    $single = $in === null || $out === null;
+                    $rows[$id] = ['status' => $onLeave ? 'Half day' : 'Present', 'time_in' => $in, 'time_out' => $out, 'note' => $single ? 'Only one punch: no time '.($in === null ? 'in' : 'out') : null];
+                    $result['single'] += $single ? 1 : 0;
+                }
                 $result[$absent ? 'absent' : 'saved']++;
             }
             if ($rows) {
