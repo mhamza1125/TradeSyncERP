@@ -30,8 +30,9 @@
         <div class="card-header"><h5 class="card-title">{{ $day($from) }} to {{ $day($to) }}</h5><a href="{{ route('attendance.import') }}" class="btn btn-sm btn-light-brand">Choose another file</a></div>
         <div class="card-body">
             <p class="text-muted">The first punch of a day is the time in, the last is the time out. Days entered by hand, monthly summaries, approved leave and approved payrolls are not changed.
+                <strong>First enter holidays and approve leave requests:</strong> each absence takes a day's pay.
                 @if($data['unread']) <span class="text-danger">{{ $data['unread'] }} lines could not be read and are left out.</span> @endif</p>
-            <div class="row"><x-ts.field name="mark_absent" label="Mark the days in the column “No punch” as absent" type="check" :value="false" col="col-12" help="Weekly off days, holidays, approved leave, closed days and today are never marked. Absences reduce the salary, so approve leave requests first." /></div>
+            <div class="row"><x-ts.field name="mark_absent" label="Mark the days in the column “No punch” as absent" type="check" :value="true" col="col-12" help="Weekly off days, holidays, approved leave, closed days and today are never marked. Absences reduce the salary, so approve leave requests first." /></div>
         </div>
         <div class="card-body p-0"><div class="table-responsive"><table class="table mb-0">
             <thead><tr><th>No.</th><th>Name on the machine</th><th style="min-width:220px">Employee</th><th class="text-end">Days at work</th><th class="text-end">Only one punch</th><th class="text-end">No punch</th></tr></thead>

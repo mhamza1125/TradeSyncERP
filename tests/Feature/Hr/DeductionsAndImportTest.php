@@ -49,6 +49,14 @@ class DeductionsAndImportTest extends TestCase
         return EmployeeDeduction::query()->latest('id')->first();
     }
 
+    public function test_the_agreed_rules_are_there_to_start_with_and_stay_editable(): void
+    {
+        $this->assertSame(['Not wearing uniform' => '200.00', 'Damaged goods' => '1000.00', 'Left without permission' => '0.50'], DeductionType::query()->orderBy('id')->pluck('default_value', 'name')->map(fn ($v) => (string) $v)->all());
+        DeductionType::query()->where('name', 'Damaged goods')->sole()->delete();
+        $this->setUpHr(); // running the seeder again adds nothing back
+        $this->assertSame(2, DeductionType::count());
+    }
+
     // ─── Deductions ────────────────────────────────────────────────────────────
 
     public function test_payroll_takes_each_recorded_deduction_once(): void

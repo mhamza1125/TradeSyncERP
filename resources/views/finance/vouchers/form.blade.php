@@ -78,9 +78,9 @@
                 <template data-row>@include('finance.vouchers._line', ['i' => '__i__', 'line' => []])</template>
             </table></div>
             @if($type === 'JV')
-            <div class="row px-3 pt-3 border-top">
+            <div class="border-top px-3 pt-3 pb-2"><div class="row">
                 <x-ts.field name="balance_account_id" type="select" label="Opposite account" :options="$ledgers" empty="— I enter both sides myself —" col="col-md-6 col-lg-5" help="Enter one line above and choose the account for the other side here. The matching debit or credit is added when you save." />
-            </div>
+            </div></div>
             @endif
         </div></div>
         @endif
