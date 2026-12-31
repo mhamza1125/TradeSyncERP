@@ -139,7 +139,7 @@ class PayrollService implements DocumentPoster
         $draft->debit($this->settings->account('salaries_expense'), Money::sub($sum('basic'), $sum('absence', 'late')))
             ->debit($this->settings->account('allowances_expense'), $sum('allowance'))
             ->debit($this->settings->account('overtime_expense'), $sum('overtime'))
-            ->credit($this->settings->account('payroll_other_deductions'), $sum('other', 'brought_forward'));
+            ->credit($this->settings->account('payroll_other_deductions'), $sum('other', 'penalty', 'brought_forward'));
         foreach ($lines as $line) {
             $this->lock($line->employee_id);
             $party = ['party_type' => 'employee', 'party_id' => $line->employee_id];

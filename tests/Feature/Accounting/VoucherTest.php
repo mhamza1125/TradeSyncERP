@@ -148,9 +148,12 @@ class VoucherTest extends TestCase
         $fresh = app(AccountingSettings::class);
         $this->assertFalse($fresh->secondApproverRequired('vouchers'));
         $this->assertTrue($fresh->secondApproverRequired('customer-invoices'));
-        $this->get(route('vouchers.show', $v))->assertSee('Approve &amp; post', false);
+        // No approval step at all: one Post button, and no approver is recorded.
+        $this->get(route('vouchers.show', $v))->assertDontSee('Approve</button>', false)->assertSee('approve-post');
         $this->act($v, 'approve-post')->assertSessionHas('success');
         $this->assertTrue($v->refresh()->isPosted());
+        $this->assertNull($v->approved_by);
+        $this->get(route('vouchers.show', $v))->assertSee('Not required');
     }
 
     public function test_an_approved_voucher_must_return_to_draft_before_it_changes(): void
@@ -313,13 +316,20 @@ class VoucherTest extends TestCase
         $this->assertFalse(app(DocumentWorkflow::class)->canApprove($v, $this->admin));
     }
 
-    public function test_payments_receipts_and_journals_need_a_description(): void
+    /** The owner asked for less typing: the ledger names the accounts and the payee when no description is entered. */
+    public function test_the_description_is_optional_and_the_ledger_still_says_what_it_was(): void
     {
-        $line = [['ledger_account_id' => $this->ledger('5303')->id, 'amount' => '10']];
-        $this->save(['type' => 'CPV', 'account_id' => $this->cash->id, 'narration' => '', 'lines' => $line], 'narration');
-        $this->save(['type' => 'CRV', 'account_id' => $this->cash->id, 'narration' => '', 'lines' => [['ledger_account_id' => $this->ledger('4900')->id, 'amount' => '10']]], 'narration');
-        // A contra between our own accounts may leave it out.
-        $this->assertNotNull($this->save(['type' => 'CONTRA', 'account_id' => $this->bank->id, 'to_account_id' => $this->cash->id, 'amount' => '10', 'narration' => '']));
+        $this->secondApprover(false);
+        $rent = $this->ledger('5301');
+        $payment = $this->save(['type' => 'CPV', 'account_id' => $this->cash->id, 'narration' => '', 'paid_to' => 'Landlord', 'lines' => [['ledger_account_id' => $rent->id, 'amount' => '10']]]);
+        $contra = $this->save(['type' => 'CONTRA', 'account_id' => $this->bank->id, 'to_account_id' => $this->cash->id, 'amount' => '10', 'narration' => '']);
+        $journal = $this->save(['type' => 'JV', 'narration' => '', 'lines' => [['ledger_account_id' => $rent->id, 'debit' => '5'], ['ledger_account_id' => $this->ledger('5303')->id, 'credit' => '5']]]);
+        foreach ([$payment, $contra, $journal] as $v) {
+            $this->act($v, 'approve-post')->assertSessionHas('success');
+        }
+        $this->assertSame("{$rent->name}, to Landlord", $payment->refresh()->journalEntry->narration);
+        $this->assertSame('Transfer from HBL to Main Cash', $contra->refresh()->journalEntry->narration);
+        $this->assertStringContainsString($rent->name, $journal->refresh()->journalEntry->narration);
     }
 
     public function test_a_bank_payment_needs_a_cheque_reference_used_once_per_bank_account(): void

@@ -101,6 +101,20 @@ class Voucher extends Model
             ->first();
     }
 
+    /** The description, or when none was typed: the accounts it touches and the payee. */
+    public function describe(): string
+    {
+        if ($this->narration) {
+            return $this->narration;
+        }
+        if ($this->type === 'CONTRA') {
+            return "Transfer from {$this->account?->account_name} to {$this->toAccount?->account_name}";
+        }
+        $text = $this->lines->pluck('description')->filter()->unique()->take(2)->implode(', ') ?: $this->lines->map(fn ($l) => $l->ledgerAccount->name)->unique()->take(3)->implode(', ');
+
+        return $text.($this->paid_to ? ($this->isReceipt() ? ', from ' : ', to ').$this->paid_to : '');
+    }
+
     /** Only a voucher entered by hand can be edited; the others belong to a receipt, loan, salary payment … */
     public function isEditable(): bool
     {

@@ -58,7 +58,7 @@
             </tfoot>
         </table></div></div></div>
         @endif
-        <div class="d-flex gap-2 mb-4"><button class="btn btn-primary" type="submit">Save as draft</button><a class="btn btn-light-brand" href="{{ route($prefix.'.index') }}">Cancel</a></div>
+        @include('partials.save-buttons', ['type' => 'vouchers', 'cancel' => route($prefix.'.index')])
     </form>
     @endif
 </x-ts.page>

@@ -8,6 +8,7 @@ use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\BalanceService;
 use App\Services\Accounting\Money;
 use App\Services\Accounting\PartyNames;
+use App\Services\Accounting\PostingPreview;
 use App\Services\Accounting\SalaryPrivacy;
 use App\Support\DocumentLinks;
 use Illuminate\Database\Query\Builder;
@@ -21,6 +22,7 @@ class LedgerReports
         private readonly AccountingSettings $settings,
         private readonly PartyNames $names,
         private readonly SalaryPrivacy $privacy,
+        private readonly PostingPreview $preview,
     ) {}
 
     public function generalLedger(LedgerAccount $account, string $from, string $to): Report
@@ -37,7 +39,7 @@ class LedgerReports
         foreach ($lines as $l) {
             $balance = Money::add($balance, Money::sub($l->debit, $l->credit));
             [$debits, $credits] = [Money::add($debits, $l->debit), Money::add($credits, $l->credit)];
-            $report->row(['date' => $l->entry_date, 'document' => $l->reference ?: $l->number, 'details' => $this->details($l, $names), 'debit' => $this->blank($l->debit), 'credit' => $this->blank($l->credit), 'balance' => $balance],
+            $report->row(['date' => $l->entry_date, 'document' => $this->document($l), 'details' => $this->details($l, $names), 'debit' => $this->blank($l->debit), 'credit' => $this->blank($l->credit), 'balance' => $balance],
                 url: DocumentLinks::url($l->source_type, $l->source_id) ?? $this->journalUrl($l));
         }
 
@@ -81,7 +83,7 @@ class LedgerReports
         $totals = ['in' => '0.00', 'out' => '0.00', 'other' => '0.00'];
         foreach ($this->privacy->hide($entries) as $e) {
             $row = ['in' => Money::of($e->cash_in), 'out' => Money::of($e->cash_out), 'other' => $e->cash_lines ? '0.00' : Money::of($e->total)];
-            $report->row(['date' => $e->entry_date, 'document' => $e->reference ?: $e->number, 'details' => $e->narration] + array_map($this->blank(...), $row),
+            $report->row(['date' => $e->entry_date, 'document' => $this->document($e), 'details' => $e->narration] + array_map($this->blank(...), $row),
                 url: DocumentLinks::url($e->source_type, $e->source_id) ?? $this->journalUrl($e));
             foreach ($row as $k => $v) {
                 $totals[$k] = Money::add($totals[$k], $v);
@@ -115,7 +117,7 @@ class LedgerReports
         foreach ($this->rows($this->balances->lines($ledger, $to)->where('je.entry_date', '>=', $from)) as $l) {
             [$balance, $pkr] = [Money::add($balance, Money::sub($l->fc_debit, $l->fc_credit)), Money::add($pkr, Money::sub($l->debit, $l->credit))];
             [$in, $out] = [Money::add($in, $l->fc_debit), Money::add($out, $l->fc_credit)];
-            $report->row(['date' => $l->entry_date, 'document' => $l->reference ?: $l->number, 'details' => $l->narration, 'in' => $this->blank($l->fc_debit), 'out' => $this->blank($l->fc_credit), 'balance' => $balance, 'pkr' => $pkr],
+            $report->row(['date' => $l->entry_date, 'document' => $this->document($l), 'details' => $l->narration, 'in' => $this->blank($l->fc_debit), 'out' => $this->blank($l->fc_credit), 'balance' => $balance, 'pkr' => $pkr],
                 url: DocumentLinks::url($l->source_type, $l->source_id) ?? $this->journalUrl($l));
         }
 
@@ -141,6 +143,11 @@ class LedgerReports
         }
 
         return $names;
+    }
+
+    private function document(object $line): string
+    {
+        return ($this->preview->isDraft($line->entry_id) ? 'DRAFT ' : '').($line->reference ?: $line->number);
     }
 
     private function details(object $line, array $names): string

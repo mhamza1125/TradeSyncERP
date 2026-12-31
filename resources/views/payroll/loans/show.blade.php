@@ -41,7 +41,7 @@
             <x-ts.field name="account_id" label="Received in" type="select" :options="$accounts" empty="— Choose —" col="col-md-5" help="Not needed for a write-off." />
             <x-ts.field name="reason" label="Reason" maxlength="500" col="col-md-7 col-lg-12" help="Needed for a write-off." />
         </div></div>
-        <div class="card-footer"><button class="btn btn-primary">Make voucher</button></div>
+        <div class="card-footer">@include('partials.save-buttons', ['type' => 'vouchers', 'class' => '', 'draftLabel' => 'Make draft voucher', 'cancel' => null])</div>
     </form>
     @endif
     @if($loan->repayments->isNotEmpty())

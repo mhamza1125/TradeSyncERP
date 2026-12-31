@@ -30,6 +30,7 @@ class UpgradeRolePermissionsSeeder extends Seeder
         [['salary.create', 'salary.edit', 'salary.pay'], ['payroll.index', 'payroll.create', 'payroll.edit', 'payroll.approve', 'payroll.post', 'payroll.pay',
             'salary-figures.view', 'salary-figures.edit', 'employee-loans.index', 'employee-loans.create',
             'attendance.index', 'attendance.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'hr-settings.edit']],
+        [['payroll.edit'], ['employee-deductions.index', 'employee-deductions.edit']],
         [['salary.delete'], ['payroll.reverse']],
         [['purchase-orders.pay'], ['supplier-bills.index', 'supplier-bills.create', 'supplier-bills.edit', 'supplier-bills.approve', 'supplier-bills.post',
             'supplier-payments.index', 'supplier-payments.create']],

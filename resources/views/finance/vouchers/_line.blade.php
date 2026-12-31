@@ -12,7 +12,7 @@
     </select>@if($err('party'))<div class="invalid-feedback d-block">{{ $err('party') }}</div>@endif</td>
     <td><input name="lines[{{ $i }}][description]" class="form-control" maxlength="500" value="{{ $line['description'] ?? '' }}" aria-label="Description"></td>
     @if($journal)
-        @if($type === 'OB')<td><input type="number" step="0.000001" min="0" name="lines[{{ $i }}][exchange_rate]" class="form-control" value="{{ $line['exchange_rate'] ?? '' }}" aria-label="Exchange rate">@if($err('exchange_rate'))<div class="invalid-feedback d-block">{{ $err('exchange_rate') }}</div>@endif</td>@endif
+        @if($type === 'OB' && $anyForeign)<td><input type="number" step="0.000001" min="0" name="lines[{{ $i }}][exchange_rate]" class="form-control" value="{{ $line['exchange_rate'] ?? '' }}" aria-label="Exchange rate">@if($err('exchange_rate'))<div class="invalid-feedback d-block">{{ $err('exchange_rate') }}</div>@endif</td>@endif
         <td><input type="number" step="0.01" min="0" name="lines[{{ $i }}][debit]" class="form-control text-end" value="{{ $line['debit'] ?? '' }}" data-debit aria-label="Debit">@if($err('debit'))<div class="invalid-feedback d-block">{{ $err('debit') }}</div>@endif</td>
         <td><input type="number" step="0.01" min="0" name="lines[{{ $i }}][credit]" class="form-control text-end" value="{{ $line['credit'] ?? '' }}" data-credit aria-label="Credit"></td>
     @else

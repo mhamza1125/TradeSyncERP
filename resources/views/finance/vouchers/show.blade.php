@@ -4,6 +4,7 @@
 @php use App\Services\Accounting\Money; $journal = in_array($voucher->type, ['JV', 'OB'], true); @endphp
 <x-ts.page :title="$voucher->number" :crumbs="['Vouchers' => route('vouchers.index'), \App\Models\Voucher::TYPES[$voucher->type]]">
     <x-slot:actions>
+        @if($voucher->purpose === 'general' && auth()->user()->can('vouchers.create'))<a class="btn btn-light-brand" href="{{ route('vouchers.create', ['type' => $voucher->type]) }}"><i class="feather-plus me-2"></i>New {{ $voucher->type === 'CONTRA' ? 'contra' : $voucher->type }}</a>@endif
         @if($sourceUrl)<a class="btn btn-light-brand" href="{{ $sourceUrl }}">Open related document</a>@endif
         <a class="btn btn-light-brand" href="{{ route('vouchers.print', $voucher) }}" target="_blank"><i class="feather-printer me-2"></i>Print</a>
         @if($voucher->isEditable() && auth()->user()->can('vouchers.edit'))<a class="btn btn-light-brand" href="{{ route('vouchers.edit', $voucher) }}">Edit</a>@endif

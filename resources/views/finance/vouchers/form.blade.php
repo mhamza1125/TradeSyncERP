@@ -10,26 +10,32 @@
         'description' => $l->description, 'amount' => \App\Services\Accounting\Money::add($l->debit, $l->credit), 'exchange_rate' => $l->exchange_rate,
         'debit' => \App\Services\Accounting\Money::isZero($l->debit) ? '' : $l->debit, 'credit' => \App\Services\Accounting\Money::isZero($l->credit) ? '' : $l->credit])->all());
     // Reloaded after an error, the request sends the party in two fields.
-    $lines = array_map(fn ($l) => $l + ['party' => empty($l['party_type']) ? '' : "{$l['party_type']}:{$l['party_id']}"], $lines ?: array_fill(0, $journal ? 2 : 1, []));
+    // An exchange rate is asked for only when a chosen account is not in the base currency (finance.js, data-show-if).
+    $anyForeign = $accounts->contains(fn ($a) => $a->currency !== $base);
+    $lines = array_map(fn ($l) => $l + ['party' => empty($l['party_type']) ? '' : "{$l['party_type']}:{$l['party_id']}"], $lines ?: [[]]);
 @endphp
 <x-ts.page :title="$voucher->exists ? 'Edit '.$voucher->number : $title" :crumbs="['Vouchers' => route('vouchers.index'), $title]">
-    <form method="POST" action="{{ $voucher->exists ? route('vouchers.update', $voucher) : route('vouchers.store') }}" data-once>
+    <form data-base="{{ $base }}" method="POST" action="{{ $voucher->exists ? route('vouchers.update', $voucher) : route('vouchers.store') }}" data-once>
         @csrf @if($voucher->exists) @method('PUT') @endif
         <input type="hidden" name="type" value="{{ $type }}">
         <div class="card"><div class="card-body"><div class="row">
             <x-ts.field name="voucher_date" type="date" label="Date" :value="$voucher->voucher_date" required col="col-6 col-md-4 col-lg-2" />
             @if(! $journal)
             <x-ts.field name="account_id" type="select" :label="$type === 'CONTRA' ? 'From account' : ($receipt ? 'Received in' : 'Paid from')" :value="$voucher->account_id" required empty="— Choose —" :col="$cheque ? 'col-md-8 col-lg-3' : 'col-md-8 col-lg-4'"
-                :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" />
+                :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" :data-currencies="$accounts->pluck('currency', 'id')->toJson()" />
             @endif
             @if($type === 'CONTRA')
             <x-ts.field name="to_account_id" type="select" label="To account" :value="$voucher->to_account_id" required empty="— Choose —" col="col-md-6 col-lg-3"
-                :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" />
+                :options="$accounts->mapWithKeys(fn ($a) => [$a->id => $a->account_name.' ('.$a->currency.')'])" :data-currencies="$accounts->pluck('currency', 'id')->toJson()" />
             <x-ts.field name="amount" type="money" label="Amount sent" :value="$voucher->exists ? $voucher->total : null" required col="col-6 col-md-3 col-lg-2" help="In the from account's currency." />
-            <x-ts.field name="to_amount" type="money" label="Amount received" :value="$voucher->to_amount" col="col-6 col-md-3 col-lg-2" help="Only if currencies differ." />
-            <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$voucher->currency !== $base ? $voucher->exchange_rate : null" col="col-6 col-md-4 col-lg-2" :help="'Only if neither account is '.$base.'.'" />
+            @if($anyForeign)
+            <x-ts.field name="to_amount" type="money" label="Amount received" :value="$voucher->to_amount" col="col-6 col-md-3 col-lg-2" help="In the receiving account's currency." data-show-if="differ" />
+            <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$voucher->currency !== $base ? $voucher->exchange_rate : null" col="col-6 col-md-4 col-lg-2" :help="$base.' for one unit of the from account.'" data-show-if="both-foreign" />
+            @endif
             @elseif(! $journal)
-            <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$voucher->currency !== $base ? $voucher->exchange_rate : null" col="col-6 col-md-4 col-lg-2" :help="'Only for a non-'.$base.' account.'" />
+            @if($anyForeign)
+            <x-ts.field name="exchange_rate" type="number" step="0.000001" min="0" label="Exchange rate" :value="$voucher->currency !== $base ? $voucher->exchange_rate : null" col="col-6 col-md-4 col-lg-2" :help="$base.' for one unit of the account.'" data-show-if="foreign" />
+            @endif
             <x-ts.field name="paid_to" :label="$receipt ? 'Received from' : 'Paid to'" :value="$voucher->paid_to" :col="$cheque ? 'col-md-8 col-lg-3' : 'col-md-8 col-lg-4'" data-paid-to
                 help="Printed on the voucher. Filled in from the first line's party." />
             @endif
@@ -38,8 +44,8 @@
                 :help="match ($type) { 'EXPENSE' => 'Required from a bank. Once per bank.', 'BPV' => 'Used once per bank account.', default => 'Cheque, IBFT or RAAST ref.' }" />
             <x-ts.field name="cheque_date" type="date" label="Cheque date" :value="$voucher->cheque_date" col="col-6 col-md-4 col-lg-2" />
             @endif
-            <x-ts.field name="narration" type="textarea" rows="1" label="Description" :value="$voucher->narration" :required="$type !== 'CONTRA'" :col="match (true) { $journal => 'col-lg-10', $type === 'CONTRA' => 'col-lg-6', $cheque => 'col-lg-10', default => 'col-12' }"
-                placeholder="What was this money for? For example: Office rent for December 2026" help="Shown in every ledger and report this voucher appears in." />
+            <x-ts.field name="narration" type="textarea" rows="1" label="Description" :value="$voucher->narration" :col="match (true) { $journal => 'col-lg-10', $type === 'CONTRA' => 'col-lg-6', $cheque => 'col-lg-10', default => 'col-12' }"
+                placeholder="Optional. For example: Office rent for December 2026" help="Shown in the ledger and reports. Left empty, they show the line descriptions, or the account names, and the payee." />
         </div></div></div>
 
         @if($type !== 'CONTRA')
@@ -55,15 +61,15 @@
             @error('lines')<div class="alert alert-danger m-3 mb-0">{{ $message }}</div>@enderror
             <div class="table-responsive"><table class="table mb-0" id="voucherLines" data-lines data-next="{{ count($lines) }}">
                 <thead><tr><th style="min-width:220px">Account</th><th style="min-width:180px">Related party <small class="text-muted fw-normal">(reference only)</small></th><th style="min-width:160px">Description</th>
-                    @if($journal)@if($type === 'OB')<th style="min-width:110px">Rate</th>@endif<th style="min-width:130px" class="text-end">Debit</th><th style="min-width:130px" class="text-end">Credit</th>
+                    @if($journal)@if($type === 'OB' && $anyForeign)<th style="min-width:110px">Rate</th>@endif<th style="min-width:130px" class="text-end">Debit</th><th style="min-width:130px" class="text-end">Credit</th>
                     @else<th style="min-width:140px" class="text-end">Amount</th>@endif<th></th></tr></thead>
                 <tbody>
                     @foreach($lines as $i => $line) @include('finance.vouchers._line', ['i' => $i, 'line' => $line]) @endforeach
                 </tbody>
                 <tfoot>
                     @if($journal)
-                    <tr class="fw-bold"><td colspan="{{ $type === 'OB' ? 4 : 3 }}">Total</td><td class="text-end" data-sum="[data-debit]">0.00</td><td class="text-end" data-sum="[data-credit]">0.00</td><td></td></tr>
-                    <tr><td colspan="{{ $type === 'OB' ? 4 : 3 }}" class="text-muted">{{ $type === 'OB' ? 'Difference, posted to opening balance equity (foreign accounts are converted when saved)' : 'Difference (must be 0.00)' }}</td>
+                    <tr class="fw-bold"><td colspan="{{ $type === 'OB' && $anyForeign ? 4 : 3 }}">Total</td><td class="text-end" data-sum="[data-debit]">0.00</td><td class="text-end" data-sum="[data-credit]">0.00</td><td></td></tr>
+                    <tr><td colspan="{{ $type === 'OB' && $anyForeign ? 4 : 3 }}" class="text-muted">{{ $type === 'OB' ? 'Difference, posted to opening balance equity (foreign accounts are converted when saved)' : 'Difference (goes to the opposite account below)' }}</td>
                         <td colspan="2" class="text-end" data-sum="[data-debit]" data-sum-minus="[data-credit]" @if($type === 'JV') data-sum-zero @endif>0.00</td><td></td></tr>
                     @else
                     <tr class="fw-bold"><td colspan="3">Total</td><td class="text-end" data-sum="[data-amount]">0.00</td><td></td></tr>
@@ -71,12 +77,14 @@
                 </tfoot>
                 <template data-row>@include('finance.vouchers._line', ['i' => '__i__', 'line' => []])</template>
             </table></div>
+            @if($type === 'JV')
+            <div class="row px-3 pt-3 border-top">
+                <x-ts.field name="balance_account_id" type="select" label="Opposite account" :options="$ledgers" empty="— I enter both sides myself —" col="col-md-6 col-lg-5" help="Enter one line above and choose the account for the other side here. The matching debit or credit is added when you save." />
+            </div>
+            @endif
         </div></div>
         @endif
-        <div class="d-flex gap-2 mb-4">
-            <button class="btn btn-primary" type="submit">Save as draft</button>
-            <a class="btn btn-light-brand" href="{{ $voucher->exists ? route('vouchers.show', $voucher) : route('vouchers.index') }}">Cancel</a>
-        </div>
+        @include('partials.save-buttons', ['type' => 'vouchers', 'cancel' => $voucher->exists ? route('vouchers.show', $voucher) : route('vouchers.index')])
     </form>
 </x-ts.page>
 @endsection

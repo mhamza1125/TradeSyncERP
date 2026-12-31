@@ -13,7 +13,9 @@ class DocumentActionRequest extends PermissionRequest
         $prefix = DocumentWorkflow::DOCUMENTS[$type]['permission'] ?? abort(404);
 
         return $prefix.'.'.match ($action) {
-            'approve', 'approve-post', 'unapprove' => 'approve',
+            'approve', 'unapprove' => 'approve',
+            // With approval switched off, posting a draft needs no approver.
+            'approve-post' => app(DocumentWorkflow::class)->needsApproval($type) ? 'approve' : 'post',
             'cancel' => 'edit',
             default => $action,
         };

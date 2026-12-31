@@ -53,10 +53,15 @@ class DocumentWorkflow
         });
     }
 
+    /** Both steps in one. Where no second person is needed there is no approval to give, so none is recorded. */
     public function approveAndPost(Model $doc, User $by): void
     {
         DB::transaction(function () use ($doc, $by) {
-            $this->approve($doc, $by);
+            if ($this->needsApproval(self::typeOf($doc))) {
+                $this->approve($doc, $by);
+            } else {
+                $this->change($doc, ['Draft'], 'released', fn () => ['doc_status' => 'Approved', 'status_reason' => null]);
+            }
             $this->post($doc, $by);
         }, 3);
     }
@@ -77,9 +82,20 @@ class DocumentWorkflow
         });
     }
 
+    public function needsApproval(string $type): bool
+    {
+        return $this->settings->secondApproverRequired($type);
+    }
+
+    /** May this user post a draft of this kind in one step? Then "post" is the only permission it takes. */
+    public function mayPostDirectly(string $type, User $user): bool
+    {
+        return ! $this->needsApproval($type) && $user->can(self::DOCUMENTS[$type]['permission'].'.post');
+    }
+
     public function canApprove(Model $doc, User $user): bool
     {
-        return ! $this->settings->secondApproverRequired(self::typeOf($doc)) || ! in_array($user->id, [$doc->created_by, $doc->updated_by], false);
+        return ! $this->needsApproval(self::typeOf($doc)) || ! in_array($user->id, [$doc->created_by, $doc->updated_by], false);
     }
 
     /** The DOCUMENTS key of a document (also its approvals setting), or null for another model. */

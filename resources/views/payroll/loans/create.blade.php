@@ -17,7 +17,7 @@
             <x-ts.field name="reason" label="Reason" maxlength="500" col="col-md-4 col-lg-6" />
             <x-ts.field name="is_opening" type="check" label="Already owed before these books began: no money is paid out now" col="col-12" />
         </div></div>
-        <div class="card-footer"><button class="btn btn-primary">Save draft</button></div>
+        <div class="card-footer">@include('partials.save-buttons', ['type' => 'vouchers', 'class' => '', 'cancel' => route('employee-loans.index')])</div>
     </form>
 </x-ts.page>
 @endsection

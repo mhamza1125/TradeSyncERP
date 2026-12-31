@@ -12,9 +12,11 @@
     <form method="POST" action="{{ route('hr-lists.store', $list) }}" class="card" data-once>
         @csrf
         <div class="card-body"><div class="row">
-            @foreach($fields as $name => [$label, $type])
-                @if($type === 'check')<x-ts.field :name="$name" :label="$label" type="check" value="1" col="col-md-2" id="new_{{ $name }}" />
-                @else<x-ts.field :name="$name" :label="$label" :type="$type" required col="col-md-3" id="new_{{ $name }}" :step="$type === 'number' ? '0.5' : null" :min="$type === 'number' ? 0 : null" />@endif
+            @foreach($fields as $name => $f)
+                @php [$label, $type] = $f; $step = $name === 'default_value' ? '0.01' : '0.5'; @endphp
+                @if($type === 'select')<x-ts.field :name="$name" :label="$label" type="select" :options="$f[3]" required col="col-md-3" id="new_{{ $name }}" />
+                @elseif($type === 'check')<x-ts.field :name="$name" :label="$label" type="check" value="1" col="col-md-2" id="new_{{ $name }}" />
+                @else<x-ts.field :name="$name" :label="$label" :type="$type" required col="col-md-3" id="new_{{ $name }}" :step="$type === 'number' ? $step : null" :min="$type === 'number' ? 0 : null" />@endif
             @endforeach
             <div class="col-md-2 mb-3 d-flex align-items-end"><button class="btn btn-primary w-100">Add</button></div>
         </div></div>
@@ -25,12 +27,15 @@
         @forelse($rows as $row)
             @php $form = "row{$row->id}"; @endphp
             <tr>
-                @foreach($fields as $name => [$label, $type])
+                @foreach($fields as $name => $f)
+                @php [$label, $type] = $f; $step = $name === 'default_value' ? '0.01' : '0.5'; @endphp
                 <td>
-                    @if($type === 'check')
+                    @if($type === 'select')
+                        <select name="{{ $name }}" form="{{ $form }}" class="form-select" data-native style="min-width:160px" aria-label="{{ $label }}">@foreach($f[3] as $k => $text)<option value="{{ $k }}" @selected($row->$name === $k)>{{ $text }}</option>@endforeach</select>
+                    @elseif($type === 'check')
                         <input type="hidden" name="{{ $name }}" value="0" form="{{ $form }}"><input type="checkbox" class="form-check-input" name="{{ $name }}" value="1" form="{{ $form }}" @checked($row->$name) aria-label="{{ $label }}">
                     @else
-                        <input type="{{ $type }}" name="{{ $name }}" form="{{ $form }}" class="form-control" style="min-width:130px" required aria-label="{{ $label }}" @if($type === 'number') step="0.5" min="0" @endif
+                        <input type="{{ $type }}" name="{{ $name }}" form="{{ $form }}" class="form-control" style="min-width:130px" required aria-label="{{ $label }}" @if($type === 'number') step="{{ $step }}" min="0" @endif
                             value="{{ $row->$name instanceof \DateTimeInterface ? $row->$name->toDateString() : ($type === 'time' ? substr($row->$name, 0, 5) : $row->$name) }}">
                     @endif
                 </td>

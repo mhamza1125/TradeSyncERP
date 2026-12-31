@@ -39,22 +39,29 @@
         <div class="col-md-2 mb-3"><button class="btn btn-primary w-100">Filter</button></div>
     </div></div></form>
     </x-slot:filters>
+    @php $mayPost = auth()->user()->can('vouchers.post') && $vouchers->contains(fn ($v) => in_array($v->doc_status, ['Draft', 'Approved'], true) && $v->visibleTo(auth()->user())); @endphp
+    @if($mayPost)
+    <form id="postSelected" method="POST" action="{{ route('vouchers.post-selected') }}" class="d-flex align-items-center gap-2 mb-3" data-once data-confirm="Post the ticked vouchers? Posted vouchers can only be corrected by a reversal.">@csrf
+        <button class="btn btn-light-brand"><i class="feather-check-square me-2"></i>Post ticked vouchers</button>
+        <span class="text-muted fs-12">Drafts are not in the ledger or reports until they are posted.</span></form>
+    @endif
     <div class="card"><div class="card-body p-0"><div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr><th>Date</th><th>Number</th><th>Account</th><th>Paid to / received from</th><th>Description</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+            <thead><tr>@if($mayPost)<th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="[name='ids[]']" aria-label="Tick all"></th>@endif<th>Date</th><th>Number</th><th>Account</th><th>Paid to / received from</th><th>Description</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
             <tbody>
             @forelse($vouchers as $v)
                 @php $visible = $v->visibleTo(auth()->user()); @endphp
                 <tr>
+                    @if($mayPost)<td>@if($visible && in_array($v->doc_status, ['Draft', 'Approved'], true))<input type="checkbox" class="form-check-input" name="ids[]" value="{{ $v->id }}" form="postSelected" aria-label="Tick {{ $v->number }}">@endif</td>@endif
                     <td class="text-nowrap">{{ $v->voucher_date->format('d M Y') }}</td>
                     <td class="text-nowrap">@if($visible)<a href="{{ route('vouchers.show', $v) }}">{{ $v->number }}</a>@else{{ $v->number }}@endif</td>
                     <td>{{ $v->account?->account_name ?? '—' }}{{ $v->toAccount ? ' → '.$v->toAccount->account_name : '' }}</td>
                     <td>{{ $visible ? ($v->paid_to ?? '—') : 'Employee' }}</td>
-                    <td>{{ $visible ? Str::limit($v->narration, 70) : 'Salary, loan or advance' }}</td>
+                    <td class="text-wrap" style="min-width:200px">{{ $visible ? Str::limit($v->describe(), 70) : 'Salary, loan or advance' }}</td>
                     <td><x-status-chip :status="$v->doc_status" /></td>
                     <td class="text-end text-nowrap">{{ $visible ? $v->currency.' '.\App\Services\Accounting\Money::format($v->total) : 'Hidden' }}</td>
                 </tr>
-            @empty <x-ts.empty :cols="7" text="No vouchers found." />
+            @empty <x-ts.empty :cols="$mayPost ? 8 : 7" text="No vouchers found." />
             @endforelse
             </tbody>
         </table>

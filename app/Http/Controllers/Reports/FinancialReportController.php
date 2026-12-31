@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Customer;
 use App\Models\LedgerAccount;
 use App\Models\Supplier;
+use App\Services\Accounting\PostingPreview;
 use App\Services\Reports\LedgerReports;
 use App\Services\Reports\PartyReports;
 use App\Services\Reports\Report;
@@ -35,17 +36,52 @@ class FinancialReportController extends Controller
         'payables-ageing' => ['Payables ageing', ['to']],
     ];
 
+    /** Reports read from the journals alone, which can also be shown as if every draft were posted. */
+    private const WITH_DRAFTS = ['trial-balance', 'profit-loss', 'balance-sheet', 'expenses', 'general-ledger', 'cash-book', 'day-book'];
+
     public function __construct()
     {
         $this->middleware('permission:finance-reports.index');
     }
 
-    public function __invoke(ReportRequest $request)
+    public function __invoke(ReportRequest $request, PostingPreview $preview)
     {
         $key = Str::after($request->route()->getName(), 'reports.');
-        $report = $this->build($key, $request);
+        [$report, $waiting] = [null, null];
+        if (! in_array($key, self::WITH_DRAFTS, true)) {
+            $report = $this->build($key, $request);
+        } elseif ($request->validated('drafts')) {
+            $report = $this->withDrafts($key, $request);
+        } else {
+            $report = $this->build($key, $request);
+            $waiting = $preview->countWaiting($request->to());
+        }
 
-        return $this->render($request, $report, $key, ['filters' => self::REPORTS[$key][1], 'title' => self::REPORTS[$key][0], 'options' => $this->options($key)]);
+        return $this->render($request, $report, $key, ['mayDraft' => in_array($key, self::WITH_DRAFTS, true), 'waiting' => $waiting, 'filters' => self::REPORTS[$key][1], 'title' => self::REPORTS[$key][0], 'options' => $this->options($key)]);
+    }
+
+    private function withDrafts(string $key, ReportRequest $request): ?Report
+    {
+        $preview = app(PostingPreview::class);
+
+        return $preview->with($preview->waiting($request->to()), function () use ($key, $request, $preview) {
+            $report = $this->build($key, $request);
+            if (! $report) {
+                return null;
+            }
+            $report->subtitle .= ' · including drafts, not final';
+            $report->note($preview->count === 0 ? 'There are no drafts to include.' : "Includes {$preview->count} draft or approved ".Str::plural('document', $preview->count).' as if posted.'.($preview->count + count($preview->problems) >= PostingPreview::LIMIT ? ' Only the oldest '.PostingPreview::LIMIT.' are included.' : ''));
+            foreach ($preview->problems as $p) {
+                $report->note("Not included, {$p['document']}: {$p['problem']}");
+            }
+            foreach ($report->rows as &$row) { // opening an account keeps the drafts
+                if ($row['url'] && Str::contains($row['url'], '/reports/')) {
+                    $row['url'] .= '&drafts=1';
+                }
+            }
+
+            return $report;
+        });
     }
 
     /** Null when something must be chosen first. */

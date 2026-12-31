@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 class CreditNoteController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly AccountingSettings $settings)
     {
         $this->middleware('permission:credit-notes.index')->only(['index', 'show', 'print']);
@@ -52,7 +54,7 @@ class CreditNoteController extends Controller
             'base_amount' => Money::mul($data['amount'], $customerInvoice->exchange_rate), 'doc_status' => 'Draft', 'created_by' => $request->user()->id,
         ]));
 
-        return redirect()->route('credit-notes.show', $note)->with('success', "{$note->number} saved as a draft.");
+        return $this->saved(redirect()->route('credit-notes.show', $note), $note, "{$note->number} saved as a draft.");
     }
 
     public function show(CreditNote $creditNote)

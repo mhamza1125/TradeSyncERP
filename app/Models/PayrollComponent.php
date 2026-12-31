@@ -10,14 +10,14 @@ class PayrollComponent extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['payroll_line_id', 'sort', 'kind', 'label', 'allowance_type_id', 'employee_loan_id', 'calculated', 'entered', 'reason', 'amount'];
+    protected $fillable = ['payroll_line_id', 'sort', 'kind', 'label', 'allowance_type_id', 'employee_loan_id', 'employee_deduction_id', 'calculated', 'entered', 'reason', 'amount'];
 
     protected $casts = ['calculated' => 'decimal:2', 'entered' => 'decimal:2', 'amount' => 'decimal:2'];
 
     public const EARNINGS = ['basic', 'allowance', 'overtime'];
 
     /** In the order they are taken when the pay doesn't cover everything. */
-    public const DEDUCTIONS = ['absence', 'late', 'brought_forward', 'other', 'advance', 'loan'];
+    public const DEDUCTIONS = ['absence', 'late', 'brought_forward', 'penalty', 'other', 'advance', 'loan'];
 
     public function line(): BelongsTo
     {

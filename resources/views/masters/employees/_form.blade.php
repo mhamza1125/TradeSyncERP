@@ -113,6 +113,7 @@
                         @error('joining_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <x-ts.field name="leaving_date" label="Leaving date" type="date" :value="$employee->leaving_date ?? null" col="col-md-6 col-lg-4" help="The last day at work. Payroll pays up to this day." />
+                    <x-ts.field name="attendance_code" label="Attendance machine number" :value="$employee->attendance_code ?? null" maxlength="30" col="col-md-6 col-lg-4" help="The number of this person on the attendance machine, without leading zeros." />
                     <div class="col-12 mb-3">
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" rows="2" class="form-control @error('remarks') is-invalid @enderror"

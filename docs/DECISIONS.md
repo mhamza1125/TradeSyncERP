@@ -23,6 +23,7 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | B1 | A second person must approve: not the one who entered the document, nor the last one who changed it. A setting, on by default. | Requested. **With only one finance user, turn it off or nothing can be posted.** | Yes |
 | B2 | Changing an approved document needs "Return to draft" first, which removes the approval. | Otherwise an approval would cover something nobody saw. | |
 | B3 | The Accountant role may enter, approve, post and reverse, and lock months. Only Admin may reopen a month or a year. | The second-person rule already stops anyone approving their own work. | Yes |
+| B4 | Where the second approver is switched off there is no approval step: forms offer "Save & post", drafts have one "Post" button, only the "post" permission is needed, and no approver is recorded. | Requested. Before, the setting only allowed people to approve their own documents, so the extra click stayed. | |
 
 ## Vouchers
 
@@ -33,6 +34,9 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | V3 | A contra between two accounts of the same currency must have equal amounts. Bank charges are a separate BPV. | Otherwise charges would disappear in the difference. | |
 | V4 | Vouchers created by another document (receipt, loan, salary payment) can't be edited. Cancel and record again. | The document and its voucher can't disagree. | |
 | V5 | Loan, advance and salary vouchers hide their amount and name from anyone without the "salary-figures.view" permission. | Requested. | |
+| V6 | The description of a voucher is optional. When it is empty, the ledger shows the line descriptions or account names, and the payee. | Requested: less repeated typing. | |
+| V7 | A journal voucher can be entered as one line and an opposite account; the system adds the other side. A journal with only one side is still refused. | Requested. Double entry always needs both sides. | |
+| V8 | The preview posts the draft for real inside a database transaction and undoes it, so it shows exactly what posting will do. Reports can include up to 200 drafts the same way; they are marked "including drafts, not final". | Requested. A separate calculation could differ from the real posting. | |
 
 ## Customers and suppliers
 
@@ -82,6 +86,7 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | H10 | The Lab Manager may enter attendance and leave requests but can't approve leave or see salaries. | They manage the team but had no finance role. | Yes |
 | H11 | Late time of days already entered is recalculated when the shift or grace time is corrected, until the payroll is approved. Days outside employment don't count. | A wrong setting should not leave wrong deductions behind. | |
 | H12 | Leave can't be approved for a month that already has a monthly attendance summary. Clear the summary first. | The summary may already count those days as absent, and they would be deducted twice. | |
+| H13 | A machine file never changes days entered by hand, monthly summaries, approved leave or approved payrolls. Working days without a punch are marked absent only if the user ticks that box. | An absence reduces the salary, and a machine can fail. | Yes |
 
 ## Payroll, loans and advances
 
@@ -102,6 +107,7 @@ Choices made while building, where the request left room. **Confirm** marks the 
 | P13 | The old salary sheets can be read but not changed. Unpaid drafts among them can't be paid any more; make a payroll instead. | One way to pay salaries. | |
 | P14 | All payroll and loan pages also need "salary-figures.view". | Salary figures have their own permission. | |
 | P15 | An employee with payroll or loan records can't be deleted, only given a leaving date. | Their ledger must stay complete. | |
+| P16 | Deductions for broken company rules (SOP) are recorded with a date, and the next payroll takes each one once. The rules and amounts are entered under HR Setup → Deduction rules; none were invented. They reduce pay after absence and lateness, never below zero, and are credited to 4910. | Requested, but the SOP itself was not supplied. Check with an adviser which fines the labour law allows. | Yes |
 
 ## Data conversion
 

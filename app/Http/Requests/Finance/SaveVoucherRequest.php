@@ -35,7 +35,24 @@ class SaveVoucherRequest extends PermissionRequest
                 $lines[] = ['party_type' => $partyType, 'party_id' => $partyId] + $line;
             }
         }
-        $this->merge(['type' => $type, 'lines' => $lines]);
+        $this->merge(['type' => $type, 'lines' => $type === 'JV' ? $this->withOtherSide($lines) : $lines]);
+    }
+
+    /** One line and an opposite account are enough for a journal voucher: the other side is added here. */
+    private function withOtherSide(array $lines): array
+    {
+        $account = $this->input('balance_account_id');
+        $amounts = array_merge(array_column($lines, 'debit'), array_column($lines, 'credit'));
+        if (! $account || array_filter($amounts, fn ($a) => $a !== null && ! preg_match('/^\d{0,13}(\.\d{0,2})?$/', (string) $a))) {
+            return $lines;
+        }
+        $gap = Money::sub(Money::sum(array_column($lines, 'debit')), Money::sum(array_column($lines, 'credit')));
+        if (! Money::isZero($gap)) {
+            $lines[] = ['party_type' => null, 'party_id' => null, 'ledger_account_id' => $account, 'debit' => Money::isNegative($gap) ? ltrim($gap, '-') : null,
+                'credit' => Money::isPositive($gap) ? $gap : null, 'description' => count($lines) === 1 ? ($lines[0]['description'] ?? null) : null];
+        }
+
+        return $lines;
     }
 
     public function rules(): array
@@ -57,9 +74,9 @@ class SaveVoucherRequest extends PermissionRequest
             // A bank payment is matched to the bank statement by its cheque or transfer reference.
             'cheque_no' => [$type === 'BPV' ? 'required' : 'nullable', 'string', 'max:100'],
             'cheque_date' => ['nullable', 'date_format:Y-m-d'],
-            // Every payment, receipt and journal says why the money moved; a contra between our own accounts may leave it out.
-            'narration' => [$contra ? 'nullable' : 'required', 'string', 'max:1000'],
-            'lines' => $contra ? ['array', 'max:0'] : ['required', 'array', $journal && $type === 'JV' ? 'min:2' : 'min:1', 'max:200'],
+            'narration' => ['nullable', 'string', 'max:1000'], // left empty, the ledger names the accounts and the payee (Voucher::describe)
+            'balance_account_id' => [$type === 'JV' ? 'nullable' : 'prohibited', 'integer'],
+            'lines' => $contra ? ['array', 'max:0'] : ['required', 'array', 'min:1', 'max:200'],
             'lines.*.ledger_account_id' => ['required', 'integer', 'exists:ledger_accounts,id'],
             'lines.*.amount' => $journal || $contra ? ['prohibited'] : self::money(),
             'lines.*.debit' => $journal ? self::money(false, '0') : ['prohibited'],
@@ -79,8 +96,7 @@ class SaveVoucherRequest extends PermissionRequest
 
     public function messages(): array
     {
-        return ['voucher_date.before_or_equal' => 'The date can\'t be in the future.', 'lines.required' => 'Enter at least one line.', 'lines.min' => 'Enter at least :min lines.',
-            'narration.required' => 'Enter a description: what was this money for?', 'cheque_no.required' => 'Enter the cheque or transfer reference: a bank payment is matched to the bank statement by it.'];
+        return ['voucher_date.before_or_equal' => 'The date can\'t be in the future.', 'lines.required' => 'Enter at least one line.', 'cheque_no.required' => 'Enter the cheque or transfer reference: a bank payment is matched to the bank statement by it.'];
     }
 
     public function after(): array
@@ -150,7 +166,7 @@ class SaveVoucherRequest extends PermissionRequest
                 }
             }
             if ($type === 'JV' && Money::cmp($debits, $credits) !== 0) {
-                $validator->errors()->add('lines', 'Debits ('.Money::format($debits).') and credits ('.Money::format($credits).') must be equal.');
+                $validator->errors()->add('lines', 'Debits ('.Money::format($debits).') and credits ('.Money::format($credits).') must be equal. Choose an opposite account to add the other side automatically.');
             }
         }];
     }

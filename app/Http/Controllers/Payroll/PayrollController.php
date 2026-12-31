@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Finance\PostsAfterSaving;
 use App\Http\Requests\Payroll\AddPayrollEmployeesRequest;
 use App\Http\Requests\Payroll\AdjustPayrollLineRequest;
 use App\Http\Requests\Payroll\StorePayrollPaymentRequest;
@@ -20,6 +21,8 @@ use Illuminate\Http\Request;
 
 class PayrollController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly PayrollService $payroll, private readonly AccountingSettings $settings)
     {
         $this->middleware('permission:payroll.index')->only(['index', 'show', 'line', 'payslips', 'sheet']);
@@ -52,7 +55,7 @@ class PayrollController extends Controller
     {
         $run = $this->payroll->create($request->validated('month'), $request->validated('run_date'), $request->validated('employee_ids'), $request->validated('note'), $request->user()->id);
 
-        return redirect()->route('payroll.show', $run)->with('success', "{$run->number} calculated for {$run->monthName()}. Check it, then have it approved.");
+        return redirect()->route('payroll.show', $run)->with('success', "{$run->number} calculated for {$run->monthName()}. Check it, then post it.");
     }
 
     public function show(Request $request, PayrollRun $run)
@@ -106,7 +109,7 @@ class PayrollController extends Controller
     {
         $payment = $payments->create($run, $request->validated(), $request->user());
 
-        return redirect()->route('vouchers.show', $payment->voucher_id)->with('success', "{$payment->voucher->number} prepared. The salaries are paid once it is posted.");
+        return $this->saved(redirect()->route('vouchers.show', $payment->voucher_id), $payment->voucher, "{$payment->voucher->number} prepared. The salaries are paid once it is posted.");
     }
 
     /** One payslip (?line=) or all of them. */
@@ -140,7 +143,7 @@ class PayrollController extends Controller
     private function sheetRows($lines): array
     {
         $kinds = ['basic' => ['basic'], 'allowance' => ['allowance'], 'overtime' => ['overtime'],
-            'time' => ['absence', 'late'], 'loans' => ['loan', 'advance'], 'other' => ['other', 'brought_forward']];
+            'time' => ['absence', 'late'], 'loans' => ['loan', 'advance'], 'other' => ['other', 'penalty', 'brought_forward']];
         $rows = [];
         $totals = [];
         foreach ($lines as $line) {

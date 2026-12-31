@@ -3,7 +3,7 @@
 @php
     use App\Services\Accounting\Money;
     $cols = ['basic' => ['basic'], 'allowance' => ['allowance'], 'overtime' => ['overtime'], 'gross' => null,
-        'time' => ['absence', 'late'], 'loans' => ['loan', 'advance'], 'other' => ['other', 'brought_forward'], 'deductions' => null, 'net' => null];
+        'time' => ['absence', 'late'], 'loans' => ['loan', 'advance'], 'other' => ['other', 'penalty', 'brought_forward'], 'deductions' => null, 'net' => null];
     $amounts = fn ($line) => collect($cols)->map(fn ($kinds, $k) => match ($k) {
         'gross' => $line->earnings, 'deductions' => $line->deductions, 'net' => $line->net, default => $line->total(...$kinds),
     })->all();

@@ -4,10 +4,10 @@ How a salary is calculated. The code is `App\Services\Payroll\PayrollCalculator`
 
 ## Steps each month
 
-1. Enter attendance and approve leave requests for the month.
+1. Enter attendance, or import the machine's file (**Attendance → Import from machine**), approve leave requests, and record deductions for the month.
 2. **Payroll → New payroll**: choose the month and the employees. Each line can be opened to see every amount, to type another value with a reason, or to add a deduction.
 3. If attendance, salaries or loans change, press **Recalculate**. Typed values are kept.
-4. A second person approves and posts it. This books the salaries as owed. If anything changed since the calculation, approving and posting are refused until it is recalculated.
+4. Post it. If approval is switched on for payroll, a second person approves it first. This books the salaries as owed. If anything changed since the calculation, approving and posting are refused until it is recalculated.
 5. **Pay salaries** on the same page makes a payment voucher for everyone, a department or one person, in full or in part.
 
 ## Calculation
@@ -21,6 +21,7 @@ How a salary is calculated. The code is `App\Services\Payroll\PayrollCalculator`
 | Unpaid absence and leave | Days × daily rate, at most the basic. Away on every working day: the whole basic |
 | Late | Late minutes × hourly rate ÷ 60, or one day for every 3 lates, or nothing. Up to 15 minutes isn't late; after that the full lateness counts |
 | Overtime | Only if switched on: hours × hourly rate × the overtime rate |
+| Deductions for broken rules | Recorded under HR → Deductions, a fixed amount or days × daily rate. Each is taken once, by the first payroll whose month has reached its date |
 | Advances and loans | What the schedule says is due by this month and wasn't recovered yet, never more than the balance |
 | Net pay | Never below 0. Other deductions that didn't fit are carried to the next month |
 

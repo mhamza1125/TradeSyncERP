@@ -1,4 +1,37 @@
-# Status — 2026-12-25
+# Status — 2026-12-31
+
+## Accounting review, and the missing HR parts
+
+| Point | Result |
+|---|---|
+| Approval still asked for when switched off | Fixed. The setting only allowed people to approve their own documents. Now there is no approval step where it is off. |
+| Exchange rate on vouchers | Shown only when a chosen account is not in PKR. |
+| Description | Optional everywhere on vouchers. |
+| Vouchers missing in the ledger, trial balance and day book | They were drafts. Only posted documents are in the reports. Unposted documents and the reports now say so, and many drafts can be posted at once. |
+| See the effect before posting | "Preview posting" on every draft, and "Include drafts" on the reports. |
+| Journal voucher with one line | Done, with an opposite account. |
+| HR, attendance, payroll | Added: attendance import (ZKTeco file or CSV) and deductions for broken rules. **The SOP was not supplied: its rules and amounts must be entered.** |
+| Speed | A general ledger of 20,000 lines is built in 0.5 s instead of 4.6 s. |
+
+Tests: 575 tests, 5,517 assertions, all pass (MySQL `trade_test`).
+
+To update an installation, back it up and then run:
+
+```bash
+php artisan migrate --force
+```
+
+```bash
+php artisan db:seed --class=RolesAndPermissionsSeeder --force
+```
+
+```bash
+php artisan db:seed --class=UpgradeRolePermissionsSeeder --force
+```
+
+---
+
+# 2026-12-25
 
 Accounting and payroll were rebuilt on the branch `claude/standardization`. It is not merged and not deployed: the owner reviews it first.
 
@@ -26,7 +59,7 @@ Accounting and payroll were rebuilt on the branch `claude/standardization`. It i
 
 - The conversion has been tested on made-up and local demo data only. **Production data has not been seen.** Rehearse it on a copy first (`GO-LIVE.md`).
 - Tests ran on MySQL 8.0. If production runs MariaDB, the rehearsal is the first real check there.
-- Not built, as agreed: attendance import from a ZKTeco device, income tax, EOBI, provident fund, gratuity.
+- Not built, as agreed: income tax, EOBI, provident fund, gratuity.
 - Uploaded files, those on vouchers included, are on the public disk: anyone with a file's exact link can open it without logging in. The names are random. This was so before; serving files only after login is a separate change.
 
 ## Owner

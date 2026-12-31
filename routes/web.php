@@ -12,6 +12,7 @@ use App\Http\Controllers\Finance\CreditNoteController;
 use App\Http\Controllers\Finance\CustomerInvoiceController;
 use App\Http\Controllers\Finance\CustomerPaymentController;
 use App\Http\Controllers\Finance\DocumentActionController;
+use App\Http\Controllers\Finance\DocumentPreviewController;
 use App\Http\Controllers\Finance\ExpenseController;
 use App\Http\Controllers\Finance\FiscalYearController;
 use App\Http\Controllers\Finance\JournalEntryController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Finance\SettlementController;
 use App\Http\Controllers\Finance\SupplierBillController;
 use App\Http\Controllers\Finance\VoucherController;
 use App\Http\Controllers\Hr\AttendanceController;
+use App\Http\Controllers\Hr\AttendanceImportController;
+use App\Http\Controllers\Hr\EmployeeDeductionController;
 use App\Http\Controllers\Hr\EmployeeSalaryController;
 use App\Http\Controllers\Hr\HrListController;
 use App\Http\Controllers\Hr\LeaveRequestController;
@@ -53,6 +56,7 @@ use App\Http\Controllers\Reports\PayrollReportController;
 use App\Http\Controllers\Reports\ReportIndexController;
 use App\Http\Controllers\Tools\AqlCalculatorController;
 use App\Http\Controllers\Tools\QcTestController;
+use App\Services\Accounting\DocumentWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -170,6 +174,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('vouchers/{voucher}/print', [VoucherController::class, 'print'])->name('vouchers.print');
     Route::resource('vouchers', VoucherController::class)->except('destroy');
     // Approve, return to draft, post, cancel and reverse: the same for every kind of document.
+    Route::get('documents/{type}/{id}/preview', DocumentPreviewController::class)->whereNumber('id')->whereIn('type', array_keys(DocumentWorkflow::DOCUMENTS))->name('documents.preview');
+    Route::post('vouchers/post-selected', [VoucherController::class, 'postSelected'])->name('vouchers.post-selected');
     Route::post('documents/{type}/{id}/{action}', DocumentActionController::class)->whereNumber('id')
         ->whereIn('action', ['approve', 'approve-post', 'unapprove', 'post', 'cancel', 'reverse'])->name('documents.action');
     Route::resource('journals', JournalEntryController::class)->parameters(['journals' => 'journalEntry'])->only(['index', 'show']);
@@ -228,6 +234,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('leaves/{leave}/decide', [LeaveRequestController::class, 'decide'])->name('leaves.decide');
         Route::get('attendance', [AttendanceController::class, 'day'])->name('attendance.day');
         Route::post('attendance', [AttendanceController::class, 'saveDay'])->name('attendance.day.save');
+        Route::get('attendance/import', [AttendanceImportController::class, 'create'])->name('attendance.import');
+        Route::post('attendance/import', [AttendanceImportController::class, 'store'])->name('attendance.import.store');
+        Route::get('attendance/import/review', [AttendanceImportController::class, 'review'])->name('attendance.import.review');
+        Route::post('attendance/import/save', [AttendanceImportController::class, 'save'])->name('attendance.import.save');
+        Route::get('deductions', [EmployeeDeductionController::class, 'index'])->name('employee-deductions.index');
+        Route::post('deductions', [EmployeeDeductionController::class, 'store'])->name('employee-deductions.store');
+        Route::post('deductions/{deduction}/cancel', [EmployeeDeductionController::class, 'cancel'])->name('employee-deductions.cancel');
         Route::get('attendance/month', [AttendanceController::class, 'month'])->name('attendance.month');
         Route::post('attendance/month', [AttendanceController::class, 'saveMonth'])->name('attendance.month.save');
         Route::post('employees/{employee}/salaries', [EmployeeSalaryController::class, 'store'])->name('employee-salaries.store');

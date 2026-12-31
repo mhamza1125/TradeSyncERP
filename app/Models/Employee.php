@@ -38,6 +38,7 @@ class Employee extends Model
         'department_id',
         'designation_id',
         'status',
+        'attendance_code',
         'remarks',
     ];
 

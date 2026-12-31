@@ -20,6 +20,7 @@ class PayrollCalculator
         private readonly WorkCalendar $calendar,
         private readonly AttendanceService $attendance,
         private readonly LoanService $loans,
+        private readonly DeductionService $deductions,
     ) {}
 
     /**
@@ -61,7 +62,7 @@ class PayrollCalculator
 
         $parts = [];
         $add = function (string $kind, string $label, string $amount, array $extra = []) use (&$parts, $entered) {
-            $part = ['kind' => $kind, 'label' => $label, 'allowance_type_id' => null, 'employee_loan_id' => null, 'calculated' => Money::of($amount), 'entered' => null, 'reason' => null, ...$extra];
+            $part = ['kind' => $kind, 'label' => $label, 'allowance_type_id' => null, 'employee_loan_id' => null, 'employee_deduction_id' => null, 'calculated' => Money::of($amount), 'entered' => null, 'reason' => null, ...$extra];
             if ($typed = $entered[self::key($part)] ?? null) {
                 $part = ['entered' => Money::of($typed['entered']), 'reason' => $typed['reason']] + $part;
             }
@@ -89,12 +90,15 @@ class PayrollCalculator
         };
         $add('late', 'Late arrival', Money::min(Money::sub($basic, $absence), $late));
 
+        foreach ($this->deductions->due($run, $employee->id, $to, $daily) as $d) {
+            $add('penalty', $d['label'], $d['amount'], ['employee_deduction_id' => $d['deduction']->id]);
+        }
         $owed = $this->broughtForward($employee->id);
         if (Money::isPositive($owed)) {
             $add('brought_forward', 'Brought forward from an earlier month', $owed);
         }
         foreach ($others as $other) {
-            $parts[] = ['kind' => 'other', 'label' => $other['label'], 'allowance_type_id' => null, 'employee_loan_id' => null, 'calculated' => '0.00', 'entered' => Money::of($other['entered']), 'reason' => $other['reason']];
+            $parts[] = ['kind' => 'other', 'label' => $other['label'], 'allowance_type_id' => null, 'employee_loan_id' => null, 'employee_deduction_id' => null, 'calculated' => '0.00', 'entered' => Money::of($other['entered']), 'reason' => $other['reason']];
         }
         // The last salary recovers everything that is still owed.
         $final = $employee->leaving_date !== null && $end === $employee->leaving_date->toDateString();
@@ -112,7 +116,8 @@ class PayrollCalculator
             'attendance' => $att['entered'], 'present_days' => $att['present'], 'absent_days' => $att['absent'], 'paid_leave_days' => $att['paid_leave'], 'unpaid_leave_days' => $att['unpaid_leave'],
             'late_minutes' => $att['late_minutes'], 'late_count' => $att['late_count'], 'overtime_minutes' => $att['overtime_minutes'],
         ] + $totals;
-        $line['fingerprint'] = md5(json_encode([$line, $parts]));
+        // Without empty deduction links, payrolls approved before deductions existed keep their fingerprint.
+        $line['fingerprint'] = md5(json_encode([$line, array_map(fn ($p) => array_filter($p, fn ($v, $k) => $k !== 'employee_deduction_id' || $v !== null, ARRAY_FILTER_USE_BOTH), $parts)]));
 
         return ['line' => $line, 'parts' => $parts];
     }
@@ -120,7 +125,7 @@ class PayrollCalculator
     /** What identifies a component when a run is recalculated. */
     public static function key(array|Part $part): string
     {
-        return $part['kind'].':'.($part['allowance_type_id'] ?? $part['employee_loan_id'] ?? '');
+        return $part['kind'].':'.($part['allowance_type_id'] ?? $part['employee_loan_id'] ?? $part['employee_deduction_id'] ?? '');
     }
 
     /** Deductions an earlier pay could not cover, from posted payrolls. */
@@ -160,7 +165,7 @@ class PayrollCalculator
                 $part['amount'] = Money::min($wanted, $time ? Money::min($basic, $left) : $left);
                 $left = Money::sub($left, $part['amount']);
                 $basic = $time ? Money::sub($basic, $part['amount']) : $basic;
-                $carried = $kind === 'other' ? Money::add($carried, Money::sub($wanted, $part['amount'])) : $carried;
+                $carried = in_array($kind, ['penalty', 'other'], true) ? Money::add($carried, Money::sub($wanted, $part['amount'])) : $carried;
             }
             unset($part);
         }

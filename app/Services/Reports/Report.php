@@ -17,7 +17,7 @@ final class Report
     public bool $agrees = true;
 
     /** @param array<string, array{0: string, 1: string}> $columns key => [label, text|date|money] */
-    public function __construct(public readonly string $title, public readonly string $subtitle, public readonly array $columns) {}
+    public function __construct(public readonly string $title, public string $subtitle, public readonly array $columns) {}
 
     /** @param string|null $style heading | group | total | null */
     public function row(array $cells, ?string $style = null, ?string $url = null, int $level = 0): self

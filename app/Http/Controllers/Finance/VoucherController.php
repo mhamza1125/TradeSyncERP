@@ -2,31 +2,39 @@
 
 namespace App\Http\Controllers\Finance;
 
+use App\Exceptions\AccountingException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Finance\DocumentActionRequest;
+use App\Http\Requests\Finance\PostSelectedVouchersRequest;
 use App\Http\Requests\Finance\SaveVoucherRequest;
 use App\Models\Account;
 use App\Models\LedgerAccount;
 use App\Models\Voucher;
 use App\Services\Accounting\AccountingSettings;
+use App\Services\Accounting\DocumentWorkflow;
 use App\Services\Accounting\PartyNames;
 use App\Services\Accounting\VoucherService;
 use App\Support\DocumentLinks;
 use App\Support\PartyOptions;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class VoucherController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly AccountingSettings $settings, private readonly PartyNames $parties)
     {
         $this->middleware('permission:vouchers.index')->only(['index', 'show', 'print']);
         $this->middleware('permission:vouchers.create')->only(['create', 'store']);
         $this->middleware('permission:vouchers.edit')->only(['edit', 'update']);
+        $this->middleware('permission:vouchers.post')->only('postSelected');
     }
 
     public function index(Request $request)
     {
-        $vouchers = Voucher::query()->with(['account', 'toAccount'])
+        $vouchers = Voucher::query()->with(['account', 'toAccount', 'lines.ledgerAccount'])
             ->when($request->type, fn ($q, $t) => $q->where('type', $t))
             ->when($request->status, fn ($q, $s) => $q->where('doc_status', $s))
             ->when($request->account_id, fn ($q, $a) => $q->where(fn ($q) => $q->where('account_id', $a)->orWhere('to_account_id', $a)))
@@ -53,7 +61,37 @@ class VoucherController extends Controller
     {
         $voucher = $vouchers->save($request->validated());
 
-        return redirect()->route('vouchers.show', $voucher)->with('success', "{$voucher->number} saved as a draft.");
+        return $this->saved(redirect()->route('vouchers.show', $voucher), $voucher, "{$voucher->number} saved as a draft.");
+    }
+
+    /** Post many drafts at once, oldest first. Each one stands alone: one that can't be posted doesn't stop the others. */
+    public function postSelected(PostSelectedVouchersRequest $request, DocumentWorkflow $workflow)
+    {
+        $user = $request->user();
+        [$posted, $problems] = [0, []];
+        foreach (Voucher::query()->whereKey($request->validated('ids'))->whereIn('doc_status', ['Draft', 'Approved'])->orderBy('voucher_date')->orderBy('id')->get() as $voucher) {
+            if (! $voucher->visibleTo($user)) {
+                continue;
+            }
+            try {
+                if (! $voucher->isDraft()) {
+                    $workflow->post($voucher, $user);
+                } elseif ($user->can(DocumentActionRequest::permissionFor('vouchers', 'approve-post'))) {
+                    $workflow->approveAndPost($voucher, $user);
+                } else {
+                    throw new AccountingException('It needs approval first.');
+                }
+                $posted++;
+            } catch (AccountingException $e) {
+                $problems[] = "{$voucher->number}: {$e->getMessage()}";
+            }
+        }
+        $back = back();
+        if ($posted) {
+            $back->with('success', "{$posted} ".Str::plural('voucher', $posted).' posted.');
+        }
+
+        return $problems ? $back->with('error', count($problems).' not posted. '.implode(' ', $problems)) : $back;
     }
 
     public function show(Request $request, Voucher $voucher)
@@ -78,7 +116,7 @@ class VoucherController extends Controller
     {
         $vouchers->save($request->validated(), $voucher);
 
-        return redirect()->route('vouchers.show', $voucher)->with('success', "{$voucher->number} saved.");
+        return $this->saved(redirect()->route('vouchers.show', $voucher), $voucher, "{$voucher->number} saved.");
     }
 
     public function print(Request $request, Voucher $voucher)

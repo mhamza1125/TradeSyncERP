@@ -6,6 +6,7 @@ use App\Exceptions\AccountingException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hr\SaveHrListRequest;
 use App\Models\AttendanceRecord;
+use App\Models\DeductionType;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Holiday;
@@ -24,6 +25,7 @@ class HrListController extends Controller
         'designations' => ['Designations', Designation::class, ['name' => ['Name', 'text', ['required', 'string', 'max:255']]]],
         'shifts' => ['Shifts', Shift::class, ['name' => ['Name', 'text', ['required', 'string', 'max:100']], 'start_time' => ['Starts', 'time', ['required', 'date_format:H:i']], 'end_time' => ['Ends', 'time', ['required', 'date_format:H:i', 'different:start_time']]]],
         'holidays' => ['Holidays', Holiday::class, ['holiday_date' => ['Date', 'date', ['required', 'date_format:Y-m-d']], 'name' => ['Name', 'text', ['required', 'string', 'max:100']]]],
+        'deduction-types' => ['Deduction rules', DeductionType::class, ['name' => ['Rule', 'text', ['required', 'string', 'max:100']], 'basis' => ['Costs', 'select', ['required', 'in:fixed,days'], DeductionType::BASES], 'default_value' => ['Amount or days', 'number', ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999999.99']]]],
         'leave-types' => ['Leave types', LeaveType::class, ['name' => ['Name', 'text', ['required', 'string', 'max:100']], 'yearly_days' => ['Days per year', 'number', ['required', 'numeric', 'decimal:0,1', 'min:0', 'max:366']], 'is_paid' => ['Paid', 'check', ['required', 'boolean']]]],
     ];
 
@@ -78,6 +80,7 @@ class HrListController extends Controller
             'departments' => $row->employees()->withTrashed()->exists() || PayrollRule::query()->where(['scope' => 'department', 'scope_id' => $row->id])->exists(),
             'designations' => $row->employees()->withTrashed()->exists(),
             'shifts' => PayrollRule::query()->where(['rule' => 'shift_id', 'value' => (string) $row->id])->exists(),
+            'deduction-types' => $row->deductions()->exists(),
             'leave-types' => $row->requests()->exists() || LeaveAdjustment::query()->where('leave_type_id', $row->id)->exists(),
         };
     }

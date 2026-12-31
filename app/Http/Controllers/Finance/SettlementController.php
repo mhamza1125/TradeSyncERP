@@ -20,6 +20,8 @@ use Illuminate\Http\Request;
 /** Customer receipts (receipts.*) and supplier payments (supplier-payments.*). The route default "side" tells which. */
 class SettlementController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly AccountingSettings $settings)
     {
         $this->middleware(function (Request $request, $next) {
@@ -69,7 +71,7 @@ class SettlementController extends Controller
     {
         $settlement = $service->create($request->validated());
 
-        return redirect()->route('settlements.show', $settlement)->with('success', "{$settlement->title()} saved as a draft: {$settlement->voucher->number}.");
+        return $this->saved(redirect()->route('settlements.show', $settlement), $settlement->voucher, "{$settlement->title()} saved as a draft: {$settlement->voucher->number}.");
     }
 
     public function show(Settlement $settlement)

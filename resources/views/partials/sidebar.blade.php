@@ -41,9 +41,10 @@
         ]],
         ['key' => 'hr', 'label' => 'HR & payroll', 'links' => [
             ['label' => 'Employees', 'icon' => 'feather-briefcase', 'route' => 'masters.employees.index', 'active' => 'masters.employees.*', 'perm' => 'employees.index'],
-            ['label' => 'Attendance & Leave', 'icon' => 'feather-clock', 'active' => ['attendance.*', 'leaves.*'], 'children' => [
+            ['label' => 'Attendance & Leave', 'icon' => 'feather-clock', 'active' => ['attendance.*', 'leaves.*', 'employee-deductions.*'], 'children' => [
                 ['label' => 'Attendance', 'route' => 'attendance.day', 'active' => 'attendance.*', 'perm' => 'attendance.index'],
                 ['label' => 'Leave Requests', 'route' => 'leaves.index', 'active' => 'leaves.*', 'perm' => 'leaves.index'],
+                ['label' => 'Deductions', 'route' => 'employee-deductions.index', 'active' => 'employee-deductions.*', 'perm' => 'employee-deductions.index'],
             ]],
             ['label' => 'Payroll', 'icon' => 'feather-users', 'route' => 'payroll.index', 'active' => ['payroll.*', 'salary.*'], 'perm' => 'payroll.index'],
             ['label' => 'Loans & Advances', 'icon' => 'feather-repeat', 'route' => 'employee-loans.index', 'active' => 'employee-loans.*', 'perm' => 'employee-loans.index'],

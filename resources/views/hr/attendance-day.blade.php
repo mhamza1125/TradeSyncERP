@@ -2,7 +2,7 @@
 @section('title', 'Daily attendance - TradeSyncERP')
 @section('content')
 <x-ts.page title="Daily attendance" :crumbs="['HR', 'Attendance']">
-    <x-slot:actions><a href="{{ route('attendance.month', ['month' => substr($date, 0, 7)]) }}" class="btn btn-light-brand">Monthly summary</a></x-slot:actions>
+    <x-slot:actions>@if($mayEdit)<a href="{{ route('attendance.import') }}" class="btn btn-light-brand"><i class="feather-upload me-2"></i>Import from machine</a> @endif <a href="{{ route('attendance.month', ['month' => substr($date, 0, 7)]) }}" class="btn btn-light-brand">Monthly summary</a></x-slot:actions>
     <form method="GET" class="card"><div class="card-body"><div class="row">
         <x-ts.field name="date" label="Date" type="date" :value="$date" :max="$today" col="col-6 col-md-3 col-lg-2" />
         <x-ts.field name="department_id" label="Department" type="select" :options="$departments" empty="All departments" :value="request('department_id')" col="col-6 col-md-4 col-lg-3" />

@@ -56,7 +56,7 @@ class VoucherPoster implements DocumentPoster
         }
         $base = $this->settings->baseCurrency();
         $date = $v->voucher_date->toDateString();
-        $draft = new JournalDraft($date, $v->type, "voucher:{$v->id}:post", $v->narration, $v, $v->number);
+        $draft = new JournalDraft($date, $v->type, "voucher:{$v->id}:post", $v->describe(), $v, $v->number);
 
         foreach ($v->lines()->with('ledgerAccount')->get() as $line) {
             $debit = ! Money::isZero($line->base_debit) || ! Money::isZero($line->debit);

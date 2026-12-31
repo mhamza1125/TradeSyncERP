@@ -14,7 +14,7 @@
                 <x-ts.field name="reason" type="textarea" label="Reason" required col="col-12" maxlength="500" />
             </div>
         </div></div>
-        <div class="d-flex gap-2"><button class="btn btn-primary">Save as draft</button><a class="btn btn-light-brand" href="{{ route('customer-invoices.show', $invoice) }}">Cancel</a></div>
+        @include('partials.save-buttons', ['type' => 'credit-notes', 'cancel' => route('customer-invoices.show', $invoice)])
     </form>
 </x-ts.page>
 @endsection

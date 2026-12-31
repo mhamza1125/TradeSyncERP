@@ -65,7 +65,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'employee-loans.index', 'employee-loans.create',
 
             // HR
-            'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit',
+            'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit', 'employee-deductions.index', 'employee-deductions.edit',
 
             // Reports
             'reports.view',
@@ -139,7 +139,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'payroll.index', 'payroll.create', 'payroll.edit', 'payroll.approve', 'payroll.post', 'payroll.reverse', 'payroll.pay',
             'employee-loans.index', 'employee-loans.create',
             'salary-figures.view', 'salary-figures.edit', 'employees.index', 'employees.view',
-            'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit',
+            'hr-settings.edit', 'leaves.index', 'leaves.create', 'leaves.approve', 'attendance.index', 'attendance.edit', 'employee-deductions.index', 'employee-deductions.edit',
             'reports.view',
         ]);
 

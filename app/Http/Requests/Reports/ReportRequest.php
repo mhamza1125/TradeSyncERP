@@ -25,6 +25,7 @@ class ReportRequest extends PermissionRequest
             'employee_id' => ['nullable', 'integer'],
             'department_id' => ['nullable', 'integer'],
             'level' => ['nullable', 'integer', 'between:1,9'],
+            'drafts' => ['nullable', 'boolean'],
             'format' => ['nullable', Rule::in(['pdf', 'csv'])],
         ];
     }

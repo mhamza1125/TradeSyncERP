@@ -82,7 +82,7 @@
                 <td><input type="number" step="0.01" min="0" max="{{ $unpaid[$line->id]['left'] }}" name="amounts[{{ $line->id }}]" value="{{ old("amounts.{$line->id}", $unpaid[$line->id]['left']) }}" class="form-control text-end" style="min-width:120px" data-pay aria-label="Pay to {{ $line->employee->employee_name }}">@error("amounts.{$line->id}")<div class="text-danger fs-12">{{ $message }}</div>@enderror</td></tr>
             @endforeach
         </tbody><tfoot><tr><th colspan="2" class="text-end">Total</th><th class="text-end" data-sum="[data-pay]"></th></tr></tfoot></table></div></div>
-        <div class="card-footer"><button class="btn btn-primary">Make payment voucher</button></div>
+        <div class="card-footer">@include('partials.save-buttons', ['type' => 'vouchers', 'class' => '', 'draftLabel' => 'Make draft voucher', 'cancel' => null])</div>
     </form>
     @endif
     @if($run->payments->isNotEmpty())

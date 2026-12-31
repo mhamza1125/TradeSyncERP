@@ -1,14 +1,21 @@
-{{-- Workflow buttons of one document. Variables: $doc, $type (key of DocumentWorkflow::DOCUMENTS) --}}
+{{-- Workflow buttons of one document. Variables: $doc, $type (key of DocumentWorkflow::DOCUMENTS), $preview (true on the preview page itself) --}}
 @php
+    $workflow = app(\App\Services\Accounting\DocumentWorkflow::class);
     $can = fn (string $a) => auth()->user()->can(\App\Http\Requests\Finance\DocumentActionRequest::permissionFor($type, $a));
     $url = fn (string $a) => route('documents.action', [$type, $doc->id, $a]);
-    $mayApprove = $doc->isDraft() && $can('approve') && app(\App\Services\Accounting\DocumentWorkflow::class)->canApprove($doc, auth()->user());
+    $direct = ! $workflow->needsApproval($type);
+    $mayApprove = ! $direct && $doc->isDraft() && $can('approve') && $workflow->canApprove($doc, auth()->user());
 @endphp
-@if($mayApprove)
+@if(in_array($doc->doc_status, ['Draft', 'Approved'], true) && empty($preview))
+    <a class="btn btn-light-brand" href="{{ route('documents.preview', [$type, $doc->id]) }}"><i class="feather-eye me-2"></i>Preview posting</a>
+@endif
+@if($doc->isDraft() && $direct && $can('post'))
+    <form method="POST" action="{{ $url('approve-post') }}" data-once>@csrf<button class="btn btn-primary">Post</button></form>
+@elseif($mayApprove)
     <form method="POST" action="{{ $url('approve') }}" data-once>@csrf<button class="btn btn-light-brand">Approve</button></form>
     @if($can('post'))<form method="POST" action="{{ $url('approve-post') }}" data-once>@csrf<button class="btn btn-primary">Approve &amp; post</button></form>@endif
 @elseif($doc->isDraft())
-    <span class="text-muted fs-12">Waiting for approval{{ $can('approve') ? ' by a second person' : '' }}</span>
+    <span class="text-muted fs-12">{{ $direct ? 'Waiting to be posted' : 'Waiting for approval'.($can('approve') ? ' by a second person' : '') }}</span>
 @endif
 @if($doc->doc_status === 'Approved')
     @if($can('approve'))<form method="POST" action="{{ $url('unapprove') }}" data-once>@csrf<button class="btn btn-light-brand">Return to draft</button></form>@endif

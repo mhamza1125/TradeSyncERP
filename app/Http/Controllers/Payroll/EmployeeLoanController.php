@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Finance\PostsAfterSaving;
 use App\Http\Requests\Payroll\SkipInstallmentRequest;
 use App\Http\Requests\Payroll\StoreEmployeeLoanRequest;
 use App\Http\Requests\Payroll\StoreLoanRepaymentRequest;
@@ -18,6 +19,8 @@ use Illuminate\Http\Request;
 /** Employee loans and salary advances. */
 class EmployeeLoanController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly LoanService $loans, private readonly AccountingSettings $settings)
     {
         $this->middleware('permission:employee-loans.index')->only(['index', 'show']);
@@ -48,7 +51,7 @@ class EmployeeLoanController extends Controller
     {
         $loan = $this->loans->create($request->validated(), $request->user());
 
-        return redirect()->route('employee-loans.show', $loan)->with('success', "{$loan->number} saved. It counts once its voucher {$loan->voucher->number} is approved and posted.");
+        return $this->saved(redirect()->route('employee-loans.show', $loan), $loan->voucher, "{$loan->number} saved. It counts once its voucher {$loan->voucher->number} is posted.");
     }
 
     public function show(EmployeeLoan $loan)
@@ -63,7 +66,7 @@ class EmployeeLoanController extends Controller
     {
         $repayment = $this->loans->repay($loan, $request->validated(), $request->user());
 
-        return redirect()->route('employee-loans.show', $loan)->with('success', "{$repayment->voucher->number} prepared. The balance changes once it is posted.");
+        return $this->saved(redirect()->route('employee-loans.show', $loan), $repayment->voucher, "{$repayment->voucher->number} prepared. The balance changes once it is posted.");
     }
 
     public function skip(SkipInstallmentRequest $request, LoanInstallment $installment)

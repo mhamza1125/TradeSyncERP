@@ -5,6 +5,8 @@
  *   form[data-confirm]    asks before submitting
  *   [data-lines]          table with repeating rows from its <template data-row> ("__i__" = row index)
  *   [data-sum]            shows the total of the inputs matching the selector (exact, in whole paisa)
+ *   [data-show-if]        currency field of a form[data-base]: hidden unless the chosen accounts or currency need it
+ *   [data-check-all]      ticks or clears every checkbox matching the selector
  *   [data-paid-to]        filled from the first select[data-party] of its form until the user types in it
  */
 (function () {
@@ -45,12 +47,36 @@
         if (name) paidTo.dataset.auto = '1'; else delete paidTo.dataset.auto;
     }
 
+    // Currency fields are shown only when they mean something, and a hidden field is not sent.
+    function currencyFields(form) {
+        if (!form || !form.dataset.base) return;
+        var base = form.dataset.base, of = function (name) {
+            var s = form.querySelector('select[name="' + name + '"]');
+            return s && s.dataset.currencies && s.value ? JSON.parse(s.dataset.currencies)[s.value] : null;
+        };
+        var from = of('account_id'), to = of('to_account_id'), doc = form.querySelector('select[name="currency_code"]');
+        var show = {
+            'foreign': !!from && from !== base,
+            'differ': !!from && !!to && from !== to,
+            'both-foreign': !!from && !!to && from !== base && to !== base,
+            'currency': !!doc && doc.value !== base
+        };
+        form.querySelectorAll('[data-show-if]').forEach(function (f) {
+            var on = show[f.dataset.showIf];
+            f.disabled = !on; f.required = on;
+            f.closest('.mb-3').hidden = !on;
+        });
+    }
+
     document.addEventListener('input', function (e) {
         if (e.target.matches && e.target.matches('[data-paid-to]')) delete e.target.dataset.auto;
         updateSums();
     });
     document.addEventListener('change', function (e) {
+        var all = e.target.dataset && e.target.dataset.checkAll;
+        if (all) document.querySelectorAll(all).forEach(function (b) { b.checked = e.target.checked; });
         if (e.target.matches && e.target.matches('select[data-party]')) fillPaidTo(e.target.form);
+        currencyFields(e.target.form);
         updateSums();
     });
 
@@ -110,5 +136,6 @@
             f.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
         });
     });
+    document.querySelectorAll('form[data-base]').forEach(currencyFields);
     updateSums();
 })();

@@ -17,11 +17,16 @@
         @if(in_array('from', $filters))<x-ts.field name="from" type="date" label="From" :value="$from" col="col-6 col-md-2" />@endif
         <x-ts.field name="to" type="date" :label="in_array('from', $filters) ? 'To' : 'On'" :value="$to" col="col-6 col-md-2" />
         @if(in_array('level', $filters))<x-ts.field name="level" type="select" label="Detail" :options="[1 => 'Main groups', 2 => 'Groups', 9 => 'All accounts']" :value="request('level', 9)" col="col-6 col-md-2" />@endif
+        @if($mayDraft ?? false)<x-ts.field name="drafts" type="check" label="Include drafts" :value="request('drafts')" col="col-6 col-md-2" help="Shows the report as if every draft were already posted. Nothing is posted." />@endif
         <div class="col-6 col-md-2 mb-3"><button class="btn btn-primary w-100">Show</button></div>
     </div></div></form>
     @if(! $report)
         <div class="card"><div class="card-body text-muted text-center py-5">Choose a name or account to see this report.</div></div>
     @else
+        @if($waiting ?? 0)
+        <div class="alert alert-warning py-2">{{ $waiting }} {{ Str::plural('document', $waiting) }} dated up to {{ date('d M Y', strtotime($to)) }} {{ $waiting === 1 ? 'is' : 'are' }} not posted, so not in this report.
+            <a href="{{ request()->fullUrlWithQuery(['drafts' => 1]) }}">Show the report with drafts</a>@can('vouchers.index') · <a href="{{ route('vouchers.index', ['status' => 'Draft']) }}">Draft vouchers</a>@endcan</div>
+        @endif
         @foreach($report->notes as $note)
         <div class="alert {{ $report->agrees ? 'alert-light border' : 'alert-danger' }} py-2">{{ $note }}</div>
         @endforeach

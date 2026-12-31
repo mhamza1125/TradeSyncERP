@@ -30,6 +30,8 @@ Invoices, credit notes, supplier bills, vouchers and payrolls move only through 
 
 - Only a draft can be edited. An approved document can be returned to draft.
 - With the setting "second person must approve" (on by default), nobody can approve what they entered or last changed.
+- The second person is a setting for each kind of document. Where it is off there is no approval step: a draft is posted directly ("Save & post" or "Post") with the `.post` permission alone.
+- A draft is in no ledger or report. "Preview posting" and "Include drafts" on the reports show its effect first (`PostingPreview`).
 - Each step has its own permission: `{document}.approve`, `.post`, `.reverse`. Returning to draft uses `.approve`; cancelling uses `.edit`.
 - Each step locks the document's row and checks its state first, so a double click does nothing.
 - Reversing a document also undoes what it settled. What depends on it must be reversed first.

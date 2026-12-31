@@ -18,6 +18,8 @@ use Illuminate\Http\Request;
 
 class SupplierBillController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly AccountingSettings $settings)
     {
         $this->middleware('permission:supplier-bills.index')->only(['index', 'show']);
@@ -53,7 +55,7 @@ class SupplierBillController extends Controller
     {
         $bill = $bills->save($request->validated());
 
-        return redirect()->route('supplier-bills.show', $bill)->with('success', "{$bill->number} saved as a draft.");
+        return $this->saved(redirect()->route('supplier-bills.show', $bill), $bill, "{$bill->number} saved as a draft.");
     }
 
     public function show(SupplierBill $supplierBill)
@@ -76,7 +78,7 @@ class SupplierBillController extends Controller
     {
         $bills->save($request->validated(), $supplierBill);
 
-        return redirect()->route('supplier-bills.show', $supplierBill)->with('success', "{$supplierBill->number} saved.");
+        return $this->saved(redirect()->route('supplier-bills.show', $supplierBill), $supplierBill, "{$supplierBill->number} saved.");
     }
 
     /** Receipts or payments matched to one invoice or bill, whatever their state. */

@@ -18,6 +18,8 @@ use Illuminate\Http\Request;
 
 class CustomerInvoiceController extends Controller
 {
+    use PostsAfterSaving;
+
     public function __construct(private readonly AccountingSettings $settings)
     {
         $this->middleware('permission:customer-invoices.index')->only(['index', 'show', 'exportPdf', 'exportListPdf']);
@@ -51,7 +53,7 @@ class CustomerInvoiceController extends Controller
     {
         $invoice = $invoices->save($request->validated());
 
-        return redirect()->route('customer-invoices.show', $invoice)->with('success', "Invoice {$invoice->invoice_number} saved as a draft.");
+        return $this->saved(redirect()->route('customer-invoices.show', $invoice), $invoice, "Invoice {$invoice->invoice_number} saved as a draft.");
     }
 
     public function show(CustomerInvoice $customerInvoice)

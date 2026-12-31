@@ -41,16 +41,13 @@
         </table></div>
     </div>
 </div>
-<div class="d-flex gap-2 mb-4">
-    <button type="submit" class="btn btn-primary">Save as draft</button>
-    <a href="{{ $inv ? route('customer-invoices.show', $inv) : route('customer-invoices.index') }}" class="btn btn-light-brand">Cancel</a>
-</div>
+@include('partials.save-buttons', ['type' => 'customer-invoices', 'cancel' => $inv ? route('customer-invoices.show', $inv) : route('customer-invoices.index')])
 
 @push('scripts')
 <script>
 (function () {
     var customer = document.getElementById('invoiceCustomer'), currency = document.getElementById('invoiceCurrency'), rate = document.getElementById('invoiceRate');
-    function rateNeeded() { var foreign = currency.value !== @json($base); rate.disabled = !foreign; rate.required = foreign; if (!foreign) rate.value = ''; }
+    function rateNeeded() { var foreign = currency.value !== @json($base); rate.disabled = !foreign; rate.required = foreign; rate.closest('.mb-3').hidden = !foreign; if (!foreign) rate.value = ''; }
     customer.addEventListener('change', function () {
         var code = Array.from(customer.options).find(function (o) { return o.value === customer.value; })?.dataset.currency;
         if (code) { currency.tomselect ? currency.tomselect.setValue(code) : currency.value = code; rateNeeded(); }

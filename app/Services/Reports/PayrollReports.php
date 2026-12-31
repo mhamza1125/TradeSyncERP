@@ -29,7 +29,7 @@ class PayrollReports
             $subtotal = [];
             foreach ($group->sortBy('employee.employee_name') as $line) {
                 $cells = ['basic' => $line->total('basic'), 'allowance' => $line->total('allowance'), 'overtime' => $line->total('overtime'), 'time' => $line->total('absence', 'late'), 'loans' => $line->total('loan', 'advance'),
-                    'other' => $line->total('other', 'brought_forward'), 'net' => $line->net, 'paid' => $paid[$line->id] ?? '0.00'];
+                    'other' => $line->total('other', 'penalty', 'brought_forward'), 'net' => $line->net, 'paid' => $paid[$line->id] ?? '0.00'];
                 foreach ($cells as $k => $v) {
                     $subtotal[$k] = Money::add($subtotal[$k] ?? '0', $v);
                     $sum[$k] = Money::add($sum[$k] ?? '0', $v);
