@@ -109,9 +109,8 @@
 <nav class="nxl-navigation" aria-label="Main navigation" id="app-sidebar">
     <div class="navbar-wrapper">
         <div class="m-header">
-            <a href="{{ route('dashboard') }}" class="b-brand" aria-label="TradeSyncERP — Dashboard">
-                <img src="{{ asset('assets/images/logo-trade.png') }}" alt="Trade Solutions" class="logo logo-lg" style="height: 40px;" />
-                <img src="{{ asset('assets/images/logo-abbr.png') }}" alt="" class="logo logo-sm" />
+            <a href="{{ route('dashboard') }}" class="ts-brand" aria-label="Trade Solutions — Dashboard">
+                @include('partials.brand')
             </a>
         </div>
 

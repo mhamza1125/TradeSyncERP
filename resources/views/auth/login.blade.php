@@ -23,7 +23,7 @@
                         {{-- Left: Form Panel --}}
                         <div class="col-lg-6 h-100 my-auto order-1 order-lg-0">
                             <div class="wd-50 bg-white p-2 rounded-circle shadow-lg position-absolute translate-middle top-50 start-50 d-none d-lg-block">
-                                <img src="{{ asset('assets/images/logo-abbr.png') }}" alt="{{ config('app.name') }}" class="img-fluid">
+                                <img src="{{ asset('assets/images/logo-mark.png') }}" alt="{{ config('app.name') }}" class="img-fluid">
                             </div>
                             <div class="creative-card-body card-body p-sm-5">
                                 <h2 class="fs-20 fw-bolder mb-4">Login</h2>

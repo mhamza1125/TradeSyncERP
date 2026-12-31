@@ -25,8 +25,8 @@
 
             {{-- Company logo in the topbar while the sidebar is off-canvas (narrow screens).
                  (Replaces a "mega menu" toggle that had no menu to open.) --}}
-            <a href="{{ route('dashboard') }}" class="ts-header-brand" aria-label="Trade Solutions — Dashboard">
-                <img src="{{ asset('assets/images/logo-trade.png') }}" alt="">
+            <a href="{{ route('dashboard') }}" class="ts-brand ts-header-brand" aria-label="Trade Solutions — Dashboard">
+                @include('partials.brand')
             </a>
 
         </div>

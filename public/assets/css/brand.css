@@ -457,7 +457,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus
     html:not(.minimenu) .nxl-navigation { width: 248px; }
     html:not(.minimenu) .nxl-header, html:not(.minimenu) .page-header { left: 248px; }
     html:not(.minimenu) .nxl-container { margin-left: 248px; }
-    html:not(.minimenu) .nxl-navigation .m-header { padding: 15px 22px; }
 }
 .nxl-navigation .navbar-content .nxl-navbar > .nxl-item.active > .nxl-link,
 .nxl-navigation .navbar-content .nxl-item.active > .nxl-link {
@@ -500,14 +499,27 @@ html.minimenu .nxl-navigation:hover .navbar-content .nxl-caption.ts-nav-group { 
 /* The hover-expanded mini sidebar is white in the theme; follow the light/dark tokens instead. */
 html.minimenu .nxl-navigation:hover .navbar-content { background-color: var(--ts-surface); border-right-color: var(--ts-border); }
 
-/* Topbar */
-.nxl-header { border-bottom: 1px solid var(--ts-border); }
+/* Topbar: 56px instead of the theme's 80px. Everything the theme places below it moves up with it. */
+:root { --ts-topbar: 56px; }
+.nxl-header { min-height: var(--ts-topbar); border-bottom: 1px solid var(--ts-border); }
+.nxl-header .header-wrapper .nxl-h-item { min-height: calc(var(--ts-topbar) - 1px); }
+.nxl-container { top: var(--ts-topbar); min-height: calc(100vh - var(--ts-topbar)); }
+.page-header { top: var(--ts-topbar); min-height: 56px; }
+.nxl-navigation .m-header { height: var(--ts-topbar); padding: 0 22px; }
+.nxl-navigation .navbar-content { height: calc(100vh - var(--ts-topbar)); }
+
+/* Logo symbol with the name as text; a collapsed sidebar shows the symbol alone, centred over the icons. */
+.ts-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; white-space: nowrap; }
+.ts-brand img { width: 32px; height: 32px; flex: none; }
+.ts-brand-name { color: var(--ts-ink); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.ts-brand-name span { color: var(--ts-primary-text); }
+html.minimenu .nxl-navigation .m-header { justify-content: center; padding: 0; }
+html.minimenu .nxl-navigation .ts-brand-name { display: none; }
 .nxl-header .header-wrapper .nxl-head-link {
     min-width: var(--ts-touch); min-height: var(--ts-touch);
     display: inline-flex; align-items: center; justify-content: center; color: var(--ts-nav-link);
 }
-.ts-header-brand { display: none; align-items: center; min-height: var(--ts-touch); }
-.ts-header-brand img { height: 26px; width: auto; }
+.ts-header-brand { display: none; min-height: var(--ts-touch); }
 .ts-user-menu-toggle { min-height: var(--ts-touch); }
 
 /* Top loading bar (theme "pace") */
@@ -522,7 +534,7 @@ html.minimenu .nxl-navigation:hover .navbar-content { background-color: var(--ts
     .nxl-header .header-wrapper .header-left { gap: var(--ts-space-2) !important; } /* overrides the gap-4 utility (!important by design) */
     .nxl-header .header-right .nxl-h-item { margin-left: 0; }
 
-    .page-header { flex-wrap: wrap; row-gap: var(--ts-space-2); padding: var(--ts-space-3) var(--ts-space-4); }
+    .nxl-container .nxl-content .page-header, .page-header { flex-wrap: wrap; row-gap: var(--ts-space-2); padding: var(--ts-space-3) var(--ts-space-4); }
     .page-header .page-header-left { flex-wrap: wrap; min-width: 0; max-width: 100%; }
     .page-header .page-header-title { border-right: 0; margin-right: 0; padding-right: 0; }
     .page-header .breadcrumb { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; max-width: 100%; scrollbar-width: none; }
