@@ -113,6 +113,36 @@ class PostingService
         });
     }
 
+    /**
+     * Remove journals for good: only for VoucherCleanup, while testing. Locked months and the cash limits still count.
+     *
+     * @param  list<int>  $ids  reversals before the entries they reverse
+     */
+    public function erase(array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+        $entries = JournalEntry::query()->with(['period' => fn ($q) => $q->sharedLock()])->lockForUpdate()->findMany($ids);
+        foreach ($entries as $entry) {
+            if ($entry->period->isLocked()) {
+                throw new AccountingException("The period {$entry->period->name} is locked.");
+            }
+        }
+        $cash = Account::query()->whereIn('ledger_account_id', JournalLine::query()->whereIn('journal_entry_id', $ids)->select('ledger_account_id'))->orderBy('id')->lockForUpdate()->get();
+        DB::table('journal_lines')->whereIn('journal_entry_id', $ids)->delete();
+        foreach ($ids as $id) {
+            DB::table('journal_entries')->where('id', $id)->delete();
+        }
+        $from = $entries->min(fn ($e) => $e->entry_date->toDateString());
+        foreach ($cash as $account) {
+            [$lowest, $on] = $this->balances->lowestFrom($account, $from);
+            if (Money::isNegative(Money::add($lowest, $account->account_type === 'Bank' ? $account->overdraft_limit : '0'))) {
+                throw new AccountingException("{$account->account_name} would be {$account->currency} ".Money::format($lowest).' on '.date('d M Y', strtotime($on)).'. Delete the payments made with this money first.');
+            }
+        }
+    }
+
     private function openPeriod(JournalDraft $draft): FiscalPeriod
     {
         if ($draft->date > $this->settings->today()) {

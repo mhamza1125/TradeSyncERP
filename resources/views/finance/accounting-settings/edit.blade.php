@@ -17,6 +17,11 @@
                 @endforeach
             </div></div>
         </div>
+        @role('Admin')
+        <div class="card border-danger"><div class="card-header"><h5 class="card-title">Testing phase</h5>@if($cleanupUntil)<span class="text-danger fs-12">On until {{ date('d M Y', strtotime($cleanupUntil)) }}</span>@endif</div><div class="card-body">
+            <x-ts.field name="voucher_cleanup" type="check" label="Administrators can delete vouchers, posted ones too" :value="$cleanupUntil !== null" col="" help="For cleaning up test entries. It switches itself off after 30 days. Switch it off before real work starts: real mistakes are corrected with a reversal." />
+        </div></div>
+        @endrole
         <div class="card"><div class="card-header"><h5 class="card-title">Accounts used by automatic postings</h5></div><div class="card-body"><div class="row">
             @foreach(AccountingSettings::ACCOUNT_MAP as $purpose => $label)
                 @php $now = $accounts->firstWhere('id', $chosen[$purpose]); @endphp

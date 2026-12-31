@@ -22,6 +22,7 @@ class UpdateAccountingSettingsRequest extends PermissionRequest
             'require_second_approver' => ['sometimes', 'boolean'],
             'approval' => ['sometimes', 'array:'.implode(',', array_keys(AccountingSettings::APPROVALS))],
             'approval.*' => ['boolean'],
+            'voucher_cleanup' => ['sometimes', 'boolean'],
             'year_start_month' => ['required', 'integer', 'between:1,12'],
             'timezone' => ['required', 'timezone'],
             'map' => ['required', 'array:'.implode(',', array_keys(AccountingSettings::ACCOUNT_MAP))],

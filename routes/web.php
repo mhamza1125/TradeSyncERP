@@ -176,6 +176,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Approve, return to draft, post, cancel and reverse: the same for every kind of document.
     Route::get('documents/{type}/{id}/preview', DocumentPreviewController::class)->whereNumber('id')->whereIn('type', array_keys(DocumentWorkflow::DOCUMENTS))->name('documents.preview');
     Route::post('vouchers/post-selected', [VoucherController::class, 'postSelected'])->name('vouchers.post-selected');
+    Route::delete('vouchers/delete-selected', [VoucherController::class, 'deleteSelected'])->name('vouchers.delete-selected'); // testing only
     Route::post('documents/{type}/{id}/{action}', DocumentActionController::class)->whereNumber('id')
         ->whereIn('action', ['approve', 'approve-post', 'unapprove', 'post', 'cancel', 'reverse'])->name('documents.action');
     Route::resource('journals', JournalEntryController::class)->parameters(['journals' => 'journalEntry'])->only(['index', 'show']);

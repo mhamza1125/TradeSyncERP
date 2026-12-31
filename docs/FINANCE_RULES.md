@@ -19,7 +19,8 @@ This is the single place these rules are written down. If you change a rule, cha
   - an amount in another currency on a cash or bank account;
   - the same document posted twice (unique `posting_key`);
   - cash below zero, or a bank account below its overdraft limit, on the posting date **or any later date**.
-- A posted journal can't be changed or deleted, by any code. `reverse()` makes an equal and opposite journal with its own date and a reason.
+- **Testing phase only:** an administrator can switch on deleting vouchers in Accounting Settings, for 30 days (`VoucherCleanup`). Remove it when real work starts.
+- Otherwise a posted journal can't be changed or deleted, by any code. `reverse()` makes an equal and opposite journal with its own date and a reason.
 - "Today" is the date in the company's time zone (Accounting settings), not the server's.
 
 ## 2. Documents

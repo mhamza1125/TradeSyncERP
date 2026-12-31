@@ -9,6 +9,8 @@
         <a class="btn btn-light-brand" href="{{ route('vouchers.print', $voucher) }}" target="_blank"><i class="feather-printer me-2"></i>Print</a>
         @if($voucher->isEditable() && auth()->user()->can('vouchers.edit'))<a class="btn btn-light-brand" href="{{ route('vouchers.edit', $voucher) }}">Edit</a>@endif
         @include('partials.document-actions', ['doc' => $voucher, 'type' => 'vouchers'])
+        @if($mayDelete)<form method="POST" action="{{ route('vouchers.delete-selected') }}" data-once data-confirm="Delete {{ $voucher->number }} and its ledger entries for good? This can't be undone.">@csrf @method('DELETE')
+            <input type="hidden" name="ids[]" value="{{ $voucher->id }}"><input type="hidden" name="one" value="1"><button class="btn btn-danger"><i class="feather-trash-2 me-2"></i>Delete</button></form>@endif
     </x-slot:actions>
     @include('partials.document-status', ['doc' => $voucher])
     <div class="card"><div class="card-body">

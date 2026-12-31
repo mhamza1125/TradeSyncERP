@@ -40,6 +40,7 @@ class AccountingSettings
         'timezone' => 'Asia/Karachi',
         'require_second_approver' => '1',
         'leave_year_start_month' => '1',
+        'voucher_cleanup_until' => '', // testing only, see VoucherCleanup
     ];
 
     /** @var array<string, string|null>|null */

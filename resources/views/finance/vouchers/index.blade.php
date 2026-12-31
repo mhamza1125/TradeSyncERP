@@ -40,19 +40,31 @@
     </div></div></form>
     </x-slot:filters>
     @php $mayPost = auth()->user()->can('vouchers.post') && $vouchers->contains(fn ($v) => in_array($v->doc_status, ['Draft', 'Approved'], true) && $v->visibleTo(auth()->user())); @endphp
+    @if($cleanupUntil)
+    <div class="alert alert-danger py-2">Testing mode: administrators can delete vouchers until {{ date('d M Y', strtotime($cleanupUntil)) }}. Switch it off in Accounting Settings before real work starts.</div>
+    @endif
+    @php $tick = fn ($v) => $v->visibleTo(auth()->user()) && ($mayDelete || ($mayPost && in_array($v->doc_status, ['Draft', 'Approved'], true))); $ticks = $mayPost || $mayDelete; @endphp
+    @if($ticks)
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     @if($mayPost)
-    <form id="postSelected" method="POST" action="{{ route('vouchers.post-selected') }}" class="d-flex align-items-center gap-2 mb-3" data-once data-confirm="Post the ticked vouchers? Posted vouchers can only be corrected by a reversal.">@csrf
-        <button class="btn btn-light-brand"><i class="feather-check-square me-2"></i>Post ticked vouchers</button>
-        <span class="text-muted fs-12">Drafts are not in the ledger or reports until they are posted.</span></form>
+    <form id="postSelected" data-collect="[data-voucher]:checked" method="POST" action="{{ route('vouchers.post-selected') }}" data-once data-confirm="Post the ticked vouchers? Posted vouchers can only be corrected by a reversal.">@csrf
+        <button class="btn btn-light-brand"><i class="feather-check-square me-2"></i>Post ticked vouchers</button></form>
+    @endif
+    @if($mayDelete)
+    <form id="deleteSelected" data-collect="[data-voucher]:checked" method="POST" action="{{ route('vouchers.delete-selected') }}" data-once data-confirm="Delete the ticked vouchers and their ledger entries for good? This can't be undone.">@csrf @method('DELETE')
+        <button class="btn btn-outline-danger"><i class="feather-trash-2 me-2"></i>Delete ticked vouchers</button></form>
+    @endif
+    <span class="text-muted fs-12">Drafts are not in the ledger or reports until they are posted.</span>
+    </div>
     @endif
     <div class="card"><div class="card-body p-0"><div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr>@if($mayPost)<th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="[name='ids[]']" aria-label="Tick all"></th>@endif<th>Date</th><th>Number</th><th>Account</th><th>Paid to / received from</th><th>Description</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+            <thead><tr>@if($ticks)<th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="[data-voucher]" aria-label="Tick all"></th>@endif<th>Date</th><th>Number</th><th>Account</th><th>Paid to / received from</th><th>Description</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
             <tbody>
             @forelse($vouchers as $v)
                 @php $visible = $v->visibleTo(auth()->user()); @endphp
                 <tr>
-                    @if($mayPost)<td>@if($visible && in_array($v->doc_status, ['Draft', 'Approved'], true))<input type="checkbox" class="form-check-input" name="ids[]" value="{{ $v->id }}" form="postSelected" aria-label="Tick {{ $v->number }}">@endif</td>@endif
+                    @if($ticks)<td>@if($tick($v))<input type="checkbox" class="form-check-input" data-voucher name="ids[]" value="{{ $v->id }}" aria-label="Tick {{ $v->number }}">@endif</td>@endif
                     <td class="text-nowrap">{{ $v->voucher_date->format('d M Y') }}</td>
                     <td class="text-nowrap">@if($visible)<a href="{{ route('vouchers.show', $v) }}">{{ $v->number }}</a>@else{{ $v->number }}@endif</td>
                     <td>{{ $v->account?->account_name ?? '—' }}{{ $v->toAccount ? ' → '.$v->toAccount->account_name : '' }}</td>
@@ -61,7 +73,7 @@
                     <td><x-status-chip :status="$v->doc_status" /></td>
                     <td class="text-end text-nowrap">{{ $visible ? $v->currency.' '.\App\Services\Accounting\Money::format($v->total) : 'Hidden' }}</td>
                 </tr>
-            @empty <x-ts.empty :cols="$mayPost ? 8 : 7" text="No vouchers found." />
+            @empty <x-ts.empty :cols="$ticks ? 8 : 7" text="No vouchers found." />
             @endforelse
             </tbody>
         </table>

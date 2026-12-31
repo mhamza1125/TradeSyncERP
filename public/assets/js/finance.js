@@ -6,6 +6,7 @@
  *   [data-lines]          table with repeating rows from its <template data-row> ("__i__" = row index)
  *   [data-sum]            shows the total of the inputs matching the selector (exact, in whole paisa)
  *   [data-show-if]        currency field of a form[data-base]: hidden unless the chosen accounts or currency need it
+ *   form[data-collect]    sends every ticked checkbox matching the selector
  *   [data-check-all]      ticks or clears every checkbox matching the selector
  *   [data-paid-to]        filled from the first select[data-party] of its form until the user types in it
  */
@@ -120,6 +121,15 @@
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) { e.preventDefault(); return; }
+        // Two forms may act on the same ticks (post, delete), so the ticks are copied into the one that is sent.
+        if (form.dataset.collect) {
+            form.querySelectorAll('[data-collected]').forEach(function (i) { i.remove(); });
+            document.querySelectorAll(form.dataset.collect).forEach(function (box) {
+                var i = document.createElement('input');
+                i.type = 'hidden'; i.name = box.name; i.value = box.value; i.setAttribute('data-collected', '');
+                form.appendChild(i);
+            });
+        }
         if (!form.hasAttribute('data-once')) return;
         if (form.dataset.sent) { e.preventDefault(); return; }
         form.dataset.sent = '1';

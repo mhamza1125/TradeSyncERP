@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Exceptions\AccountingException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Finance\DeleteSelectedVouchersRequest;
 use App\Http\Requests\Finance\DocumentActionRequest;
 use App\Http\Requests\Finance\PostSelectedVouchersRequest;
 use App\Http\Requests\Finance\SaveVoucherRequest;
@@ -13,6 +14,7 @@ use App\Models\Voucher;
 use App\Services\Accounting\AccountingSettings;
 use App\Services\Accounting\DocumentWorkflow;
 use App\Services\Accounting\PartyNames;
+use App\Services\Accounting\VoucherCleanup;
 use App\Services\Accounting\VoucherService;
 use App\Support\DocumentLinks;
 use App\Support\PartyOptions;
@@ -46,7 +48,7 @@ class VoucherController extends Controller
                     ->when(! $request->user()->can('salary-figures.view'), fn ($q) => $q->whereNotIn('purpose', Voucher::SALARY_PURPOSES)))))
             ->orderByDesc('voucher_date')->orderByDesc('id')->paginate(25)->withQueryString();
 
-        return view('finance.vouchers.index', ['vouchers' => $vouchers, 'accounts' => Account::query()->orderBy('account_name')->pluck('account_name', 'id')]);
+        return view('finance.vouchers.index', ['vouchers' => $vouchers, 'mayDelete' => app(VoucherCleanup::class)->allowedFor($request->user()), 'cleanupUntil' => app(VoucherCleanup::class)->until(), 'accounts' => Account::query()->orderBy('account_name')->pluck('account_name', 'id')]);
     }
 
     public function create(Request $request)
@@ -94,12 +96,32 @@ class VoucherController extends Controller
         return $problems ? $back->with('error', count($problems).' not posted. '.implode(' ', $problems)) : $back;
     }
 
+    /** Testing phase only (VoucherCleanup). Newest first, so a receipt goes after the payments made with its money. */
+    public function deleteSelected(DeleteSelectedVouchersRequest $request, VoucherCleanup $cleanup)
+    {
+        [$deleted, $problems] = [0, []];
+        foreach (Voucher::query()->whereKey($request->validated('ids'))->orderByDesc('voucher_date')->orderByDesc('id')->get() as $voucher) {
+            try {
+                $cleanup->delete($voucher, $request->user());
+                $deleted++;
+            } catch (AccountingException $e) {
+                $problems[] = "{$voucher->number}: {$e->getMessage()}";
+            }
+        }
+        $to = $deleted && $request->boolean('one') ? redirect()->route('vouchers.index') : back(); // its own page is gone
+        if ($deleted) {
+            $to->with('success', "{$deleted} ".Str::plural('voucher', $deleted).' deleted.');
+        }
+
+        return $problems ? $to->with('error', count($problems).' not deleted. '.implode(' ', $problems)) : $to;
+    }
+
     public function show(Request $request, Voucher $voucher)
     {
         abort_unless($voucher->visibleTo($request->user()), 403);
         $voucher->load(['lines.ledgerAccount', 'account', 'toAccount', 'attachments', 'creator', 'approvedBy', 'postedBy', 'journalEntry', 'reversalEntry']);
 
-        return view('finance.vouchers.show', ['voucher' => $voucher, 'names' => $this->parties->forLines($voucher->lines),
+        return view('finance.vouchers.show', ['voucher' => $voucher, 'mayDelete' => app(VoucherCleanup::class)->allowedFor($request->user()), 'names' => $this->parties->forLines($voucher->lines),
             'sourceUrl' => DocumentLinks::url($voucher->source_type, $voucher->source_id)]);
     }
 
